@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/config/env.test.ts src/lib/formatters.test.ts src/lib/mapEngine.test.ts src/lib/validators.test.ts src/config/routes.test.ts supabase/tests/migrationCheck.test.ts"
+    "test": "tsx --test src/config/env.test.ts src/lib/formatters.test.ts src/lib/homepageEngine.test.ts src/lib/mapEngine.test.ts src/lib/validators.test.ts src/config/routes.test.ts supabase/tests/migrationCheck.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
