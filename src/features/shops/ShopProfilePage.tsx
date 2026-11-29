@@ -309,7 +309,7 @@ export function ShopProfilePage() {
             {shop.photos.length > 1 && (
               <div
                 className={`grid gap-4 ${
-                  shop.photos.length === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2'
+                  shop.photos.length === 2 ? 'grid-cols-1' : 'grid-cols-2'
                 }`}
               >
                 {shop.photos.slice(1).map((photo, idx) => (
@@ -321,7 +321,9 @@ export function ShopProfilePage() {
                       setLightboxOpen(true);
                     }}
                     aria-label={`Inspect photo ${idx + 2} of ${shop.name}`}
-                    className="group aspect-[4/3] rounded-lg overflow-hidden bg-[#EAEAE4] border border-[#E3E3DD] cursor-zoom-in"
+                    className={`group rounded-lg overflow-hidden bg-[#EAEAE4] border border-[#E3E3DD] cursor-zoom-in ${
+                      shop.photos.length === 2 ? 'aspect-[16/9]' : 'aspect-[4/3]'
+                    }`}
                   >
                     <ResilientImage
                       src={photo.url}
