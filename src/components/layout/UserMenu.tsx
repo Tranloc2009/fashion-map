@@ -14,13 +14,20 @@ import {
 } from 'lucide-react';
 import { useAppState } from '../../hooks/useAppState';
 
-export function UserMenu({ compact = false }: { compact?: boolean }) {
+export function UserMenu({
+  compact = false,
+  tone = 'light',
+}: {
+  compact?: boolean;
+  tone?: 'light' | 'dark';
+}) {
   const { user, savedShopSlugs, signOutDemo } = useAppState();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const isGuest = user.role === 'guest';
+  const isDark = tone === 'dark';
 
   useEffect(() => {
     if (!open) return;
@@ -56,11 +63,15 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         aria-label={isGuest ? 'Open account menu' : `Open account menu for ${user.displayName}`}
         className={
           compact
-            ? 'min-h-[44px] min-w-[44px] rounded-md border border-[#D8D8D1] bg-white text-[#111111] hover:bg-[#EFEFEB] inline-flex items-center justify-center transition-colors cursor-pointer'
-            : 'min-h-[40px] px-3 py-2 rounded-md bg-[#111111] text-[#F7F7F5] hover:bg-[#2A2A27] text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer'
+            ? isDark
+              ? 'min-h-[40px] min-w-[40px] rounded-sm border border-white/20 bg-white/10 text-[#F4F1EA] hover:bg-white/20 inline-flex items-center justify-center transition-colors cursor-pointer'
+              : 'min-h-[40px] min-w-[40px] rounded-sm border border-[#D8D3C8] bg-white text-[#0E0E0D] hover:border-[#0A0A09] inline-flex items-center justify-center transition-colors cursor-pointer'
+            : isDark
+              ? 'min-h-[36px] px-3 py-1.5 rounded-sm bg-[#F4F1EA] text-[#0A0A09] hover:bg-white font-mono text-[11px] uppercase tracking-[0.1em] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer'
+              : 'min-h-[36px] px-3 py-1.5 rounded-sm bg-[#0A0A09] text-[#F4F1EA] hover:bg-[#232320] font-mono text-[11px] uppercase tracking-[0.1em] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer'
         }
       >
-        <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         {!compact && (
           <>
             <span className="max-w-[96px] truncate">
@@ -78,7 +89,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         <div
           role="menu"
           aria-label="User menu"
-          className="absolute right-0 top-[calc(100%+8px)] w-64 rounded-xl bg-white border border-[#E3E3DD] shadow-[0_18px_40px_-14px_rgba(17,17,17,0.18)] overflow-hidden z-50"
+          className="absolute right-0 top-[calc(100%+8px)] w-64 rounded-sm bg-white border border-[#0A0A09] shadow-[0_24px_48px_-14px_rgba(10,10,9,0.36)] overflow-hidden z-50 text-[#0E0E0D]"
         >
           <div className="px-4 py-3 border-b border-[#EFEFEB] bg-[#FAF9F7]">
             <p className="font-display text-sm font-semibold text-[#111111] truncate">

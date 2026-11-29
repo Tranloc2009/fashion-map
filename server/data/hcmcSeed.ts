@@ -30,6 +30,7 @@ const IMAGES = {
   collective: '/src/assets/images/saigon_streetwear_collective_1795966744677.jpg',
   y2kThrift: '/src/assets/images/saigon_y2k_thrift_club_1795966747841.jpg',
   linenCourtyard: '/src/assets/images/saigon_linen_courtyard_1795966747583.jpg',
+  archiveDepot: '/src/assets/images/saigon_archive_depot_boots_1795970881897.jpg',
 } as const;
 
 function standardHours(open = '10:00', close = '21:30', closedMonday = false): OpeningHour[] {
@@ -574,7 +575,7 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 73,
     saveCount: 164,
     photos: [
-      { id: 'p-13', url: IMAGES.vintage, alt: 'Canal Archive Depot vintage workwear jackets and heritage leather boots', caption: 'Illustrative demo preview — Binh Thanh archive depot', isPrimary: true, isIllustrative: true },
+      { id: 'p-13', url: IMAGES.archiveDepot, alt: 'Canal Archive Depot vintage military field jackets and heritage leather boots in Binh Thanh warehouse', caption: 'Illustrative demo preview — Binh Thanh archive depot', isPrimary: true, isIllustrative: true },
       { id: 'p-13b', url: IMAGES.workwear, alt: 'Stacked selvedge denim and military surplus outerwear', caption: 'Illustrative demo preview — warehouse shelving', isPrimary: false, isIllustrative: true },
     ],
     openingHours: standardHours('10:00', '20:30', false),

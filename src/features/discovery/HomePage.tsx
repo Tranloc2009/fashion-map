@@ -12,7 +12,6 @@ import {
   Map as MapIcon,
   MapPin,
   Route as RouteIcon,
-  Sparkles,
   Store,
   Users,
 } from 'lucide-react';
@@ -50,8 +49,7 @@ import {
 } from '../../lib/homepageEngine';
 import { computeHcmcOpenStatus, formatVndRange } from '../../lib/mapEngine';
 import type { Checkin, Collection, Shop, ShoppingRoute } from '../../types/domain';
-import heroEditorialPortrait from '../../assets/images/saigon_editorial_lookbook_1795966742394.jpg';
-import localBrandStudioPhoto from '../../assets/images/shop_local_brand_studio_1795928916221.jpg';
+import heroCinematicWide from '../../assets/images/saigon_cinematic_hero_wide_1795970880965.jpg';
 
 interface MarqueeCategoryItem {
   index: string;
@@ -62,37 +60,49 @@ interface MarqueeCategoryItem {
 
 const MARQUEE_CATEGORIES: MarqueeCategoryItem[] = [
   { index: '01', label: 'Vintage', sublabel: '1980s–90s Denim & Workwear', href: '/discover?category=vintage' },
-  { index: '02', label: 'Secondhand', sublabel: 'Designer Consignment & Resale', href: '/discover?category=secondhand' },
-  { index: '03', label: 'Thrift', sublabel: 'Upstairs Lofts & Flat-Rate Racks', href: '/discover?category=thrift' },
+  { index: '02', label: 'Secondhand', sublabel: 'Designer Consignment', href: '/discover?category=secondhand' },
+  { index: '03', label: 'Thrift', sublabel: 'Upstairs Lofts & Flat-Rate', href: '/discover?category=thrift' },
   { index: '04', label: 'Streetwear', sublabel: 'Skate, Ripstop & Heavy Cotton', href: '/discover?category=streetwear' },
   { index: '05', label: 'Local Brand', sublabel: 'Independent Saigon Ateliers', href: '/discover?category=local-brand' },
-  { index: '06', label: 'Sneakers', sublabel: 'Archive Kicks & Street Footwear', href: '/discover?q=skate' },
-  { index: '07', label: 'Accessories', sublabel: 'Leather, Bags & Utility Packs', href: '/discover?q=leather' },
-  { index: '08', label: 'Y2K', sublabel: 'Retro Sportswear & Graphic Tees', href: '/discover?style=y2k' },
+  { index: '06', label: 'Sneakers', sublabel: 'Archive Kicks & Footwear', href: '/discover?q=skate' },
+  { index: '07', label: 'Accessories', sublabel: 'Leather, Bags & Utility', href: '/discover?q=leather' },
+  { index: '08', label: 'Y2K', sublabel: 'Retro Sport & Graphic Tees', href: '/discover?style=y2k' },
+];
+
+const HERO_DISTRICT_LINKS = [
+  { label: 'District 1', href: '/discover?area=district-1' },
+  { label: 'Thảo Điền', href: '/discover?area=thao-dien' },
+  { label: 'District 3', href: '/discover?area=district-3' },
+  { label: 'Phú Nhuận', href: '/discover?area=phu-nhuan' },
+  { label: 'Bình Thạnh', href: '/discover?area=binh-thanh' },
 ];
 
 const BUDGET_TIERS: Array<{
   key: BudgetTierKey;
+  code: string;
   label: string;
   caption: string;
   discoverHref: string;
 }> = [
   {
     key: 'under-100k',
+    code: 'TIER 01',
     label: 'Under 100K',
-    caption: 'Starting from 80k VND · Student thrift lofts & bale restocks',
+    caption: 'Starting from 80K VND · Student thrift lofts & bale restocks',
     discoverHref: '/discover?price=under-200k',
   },
   {
     key: 'under-200k',
+    code: 'TIER 02',
     label: 'Under 200K',
-    caption: 'Starting under 200k VND · Denim rooms & neighborhood racks',
+    caption: 'Starting under 200K VND · Denim rooms & neighborhood racks',
     discoverHref: '/discover?price=under-200k',
   },
   {
     key: 'under-500k',
+    code: 'TIER 03',
     label: 'Under 500K',
-    caption: 'Starting under 500k VND · Vintage archives & Saigon labels',
+    caption: 'Starting under 500K VND · Vintage archives & Saigon labels',
     discoverHref: '/discover?price=budget',
   },
 ];
@@ -128,26 +138,24 @@ function EditorialSectionHeader({
   dark?: boolean;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10">
-      <div className="max-w-2xl">
-        <p
-          className={`font-mono text-[11px] uppercase tracking-[0.16em] ${
-            dark ? 'text-[#E05A47]' : 'text-[#C83E2B]'
-          }`}
-        >
-          {index} / {eyebrow}
-        </p>
+    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 lg:mb-10 border-b border-current/15">
+      <div className="max-w-3xl">
+        <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.18em]">
+          <span className="inline-block h-2 w-2 bg-[#E63B1E]" aria-hidden="true" />
+          <span className="text-[#E63B1E] font-semibold">{index}</span>
+          <span className={dark ? 'text-white/55' : 'text-[#52504A]'}>/ {eyebrow}</span>
+        </div>
         <h2
-          className={`mt-2 font-display text-[clamp(1.75rem,3.4vw,2.75rem)] font-extrabold tracking-[-0.03em] leading-[1.04] ${
-            dark ? 'text-[#F5F4F0]' : 'text-[#10100F]'
+          className={`mt-2.5 font-display text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold uppercase tracking-[-0.04em] leading-[0.94] ${
+            dark ? 'text-[#F4F1EA]' : 'text-[#0E0E0D]'
           }`}
         >
           {title}
         </h2>
         {subtitle ? (
           <p
-            className={`mt-2.5 text-sm sm:text-[15px] leading-relaxed ${
-              dark ? 'text-[#A8A79F]' : 'text-[#54534E]'
+            className={`mt-3 text-sm sm:text-[15px] leading-relaxed max-w-2xl ${
+              dark ? 'text-white/65' : 'text-[#52504A]'
             }`}
           >
             {subtitle}
@@ -158,14 +166,14 @@ function EditorialSectionHeader({
       {actionHref && actionLabel ? (
         <Link
           to={actionHref}
-          className={`inline-flex items-center gap-1.5 min-h-[44px] text-xs font-mono uppercase tracking-[0.12em] whitespace-nowrap shrink-0 transition-colors ${
+          className={`inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-sm border font-mono text-[11px] uppercase tracking-[0.14em] font-semibold whitespace-nowrap shrink-0 transition-colors ${
             dark
-              ? 'text-[#F5F4F0] hover:text-[#E05A47]'
-              : 'text-[#10100F] hover:text-[#C83E2B]'
+              ? 'border-white/25 text-[#F4F1EA] hover:border-[#E63B1E] hover:bg-[#E63B1E] hover:text-white'
+              : 'border-[#0A0A09] text-[#0E0E0D] hover:bg-[#0A0A09] hover:text-[#F4F1EA]'
           }`}
         >
           <span>{actionLabel}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       ) : null}
     </div>
@@ -181,77 +189,75 @@ function LocalfitEcosystemDiagram() {
   const mapOutRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="rounded-2xl border border-[#DFDED6] bg-white p-6 lg:p-7 flex flex-col justify-between h-full">
+    <div className="border border-[#0A0A09] bg-[#0A0A09] text-[#F4F1EA] p-6 lg:p-7 flex flex-col justify-between h-full">
       <div>
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#C83E2B]">
-          06 / SAIGON NETWORK
-        </p>
-        <h3 className="mt-2 font-display text-2xl font-extrabold tracking-[-0.025em] text-[#10100F] leading-tight">
-          How LOCALFIT keeps Saigon accurate.
+        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#E63B1E]">
+          <span className="h-2 w-2 bg-[#E63B1E]" aria-hidden="true" />
+          <span>06B / FIELD VERIFICATION NETWORK</span>
+        </div>
+        <h3 className="mt-3 font-display text-2xl lg:text-3xl font-extrabold uppercase tracking-[-0.03em] text-[#F4F1EA] leading-[0.98]">
+          Ground-truth Saigon fashion data.
         </h3>
-        <p className="mt-2 text-sm text-[#54534E] leading-relaxed">
-          Every stairwell cue, opening hour, and VND price band is cross-checked by local street
-          scouts, shoppers, and independent store owners.
+        <p className="mt-2.5 text-sm text-white/68 leading-relaxed">
+          Stairwell directions, opening hours, and real VND rack observations flow continuously
+          from local scouts, shoppers, and store owners into the live map.
         </p>
       </div>
 
       {/* Animated Beam Editorial Network Diagram */}
       <div
         ref={containerRef}
-        className="relative my-6 py-4 px-2 rounded-xl bg-[#F5F4F0] border border-[#E5E3DB] overflow-hidden"
-        aria-label="Diagram showing Shoppers, Scouts, and Shops feeding verified data through LOCALFIT into the Live Saigon Map"
+        className="relative my-6 py-5 px-3 bg-[#141413] border border-white/12 overflow-hidden"
+        aria-label="Diagram showing Shoppers, Scouts, and Studios feeding verified data through LOCALFIT into the Live Saigon Map"
       >
         <div className="relative z-10 flex items-center justify-between gap-2 sm:gap-4">
-          {/* Left inputs */}
           <div className="flex flex-col gap-3">
             <div
               ref={shoppersRef}
-              className="flex items-center gap-2 rounded-lg border border-[#DFDED6] bg-white px-2.5 py-2 shadow-2xs"
+              className="flex items-center gap-2 border border-white/18 bg-[#0A0A09] px-2.5 py-2"
             >
-              <Users className="h-3.5 w-3.5 text-[#10100F] shrink-0" aria-hidden="true" />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#10100F] whitespace-nowrap">
+              <Users className="h-3.5 w-3.5 text-[#F4F1EA] shrink-0" aria-hidden="true" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#F4F1EA] whitespace-nowrap">
                 Shoppers
               </span>
             </div>
             <div
               ref={scoutsRef}
-              className="flex items-center gap-2 rounded-lg border border-[#DFDED6] bg-white px-2.5 py-2 shadow-2xs"
+              className="flex items-center gap-2 border border-[#E63B1E]/60 bg-[#0A0A09] px-2.5 py-2"
             >
-              <Compass className="h-3.5 w-3.5 text-[#C83E2B] shrink-0" aria-hidden="true" />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#10100F] whitespace-nowrap">
+              <Compass className="h-3.5 w-3.5 text-[#E63B1E] shrink-0" aria-hidden="true" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#F4F1EA] whitespace-nowrap">
                 Scouts
               </span>
             </div>
             <div
               ref={shopsRef}
-              className="flex items-center gap-2 rounded-lg border border-[#DFDED6] bg-white px-2.5 py-2 shadow-2xs"
+              className="flex items-center gap-2 border border-white/18 bg-[#0A0A09] px-2.5 py-2"
             >
-              <Store className="h-3.5 w-3.5 text-[#10100F] shrink-0" aria-hidden="true" />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#10100F] whitespace-nowrap">
+              <Store className="h-3.5 w-3.5 text-[#F4F1EA] shrink-0" aria-hidden="true" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#F4F1EA] whitespace-nowrap">
                 Studios
               </span>
             </div>
           </div>
 
-          {/* Center LOCALFIT hub */}
           <div
             ref={hubRef}
-            className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-[#10100F] text-[#F5F4F0] flex flex-col items-center justify-center shadow-md shrink-0 border border-white/10"
+            className="h-16 w-16 bg-[#E63B1E] text-white flex flex-col items-center justify-center shrink-0 border border-white/20 shadow-lg"
           >
-            <span className="font-display text-xs font-extrabold tracking-tight">LF</span>
-            <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-[#E05A47]">
+            <span className="font-display text-sm font-extrabold tracking-tight">LF</span>
+            <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-white/90">
               INDEX
             </span>
           </div>
 
-          {/* Right Live Map output */}
           <div
             ref={mapOutRef}
-            className="flex flex-col items-center gap-1 rounded-xl border border-[#10100F]/15 bg-white px-3 py-3 shadow-xs shrink-0"
+            className="flex flex-col items-center gap-1 border border-white/20 bg-[#F4F1EA] text-[#0A0A09] px-3 py-3 shrink-0"
           >
-            <MapIcon className="h-4 w-4 text-[#C83E2B]" aria-hidden="true" />
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#10100F] whitespace-nowrap">
-              Live Map
+            <MapIcon className="h-4 w-4 text-[#E63B1E]" aria-hidden="true" />
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] font-bold">
+              SAIGON MAP
             </span>
           </div>
         </div>
@@ -261,55 +267,60 @@ function LocalfitEcosystemDiagram() {
           fromRef={shoppersRef}
           toRef={hubRef}
           curvature={-22}
-          duration={4.2}
-          gradientStartColor="#C83E2B"
-          gradientStopColor="#10100F"
+          duration={5}
+          pathColor="#3A3A35"
+          pathOpacity={0.65}
+          gradientStartColor="#E63B1E"
+          gradientStopColor="#F4F1EA"
         />
         <AnimatedBeam
           containerRef={containerRef}
           fromRef={scoutsRef}
           toRef={hubRef}
           curvature={0}
-          duration={3.8}
-          delay={0.4}
-          gradientStartColor="#C83E2B"
-          gradientStopColor="#10100F"
+          duration={4.2}
+          pathColor="#3A3A35"
+          pathOpacity={0.65}
+          gradientStartColor="#E63B1E"
+          gradientStopColor="#F4F1EA"
         />
         <AnimatedBeam
           containerRef={containerRef}
           fromRef={shopsRef}
           toRef={hubRef}
           curvature={22}
-          duration={4.5}
-          delay={0.8}
-          gradientStartColor="#C83E2B"
-          gradientStopColor="#10100F"
+          duration={5.4}
+          pathColor="#3A3A35"
+          pathOpacity={0.65}
+          gradientStartColor="#F4F1EA"
+          gradientStopColor="#E63B1E"
         />
         <AnimatedBeam
           containerRef={containerRef}
           fromRef={hubRef}
           toRef={mapOutRef}
           curvature={0}
-          duration={3.4}
-          delay={0.2}
-          gradientStartColor="#10100F"
-          gradientStopColor="#C83E2B"
+          duration={3.8}
+          pathColor="#3A3A35"
+          pathOpacity={0.7}
+          gradientStartColor="#E63B1E"
+          gradientStopColor="#FFFFFF"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 pt-2">
+      <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/12">
         <Link
           to="/contributors"
-          className="flex-1 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#10100F] text-[#F5F4F0] text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#2A2A27] transition-colors whitespace-nowrap"
+          className="min-h-[42px] px-4 py-2 rounded-sm bg-[#E63B1E] text-white font-mono text-[11px] uppercase tracking-[0.14em] font-semibold inline-flex items-center gap-1.5 hover:bg-[#C72E14] transition-colors"
         >
           <span>Join Saigon Scouts</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
         <Link
           to="/submit-shop"
-          className="min-h-[44px] px-4 py-2.5 rounded-lg border border-[#D4D3CA] bg-white text-[#10100F] text-xs font-medium inline-flex items-center justify-center hover:border-[#10100F] transition-colors whitespace-nowrap"
+          className="min-h-[42px] px-4 py-2 rounded-sm border border-white/25 text-[#F4F1EA] font-mono text-[11px] uppercase tracking-[0.14em] inline-flex items-center gap-1.5 hover:border-white hover:bg-white hover:text-[#0A0A09] transition-colors"
         >
-          Submit a Shop
+          <span>Submit Store</span>
         </Link>
       </div>
     </div>
@@ -317,1060 +328,905 @@ function LocalfitEcosystemDiagram() {
 }
 
 export function HomePage() {
-  const navigate = useNavigate();
   const {
     shops,
-    areas,
-    likedCheckinSet,
-    toggleLocalCheckinLike,
     loadingCatalog,
     catalogError,
     reloadCatalog,
+    likedCheckinIds,
+    toggleLocalCheckinLike,
   } = useAppState();
   const { pushToast } = useToast();
+  const navigate = useNavigate();
 
-  const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
-  const [budgetTier, setBudgetTier] = useState<BudgetTierKey>('under-200k');
-  const [routes, setRoutes] = useState<ShoppingRoute[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
-  const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [routes, setRoutes] = useState<ShoppingRoute[]>([]);
+  const [remoteCheckins, setRemoteCheckins] = useState<Checkin[]>([]);
+  const [selectedBudgetTier, setSelectedBudgetTier] = useState<BudgetTierKey>('under-200k');
+  const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      api.getRoutes().catch(() => ({ routes: [] as ShoppingRoute[] })),
-      api.getCollections().catch(() => ({ collections: [] as Collection[] })),
-      api.getCheckins().catch(() => ({ checkins: [] as Checkin[] })),
-    ]).then(([routesRes, collectionsRes, checkinsRes]) => {
-      if (!active) return;
-      setRoutes(routesRes.routes);
-      setCollections(collectionsRes.collections);
-      setCheckins(checkinsRes.checkins);
-    });
+    Promise.allSettled([api.getCollections(), api.getRoutes(), api.getCheckins()]).then(
+      ([colRes, routeRes, checkinRes]) => {
+        if (!active) return;
+        if (colRes.status === 'fulfilled') setCollections(colRes.value.collections ?? []);
+        if (routeRes.status === 'fulfilled') setRoutes(routeRes.value.routes ?? []);
+        if (checkinRes.status === 'fulfilled') setRemoteCheckins(checkinRes.value.checkins ?? []);
+      }
+    );
     return () => {
       active = false;
     };
   }, []);
 
-  const shopsBySlug = useMemo(
-    () => new Map(shops.map((shop) => [shop.slug, shop])),
-    [shops]
-  );
-
-  // Editorial curated Bento selections (5 visually distinct Saigon spaces)
-  const featuredBento = useMemo(() => {
-    const pick = (slug: string, fallbackIndex: number) =>
-      shopsBySlug.get(slug) ?? shops[fallbackIndex];
-    return {
-      lead: pick('khu-14-vintage-archive', 0),
-      topRight: pick('tinh-tram-studio', 1),
-      midRight: pick('monolith-thao-dien', 3),
-      bottomLeft: pick('saigon-concrete-supply', 4),
-      bottomRight: pick('thao-dien-second-edit', 9),
-    };
-  }, [shopsBySlug, shops]);
-
   const trendingShops = useMemo(() => selectTrendingShops(shops, 3), [shops]);
-
-  const hiddenGems = useMemo(() => {
-    const exclude = new Set(trendingShops.map((s) => s.slug));
-    return selectHiddenGemShops(shops, 3, exclude);
-  }, [shops, trendingShops]);
-
-  const budgetShops = useMemo(
-    () => selectBudgetTierShops(shops, budgetTier, 4),
-    [shops, budgetTier]
+  const hiddenGemShops = useMemo(
+    () => selectHiddenGemShops(shops, 3, new Set(trendingShops.map((s) => s.slug))),
+    [shops, trendingShops]
   );
-
+  const budgetTierShops = useMemo(
+    () => selectBudgetTierShops(shops, selectedBudgetTier, 3),
+    [shops, selectedBudgetTier]
+  );
   const activeBudgetMeta =
-    BUDGET_TIERS.find((t) => t.key === budgetTier) ?? BUDGET_TIERS[1];
+    BUDGET_TIERS.find((t) => t.key === selectedBudgetTier) ?? BUDGET_TIERS[1];
 
-  const recentCheckins = useMemo(() => checkins.slice(0, 4), [checkins]);
-
-  const totalCheckinCount = useMemo(
-    () => shops.reduce((acc, s) => acc + s.checkinCount, 0),
+  // Curated asymmetric Bento slots using distinct real Saigon catalog stores
+  const bentoLeadShop = useMemo(
+    () => shops.find((s) => s.slug === 'khu-14-vintage-archive') ?? shops[0],
+    [shops]
+  );
+  const bentoSecondaryShop = useMemo(
+    () => shops.find((s) => s.slug === 'the-concrete-label') ?? shops[1],
+    [shops]
+  );
+  const bentoThirdShop = useMemo(
+    () => shops.find((s) => s.slug === 'binh-thanh-archive-depot') ?? shops[2],
+    [shops]
+  );
+  const bentoSpotlightShop = useMemo(
+    () => shops.find((s) => s.slug === 'thao-dien-second-edit') ?? shops[3],
     [shops]
   );
 
-  const spotlightInsetShop = shopsBySlug.get('tinh-tram-studio') ?? shops[1];
+  const feedCheckins = useMemo(() => remoteCheckins.slice(0, 4), [remoteCheckins]);
 
-  const handleToggleLike = async (checkinId: string, shopName: string) => {
-    const nextLiked = toggleLocalCheckinLike(checkinId);
-    setCheckins((prev) =>
-      prev.map((item) =>
-        item.id === checkinId
-          ? { ...item, likesCount: Math.max(0, item.likesCount + (nextLiked ? 1 : -1)) }
-          : item
-      )
-    );
-    pushToast(
-      nextLiked ? `Liked check-in at ${shopName}` : `Removed like on ${shopName}`,
-      'neutral'
-    );
-    try {
-      const res = await api.toggleCheckinLike(checkinId, nextLiked);
-      setCheckins((prev) =>
-        prev.map((item) => (item.id === checkinId ? res.checkin : item))
-      );
-    } catch {
-      // Optimistic local state already updated cleanly
-    }
-  };
+  const shopBySlug = useMemo(() => new Map(shops.map((s) => [s.slug, s])), [shops]);
 
   return (
-    <AppShell fullBleed>
-      {/* =====================================================================
-          BAND 1 — EDITORIAL ASYMMETRIC HERO
-         ===================================================================== */}
-      <section className="relative overflow-hidden bg-[#F5F4F0] border-b border-[#DFDED6]">
-        {/* Architectural drafting grid backdrop (whisper-quiet opacity) */}
-        <AnimatedGridPattern
-          numSquares={22}
-          maxOpacity={0.14}
-          duration={4.5}
-          repeatDelay={1.2}
-          width={48}
-          height={48}
-          className="[mask-image:radial-gradient(680px_circle_at_30%_35%,white,transparent)] text-[#10100F] opacity-65"
-        />
+    <AppShell fullBleed headerTone="obsidian">
+      {/* ========================================================================
+          HERO — FULL-BLEED CINEMATIC BRUTALIST EDITORIAL MASTHEAD
+          Monumental overlapping typography × widescreen Saigon campaign photo
+      ======================================================================== */}
+      <section className="relative bg-[#0A0A09] text-[#F4F1EA] overflow-hidden min-h-[calc(100svh-52px-60px)] lg:min-h-[calc(100vh-64px)] flex flex-col justify-between">
+        {/* Full-bleed campaign photograph */}
+        <div className="absolute inset-0">
+          <img
+            src={heroCinematicWide}
+            alt="Two young Saigon creatives styled in vintage washed selvedge denim and boxy streetwear leaning on a concrete District 1 balcony at dusk"
+            fetchPriority="high"
+            decoding="async"
+            className="w-full h-full object-cover object-[66%_26%] lg:object-[72%_25%]"
+          />
+          {/* Dramatic directional scrim: deep obsidian left for monumental typography, clear right for subjects */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#0A0A09]/92 via-[#0A0A09]/62 to-[#0A0A09]/18"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#0A0A09] via-transparent to-[#0A0A09]/45"
+          />
+        </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 lg:px-8 pt-8 pb-12 lg:pt-12 lg:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14 items-center">
-            {/* Left Editorial Column */}
-            <div className="lg:col-span-6 space-y-6">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[#54534E]">
-                <span className="text-[#C83E2B] font-semibold">Ho Chi Minh City</span>
-                <span aria-hidden="true">/</span>
-                <span>Independent Fashion Atlas</span>
-                <span className="hidden sm:inline" aria-hidden="true">/</span>
-                <span className="hidden sm:inline tabular-nums">10.77°N 106.70°E</span>
-              </div>
+        {/* Top Editorial Masthead Bar */}
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 lg:px-8 pt-4 lg:pt-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 lg:pb-4 border-b border-white/15 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em]">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 bg-[#E63B1E]" aria-hidden="true" />
+              <span className="text-[#F4F1EA] font-semibold">ISSUE 02 / SAIGON STREET CULTURE</span>
+            </div>
+            <div className="flex items-center gap-4 text-white/65">
+              <span className="hidden sm:inline">10.7769° N · 106.7009° E</span>
+              <span className="text-[#F4F1EA] tabular-nums">
+                {shops.length || 12} CURATED SPACES · 5 DISTRICTS
+              </span>
+            </div>
+          </div>
+        </div>
 
-              <TextAnimate
-                as="h1"
-                by="word"
-                animation="blurInUp"
-                once
-                duration={0.45}
-                className="font-display font-extrabold text-[clamp(2.75rem,5.4vw,4.95rem)] leading-[0.94] tracking-[-0.04em] text-[#10100F]"
-              >
-                Saigon street culture, mapped.
+        {/* Center-Left Monumental Overlapping Typography + Editorial Statement */}
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 lg:px-8 py-5 lg:py-10 my-auto">
+          <div className="max-w-4xl">
+            <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#E63B1E] font-semibold mb-2.5">
+              INDEPENDENT FASHION ATLAS · HO CHI MINH CITY
+            </p>
+
+            <h1 className="font-display text-[clamp(2.85rem,8.4vw,7.4rem)] font-extrabold uppercase tracking-[-0.048em] leading-[0.84] text-[#F4F1EA]">
+              <TextAnimate animation="blurInUp" by="word" once as="span" className="block">
+                SAIGON
               </TextAnimate>
+              <TextAnimate
+                animation="blurInUp"
+                by="word"
+                delay={0.08}
+                once
+                as="span"
+                className="block text-[#F4F1EA]"
+              >
+                STREET ARCHIVE
+              </TextAnimate>
+            </h1>
 
-              <BlurFade delay={0.08} duration={0.42}>
-                <p className="max-w-lg text-[15px] sm:text-base lg:text-[17px] text-[#54534E] leading-relaxed">
-                  Locate second-floor Chung Cu vintage archives, independent Vietnamese cut-and-sew
-                  ateliers, and transparent VND thrift rooms—field-mapped by Saigon’s fashion
-                  community.
-                </p>
-              </BlurFade>
-
-              {/* Integrated Hero Search */}
-              <BlurFade delay={0.14} duration={0.42} className="pt-1">
-                <GlobalSearch
-                  variant="hero"
-                  placeholder="Search vintage, Thảo Điền, District 1, denim…"
-                />
-              </BlurFade>
-
-              {/* Primary CTA Pair */}
-              <BlurFade delay={0.2} duration={0.42} className="flex flex-wrap items-center gap-3 pt-1">
-                <ShimmerButton
-                  type="button"
-                  onClick={() => navigate('/map')}
-                  background="#10100F"
-                  shimmerColor="#F5F4F0"
-                  borderRadius="8px"
-                  className="min-h-[48px] px-6 text-sm font-semibold tracking-tight"
-                >
-                  <MapIcon className="h-4 w-4" aria-hidden="true" />
-                  <span>Explore Map</span>
-                </ShimmerButton>
-
-                <Link
-                  to="/discover"
-                  className="min-h-[48px] px-6 py-2.5 rounded-lg border border-[#10100F]/25 bg-white/80 text-sm font-semibold text-[#10100F] hover:border-[#10100F] hover:bg-white transition-colors inline-flex items-center gap-2 whitespace-nowrap"
-                >
-                  <Compass className="h-4 w-4" aria-hidden="true" />
-                  <span>Discover Shops</span>
-                </Link>
-              </BlurFade>
-
-              {/* Grounded Editorial Colophon Strip (No boxy KPI cards) */}
-              <div className="pt-5 border-t border-[#DFDED6] flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[#54534E]">
-                <span>
-                  <strong className="text-[#10100F] tabular-nums">{shops.length}</strong> Mapped Stops
-                </span>
-                <span>
-                  <strong className="text-[#10100F] tabular-nums">{areas.length}</strong> Saigon Districts
-                </span>
-                <span>
-                  <strong className="text-[#10100F] tabular-nums">
-                    {totalCheckinCount.toLocaleString()}
-                  </strong>{' '}
-                  Check-ins
-                </span>
-                <span className="text-[#C83E2B]">Guest-Open</span>
-              </div>
+            <div className="mt-4 lg:mt-6 flex flex-col sm:flex-row sm:items-start gap-4 max-w-2xl">
+              <span
+                className="hidden sm:block w-10 h-[2px] bg-[#E63B1E] mt-2.5 shrink-0"
+                aria-hidden="true"
+              />
+              <p className="text-xs sm:text-base text-white/82 leading-relaxed">
+                Map second-floor Chung Cư vintage rooms, local cut-and-sew studios, and honest VND
+                thrift lofts across District 1, Thảo Điền, District 3, Phú Nhuận, and Bình Thạnh.
+              </p>
             </div>
+          </div>
+        </div>
 
-            {/* Right Asymmetric Magazine Photography Diptych */}
+        {/* Bottom Architectural Command Bar — Search + Primary CTAs + District Index */}
+        <div className="relative z-20 max-w-[1440px] w-full mx-auto px-4 lg:px-8 pb-4 lg:pb-8">
+          <div className="border-t border-white/18 pt-4 lg:pt-6 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-6 items-end">
+            {/* Prominent Search Bar */}
             <div className="lg:col-span-6">
-              <BlurFade delay={0.1} duration={0.55} className="relative">
-                {/* Dominant vertical portrait lookbook plate */}
-                <div className="relative w-full lg:w-[88%] lg:ml-auto aspect-[4/5] max-h-[580px] rounded-2xl overflow-hidden bg-[#1D1D1A] shadow-[0_32px_70px_-28px_rgba(16,16,15,0.34)]">
-                  <ResilientImage
-                    src={heroEditorialPortrait}
-                    alt="Saigon streetwear lookbook outside a sunlit District 1 heritage stairwell"
-                    fallbackTitle="LOCALFIT Saigon Editorial"
-                    priority
-                    className="w-full h-full object-cover object-top"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-end justify-between gap-4">
-                    <div>
-                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/75">
-                        Chung Cu Stairwell Edit · District 1
-                      </p>
-                      <p className="mt-1 font-display text-lg sm:text-xl font-bold text-white leading-snug">
-                        Walkable lofts, quiet ateliers &amp; weekend bales.
-                      </p>
-                    </div>
-                    <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.14em] text-white/65 shrink-0">
-                      Illustrative
-                    </span>
-                  </div>
-                </div>
-
-                {/* Overlapping Architectural Secondary Gallery Frame (sm+) */}
-                {spotlightInsetShop ? (
-                  <Link
-                    to={`/shop/${spotlightInsetShop.slug}`}
-                    className="hidden sm:block group absolute left-0 bottom-7 w-[44%] max-w-[248px] rounded-xl bg-white p-2 shadow-[0_24px_48px_-16px_rgba(16,16,15,0.34)] border border-[#DFDED6] transition-transform duration-300 hover:-translate-y-1"
-                  >
-                    <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-[#E5E3DB]">
-                      <ResilientImage
-                        src={spotlightInsetShop.photos[0]?.url ?? localBrandStudioPhoto}
-                        alt={spotlightInsetShop.photos[0]?.alt ?? spotlightInsetShop.name}
-                        fallbackTitle={spotlightInsetShop.name}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="pt-2.5 px-1 pb-1">
-                      <div className="flex items-center justify-between gap-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[#54534E]">
-                        <span className="truncate">{spotlightInsetShop.district}</span>
-                        <span className="text-[#10100F] tabular-nums shrink-0">
-                          {formatVndRange(
-                            spotlightInsetShop.priceMinVnd,
-                            spotlightInsetShop.priceMaxVnd
-                          )}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 font-display text-sm font-bold text-[#10100F] truncate group-hover:text-[#C83E2B] transition-colors">
-                        {spotlightInsetShop.name}
-                      </p>
-                    </div>
-                  </Link>
-                ) : null}
-              </BlurFade>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55 mb-1.5">
+                00 / SEARCH SHOPS, STREETS, OR DISTRICTS (EN / VI)
+              </p>
+              <GlobalSearch variant="hero" tone="dark" />
             </div>
+
+            {/* Primary Action Buttons (side-by-side 2-col on mobile so nothing clips!) */}
+            <div className="lg:col-span-6 grid grid-cols-2 sm:flex sm:flex-wrap items-center lg:justify-end gap-2.5 sm:gap-3">
+              <ShimmerButton
+                type="button"
+                onClick={() => navigate('/map')}
+                background="#E63B1E"
+                shimmerColor="#FFFFFF"
+                borderRadius="2px"
+                className="min-h-[48px] lg:min-h-[54px] w-full sm:w-auto px-3 sm:px-6 font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] font-semibold"
+              >
+                <span className="inline-flex items-center justify-center gap-1.5 sm:gap-2">
+                  <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">Explore Map</span>
+                  <span className="hidden sm:inline">Explore Saigon Map</span>
+                </span>
+              </ShimmerButton>
+
+              <Link
+                to="/discover"
+                className="min-h-[48px] lg:min-h-[54px] w-full sm:w-auto px-3 sm:px-6 rounded-sm border border-white/30 bg-[#0A0A09]/65 backdrop-blur-md text-[#F4F1EA] font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] font-semibold inline-flex items-center justify-center gap-1.5 sm:gap-2 hover:border-white hover:bg-white hover:text-[#0A0A09] transition-colors"
+              >
+                <span>Discover Index</span>
+                <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Quick District Jump Rail + Honest Illustrative Caption */}
+          <div className="mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-x-4 overflow-x-auto no-scrollbar font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.12em] whitespace-nowrap">
+              <span className="text-white/45 shrink-0">DISTRICTS:</span>
+              {HERO_DISTRICT_LINKS.map((d) => (
+                <Link
+                  key={d.href}
+                  to={d.href}
+                  className="text-white/80 hover:text-[#E63B1E] transition-colors shrink-0"
+                >
+                  {d.label}
+                </Link>
+              ))}
+            </div>
+            <span className="hidden md:inline font-mono text-[10px] uppercase tracking-[0.14em] text-white/45 shrink-0">
+              ILLUSTRATIVE EDITORIAL CAMPAIGN · SAIGON
+            </span>
           </div>
         </div>
       </section>
 
-      {/* =====================================================================
-          BAND 2 — CATEGORY DISCOVERY (HORIZONTAL EDITORIAL MARQUEE)
-         ===================================================================== */}
+      {/* ========================================================================
+          BRUTALIST ARCHITECTURAL CATEGORY MARQUEE
+      ======================================================================== */}
       <section
         aria-label="Browse fashion categories"
-        className="border-b border-[#DFDED6] bg-white overflow-hidden"
+        className="group/marquee bg-[#F4F1EA] border-y border-[#0A0A09] overflow-hidden"
       >
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 pt-5 pb-2 flex items-center justify-between gap-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#54534E]">
-            Browse by Format · 08 Saigon Style Verticals
-          </p>
-          <Link
-            to="/discover"
-            className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#10100F] hover:text-[#C83E2B] transition-colors whitespace-nowrap"
-          >
-            All filters →
-          </Link>
-        </div>
-
-        {/* Desktop infinite smooth marquee (pauses on hover/focus; static scroll under reduced motion) */}
-        <div className="hidden md:block group/marquee relative overflow-hidden py-4">
-          <div className="flex w-max animate-localfit-marquee">
-            {[0, 1].map((dup) => (
-              <div
-                key={dup}
-                aria-hidden={dup === 1 ? true : undefined}
-                className="flex items-stretch shrink-0"
-              >
-                {MARQUEE_CATEGORIES.map((item) => (
-                  <Link
-                    key={`${dup}-${item.label}`}
-                    to={item.href}
-                    tabIndex={dup === 1 ? -1 : undefined}
-                    className="group/cat flex items-baseline gap-3.5 px-7 py-2 border-r border-[#ECEBE5] hover:bg-[#F5F4F0] transition-colors whitespace-nowrap"
-                  >
-                    <span className="font-mono text-[11px] text-[#C83E2B] tabular-nums">
-                      {item.index}
-                    </span>
-                    <div>
-                      <span className="font-display text-2xl font-extrabold tracking-[-0.025em] text-[#10100F] group-hover/cat:text-[#C83E2B] transition-colors">
-                        {item.label}
-                      </span>
-                      <p className="text-[11px] text-[#787770] mt-0.5">{item.sublabel}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Mobile touch-scrollable editorial strip (zero horizontal page overflow) */}
-        <div className="md:hidden flex items-stretch gap-3 overflow-x-auto no-scrollbar px-4 pt-2 pb-5">
-          {MARQUEE_CATEGORIES.map((item) => (
+        <div className="flex w-max animate-localfit-marquee divide-x divide-[#D8D3C8]">
+          {[...MARQUEE_CATEGORIES, ...MARQUEE_CATEGORIES].map((cat, idx) => (
             <Link
-              key={item.label}
-              to={item.href}
-              className="shrink-0 min-w-[152px] rounded-xl border border-[#DFDED6] bg-[#F5F4F0] px-4 py-3 active:scale-[0.98] transition-transform"
+              key={`${cat.label}-${idx}`}
+              to={cat.href}
+              className="group/item flex items-center gap-4 px-6 sm:px-8 py-4 sm:py-5 hover:bg-[#0A0A09] hover:text-[#F4F1EA] transition-colors shrink-0"
             >
-              <span className="font-mono text-[10px] text-[#C83E2B] tabular-nums">
-                {item.index}
+              <span className="font-mono text-[11px] font-semibold text-[#E63B1E]">
+                {cat.index}
               </span>
-              <p className="mt-1 font-display text-lg font-extrabold tracking-[-0.02em] text-[#10100F]">
-                {item.label}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#54534E] line-clamp-1">{item.sublabel}</p>
+              <span className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-[-0.02em] whitespace-nowrap">
+                {cat.label}
+              </span>
+              <span className="hidden md:inline font-mono text-[10px] uppercase tracking-[0.1em] text-[#7A776F] group-hover/item:text-white/60 whitespace-nowrap">
+                {cat.sublabel}
+              </span>
+              <ArrowUpRight
+                className="h-4 w-4 text-[#7A776F] group-hover/item:text-[#E63B1E] transition-colors shrink-0"
+                aria-hidden="true"
+              />
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Error or Loading Guard */}
-      {catalogError && shops.length === 0 ? (
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 py-14">
-          <ErrorState
-            title="Could not load Saigon store directory"
-            message={catalogError}
-            onRetry={() => void reloadCatalog()}
+      {/* ========================================================================
+          SECTION 01 — CURATED SPACES (Asymmetric Full-Bleed BentoGrid + MagicCard)
+      ======================================================================== */}
+      <section className="bg-[#F4F1EA] py-16 lg:py-24">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+          <EditorialSectionHeader
+            index="01"
+            eyebrow="CURATED SPACES"
+            title="Architectural Edit of Saigon"
+            subtitle="From heritage 1970s apartment staircases on Tôn Thất Đạm to raw concrete ateliers and Binh Thanh surplus depots."
+            actionHref="/discover"
+            actionLabel="View All Spaces"
           />
-        </div>
-      ) : loadingCatalog && shops.length === 0 ? (
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 py-14">
-          <ShopGridSkeleton count={6} />
-        </div>
-      ) : (
-        <>
-          {/* =====================================================================
-              BAND 3 — FEATURED DISCOVERY (ASYMMETRIC MAGIC UI BENTO GRID)
-             ===================================================================== */}
-          <section className="max-w-7xl mx-auto px-4 lg:px-8 py-14 lg:py-20">
-            <EditorialSectionHeader
-              index="01"
-              eyebrow="Curated Edit"
-              title="Spaces defining Saigon right now"
-              subtitle="Five architecturally distinct rooms across District 1 and Thao Dien—from heritage Japanese selvedge lofts to sunlit linen courtyards."
-              actionHref="/discover"
-              actionLabel="View full directory"
-            />
 
-            <BentoGrid className="md:grid-cols-12 auto-rows-[260px] lg:auto-rows-[272px] gap-4">
-              {/* Lead Monumental Feature (7 cols × 2 rows) */}
-              {featuredBento.lead ? (
-                <Link
-                  to={`/shop/${featuredBento.lead.slug}`}
-                  className="group relative md:col-span-7 md:row-span-2 rounded-2xl overflow-hidden bg-[#1D1D1A] flex flex-col justify-end p-6 lg:p-8"
-                >
-                  <ResilientImage
-                    src={featuredBento.lead.photos[0]?.url}
-                    alt={featuredBento.lead.photos[0]?.alt ?? featuredBento.lead.name}
-                    fallbackTitle={featuredBento.lead.name}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10"
-                  />
-                  <div className="relative z-10 flex items-center justify-between gap-2 mb-auto">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/85">
-                      Featured Archive · {featuredBento.lead.district}
+          {loadingCatalog ? (
+            <ShopGridSkeleton count={3} />
+          ) : catalogError ? (
+            <ErrorState message={catalogError} onRetry={reloadCatalog} />
+          ) : (
+            <BentoGrid className="grid-cols-1 lg:grid-cols-12 auto-rows-auto gap-5">
+              {/* Dominant 7-column Full-Bleed Story Plate */}
+              {bentoLeadShop && (
+                <div className="lg:col-span-7 relative group overflow-hidden border border-[#0A0A09] bg-[#0A0A09] min-h-[420px] lg:min-h-[560px] flex flex-col justify-between">
+                  <Link to={`/shop/${bentoLeadShop.slug}`} className="absolute inset-0">
+                    <ResilientImage
+                      src={(bentoLeadShop.photos.find((p) => p.isPrimary) ?? bentoLeadShop.photos[0])?.url}
+                      alt={bentoLeadShop.name}
+                      fallbackTitle={bentoLeadShop.name}
+                      className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#0A0A09]/92 via-[#0A0A09]/30 to-[#0A0A09]/25"
+                    />
+                  </Link>
+
+                  <div className="relative z-10 p-5 sm:p-7 flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F4F1EA]">
+                    <span className="bg-[#E63B1E] text-white px-2.5 py-1 font-semibold">
+                      FEATURED ARCHIVE · 01
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/65">
-                      Illustrative
+                    <span className="bg-[#0A0A09]/75 backdrop-blur-sm border border-white/15 px-2.5 py-1">
+                      {bentoLeadShop.district}
                     </span>
                   </div>
-                  <div className="relative z-10 max-w-xl">
-                    <p className="font-mono text-xs tabular-nums text-[#F3B1A6]">
-                      {featuredBento.lead.categoryName} ·{' '}
-                      {formatVndRange(
-                        featuredBento.lead.priceMinVnd,
-                        featuredBento.lead.priceMaxVnd
-                      )}
-                    </p>
-                    <h3 className="mt-2 font-display text-2xl sm:text-4xl font-extrabold tracking-[-0.03em] text-white leading-[1.02]">
-                      {featuredBento.lead.name}
-                    </h3>
-                    <p className="mt-2.5 text-sm text-white/80 leading-relaxed line-clamp-2">
-                      {featuredBento.lead.tagline}
-                    </p>
-                    <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.12em] text-white group-hover:text-[#F3B1A6] transition-colors">
-                      <span>Explore space</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </Link>
-              ) : null}
 
-              {/* Top Right Feature (5 cols × 1 row) */}
-              {featuredBento.topRight ? (
-                <Link
-                  to={`/shop/${featuredBento.topRight.slug}`}
-                  className="group relative md:col-span-5 md:row-span-1 rounded-2xl overflow-hidden bg-[#1D1D1A] flex flex-col justify-end p-5 lg:p-6"
-                >
-                  <ResilientImage
-                    src={featuredBento.topRight.photos[0]?.url}
-                    alt={featuredBento.topRight.photos[0]?.alt ?? featuredBento.topRight.name}
-                    fallbackTitle={featuredBento.topRight.name}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-transparent"
-                  />
-                  <div className="relative z-10">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/80">
-                      {featuredBento.topRight.categoryName} · {featuredBento.topRight.district}
+                  <div className="relative z-10 p-5 sm:p-7 lg:p-8 text-[#F4F1EA]">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/70">
+                      {bentoLeadShop.categoryName} ·{' '}
+                      {formatVndRange(bentoLeadShop.priceMinVnd, bentoLeadShop.priceMaxVnd)}
                     </p>
-                    <h3 className="mt-1 font-display text-xl lg:text-2xl font-extrabold tracking-[-0.025em] text-white">
-                      {featuredBento.topRight.name}
+                    <h3 className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-[-0.035em] leading-[0.94]">
+                      <Link
+                        to={`/shop/${bentoLeadShop.slug}`}
+                        className="hover:text-[#E63B1E] transition-colors"
+                      >
+                        {bentoLeadShop.name}
+                      </Link>
                     </h3>
-                    <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-white/80">
-                      <span className="font-mono tabular-nums">
-                        {formatVndRange(
-                          featuredBento.topRight.priceMinVnd,
-                          featuredBento.topRight.priceMaxVnd
-                        )}
+                    <p className="mt-3 text-sm text-white/78 max-w-xl leading-relaxed line-clamp-2">
+                      {bentoLeadShop.tagline}
+                    </p>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/15">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-xs text-white/75">
+                        <MapPin className="h-3.5 w-3.5 text-[#E63B1E]" aria-hidden="true" />
+                        {formatShortLocationCue(bentoLeadShop.address, bentoLeadShop.district)}
                       </span>
-                      <ArrowUpRight className="h-4 w-4 text-white/80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" aria-hidden="true" />
-                    </div>
-                  </div>
-                </Link>
-              ) : null}
-
-              {/* Mid Right Feature (5 cols × 1 row) */}
-              {featuredBento.midRight ? (
-                <Link
-                  to={`/shop/${featuredBento.midRight.slug}`}
-                  className="group relative md:col-span-5 md:row-span-1 rounded-2xl overflow-hidden bg-[#1D1D1A] flex flex-col justify-end p-5 lg:p-6"
-                >
-                  <ResilientImage
-                    src={featuredBento.midRight.photos[0]?.url}
-                    alt={featuredBento.midRight.photos[0]?.alt ?? featuredBento.midRight.name}
-                    fallbackTitle={featuredBento.midRight.name}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-transparent"
-                  />
-                  <div className="relative z-10">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/80">
-                      {featuredBento.midRight.categoryName} · {featuredBento.midRight.district}
-                    </p>
-                    <h3 className="mt-1 font-display text-xl lg:text-2xl font-extrabold tracking-[-0.025em] text-white">
-                      {featuredBento.midRight.name}
-                    </h3>
-                    <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-white/80">
-                      <span className="font-mono tabular-nums">
-                        {formatVndRange(
-                          featuredBento.midRight.priceMinVnd,
-                          featuredBento.midRight.priceMaxVnd
-                        )}
-                      </span>
-                      <ArrowUpRight className="h-4 w-4 text-white/80 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" aria-hidden="true" />
-                    </div>
-                  </div>
-                </Link>
-              ) : null}
-
-              {/* Bottom Left Feature (5 cols × 1 row) */}
-              {featuredBento.bottomLeft ? (
-                <Link
-                  to={`/shop/${featuredBento.bottomLeft.slug}`}
-                  className="group relative md:col-span-5 md:row-span-1 rounded-2xl overflow-hidden bg-[#1D1D1A] flex flex-col justify-end p-5 lg:p-6"
-                >
-                  <ResilientImage
-                    src={featuredBento.bottomLeft.photos[0]?.url}
-                    alt={featuredBento.bottomLeft.photos[0]?.alt ?? featuredBento.bottomLeft.name}
-                    fallbackTitle={featuredBento.bottomLeft.name}
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/82 via-black/25 to-transparent"
-                  />
-                  <div className="relative z-10">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-white/80">
-                      {featuredBento.bottomLeft.categoryName} · {featuredBento.bottomLeft.district}
-                    </p>
-                    <h3 className="mt-1 font-display text-xl lg:text-2xl font-extrabold tracking-[-0.025em] text-white">
-                      {featuredBento.bottomLeft.name}
-                    </h3>
-                    <p className="mt-1 text-xs text-white/80 line-clamp-1">
-                      {featuredBento.bottomLeft.tagline}
-                    </p>
-                  </div>
-                </Link>
-              ) : null}
-
-              {/* Bottom Right Spotlight — Selectively wrapped in MagicCard (7 cols × 1 row) */}
-              {featuredBento.bottomRight ? (
-                <div className="md:col-span-7 md:row-span-1">
-                  <MagicCard
-                    className="h-full rounded-2xl bg-white"
-                    gradientColor="#F5F4F0"
-                    gradientFrom="#C83E2B"
-                    gradientTo="#10100F"
-                    gradientOpacity={0.5}
-                  >
-                    <Link
-                      to={`/shop/${featuredBento.bottomRight.slug}`}
-                      className="group grid grid-cols-1 sm:grid-cols-12 h-full"
-                    >
-                      <div className="sm:col-span-6 relative h-full min-h-[150px] overflow-hidden bg-[#E5E3DB]">
-                        <ResilientImage
-                          src={featuredBento.bottomRight.photos[0]?.url}
-                          alt={
-                            featuredBento.bottomRight.photos[0]?.alt ??
-                            featuredBento.bottomRight.name
-                          }
-                          fallbackTitle={featuredBento.bottomRight.name}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                        <span className="pointer-events-none absolute bottom-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.12em] text-white/85 drop-shadow-xs">
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/55">
                           Illustrative
                         </span>
-                      </div>
-                      <div className="sm:col-span-6 p-5 lg:p-6 flex flex-col justify-between bg-white">
-                        <div>
-                          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#C83E2B]">
-                            Editor Spotlight · {featuredBento.bottomRight.district}
-                          </p>
-                          <h3 className="mt-2 font-display text-xl lg:text-2xl font-extrabold tracking-[-0.025em] text-[#10100F] group-hover:text-[#C83E2B] transition-colors">
-                            {featuredBento.bottomRight.name}
-                          </h3>
-                          <p className="mt-2 text-xs sm:text-sm text-[#54534E] leading-relaxed line-clamp-2">
-                            {featuredBento.bottomRight.tagline}
-                          </p>
-                        </div>
-                        <div className="pt-3 border-t border-[#ECEBE5] flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs tabular-nums font-medium text-[#10100F]">
-                            {formatVndRange(
-                              featuredBento.bottomRight.priceMinVnd,
-                              featuredBento.bottomRight.priceMaxVnd
-                            )}
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[#10100F] group-hover:text-[#C83E2B]">
-                            Visit
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
-                  </MagicCard>
-                </div>
-              ) : null}
-            </BentoGrid>
-          </section>
-
-          {/* =====================================================================
-              BAND 4 — TRENDING SHOPS (GALLERY PORTRAIT EDITORIAL CARDS)
-             ===================================================================== */}
-          <section className="max-w-7xl mx-auto px-4 lg:px-8 pb-16 lg:pb-24">
-            <EditorialSectionHeader
-              index="02"
-              eyebrow="Most Checked-in"
-              title="Trending across Ho Chi Minh City"
-              subtitle="High-rotation racks, fresh weekend drops, and independent spaces seeing the strongest community check-in velocity."
-              actionHref="/discover?sort=checkins"
-              actionLabel="See all trending"
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
-              {trendingShops.map((shop, idx) => (
-                <BlurFade key={shop.id} inView delay={idx * 0.06} duration={0.42}>
-                  <ShopCard
-                    shop={shop}
-                    aspectRatio="4/5"
-                    onQuickView={setQuickViewShop}
-                  />
-                </BlurFade>
-              ))}
-            </div>
-          </section>
-
-          {/* =====================================================================
-              BAND 5 — HIDDEN GEMS (DARK OBSIDIAN EDITORIAL LOOKBOOK)
-             ===================================================================== */}
-          <section className="bg-[#0D0D0C] text-[#F5F4F0] py-16 lg:py-24 border-y border-white/10">
-            <div className="max-w-7xl mx-auto px-4 lg:px-8">
-              <EditorialSectionHeader
-                index="03"
-                eyebrow="Upstairs & Alleyway Archives"
-                title="Hidden gems off the boulevard"
-                subtitle="Quiet colonial courtyards, District 3 alleyways, and second-floor studios you would walk right past without a local street cue."
-                actionHref="/map"
-                actionLabel="Locate on Saigon map"
-                dark
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
-                {hiddenGems.map((shop, idx) => (
-                  <BlurFade key={shop.id} inView delay={idx * 0.07} duration={0.45}>
-                    <div className="flex flex-col h-full">
-                      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#8E8D85] flex items-center gap-2">
-                        <span className="text-[#E05A47]">0{idx + 1}</span>
-                        <span aria-hidden="true">—</span>
-                        <span className="truncate">
-                          {formatShortLocationCue(shop.address, shop.district)}
-                        </span>
-                      </p>
-                      <ShopCard
-                        shop={shop}
-                        variant="dark"
-                        aspectRatio="4/3"
-                        onQuickView={setQuickViewShop}
-                      />
-                    </div>
-                  </BlurFade>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* =====================================================================
-              BAND 6 — BUDGET HUNTER (INTERACTIVE VND PRICE-BAND DISCOVERY)
-             ===================================================================== */}
-          <section className="max-w-7xl mx-auto px-4 lg:px-8 py-16 lg:py-24">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 lg:mb-10">
-              <div className="max-w-xl">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#C83E2B]">
-                  04 / Transparent VND Index
-                </p>
-                <h2 className="mt-2 font-display text-[clamp(1.75rem,3.4vw,2.75rem)] font-extrabold tracking-[-0.03em] leading-[1.04] text-[#10100F]">
-                  Budget Hunter
-                </h2>
-                <p className="mt-2.5 text-sm sm:text-[15px] text-[#54534E] leading-relaxed">
-                  {activeBudgetMeta.caption}
-                </p>
-              </div>
-
-              {/* Crisp architectural price-tier selector */}
-              <div
-                role="tablist"
-                aria-label="Filter Budget Hunter shops by starting price"
-                className="inline-flex items-center rounded-lg border border-[#D4D3CA] bg-white p-1 self-start lg:self-auto"
-              >
-                {BUDGET_TIERS.map((tier) => {
-                  const active = tier.key === budgetTier;
-                  return (
-                    <button
-                      key={tier.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setBudgetTier(tier.key)}
-                      className={`min-h-[40px] px-4 py-2 rounded-md font-mono text-xs font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-[#10100F] text-[#F5F4F0]'
-                          : 'text-[#54534E] hover:text-[#10100F]'
-                      }`}
-                    >
-                      {tier.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {budgetShops.map((shop) => {
-                const openStatus = computeHcmcOpenStatus(shop);
-                return (
-                  <Link
-                    key={shop.id}
-                    to={`/shop/${shop.slug}`}
-                    className="group flex flex-col rounded-2xl border border-[#DFDED6] bg-white overflow-hidden transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[#10100F]/35"
-                  >
-                    <div className="relative aspect-[4/3] bg-[#E5E3DB] overflow-hidden">
-                      <ResilientImage
-                        src={shop.photos[0]?.url}
-                        alt={shop.photos[0]?.alt ?? shop.name}
-                        fallbackTitle={shop.name}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-[#10100F]/90 backdrop-blur-xs font-mono text-[11px] font-semibold tabular-nums text-[#F5F4F0]">
-                        From {formatCompactStartVnd(shop.priceMinVnd)}
-                      </div>
-                    </div>
-                    <div className="p-4 flex-1 flex flex-col">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#54534E]">
-                        {shop.categoryName} / {shop.district}
-                      </p>
-                      <h3 className="mt-1 font-display text-lg font-bold tracking-[-0.02em] text-[#10100F] group-hover:text-[#C83E2B] transition-colors">
-                        {shop.name}
-                      </h3>
-                      <p className="mt-1 text-xs text-[#54534E] line-clamp-2 leading-relaxed">
-                        {shop.tagline}
-                      </p>
-                      <div className="mt-auto pt-3 mt-3 border-t border-[#ECEBE5] flex items-center justify-between gap-2 font-mono text-[11px]">
-                        <span className="tabular-nums text-[#10100F] font-medium">
-                          {formatVndRange(shop.priceMinVnd, shop.priceMaxVnd)}
-                        </span>
-                        <span
-                          className={
-                            openStatus.isOpen ? 'text-[#166534] font-medium' : 'text-[#787770]'
-                          }
+                        <Link
+                          to={`/shop/${bentoLeadShop.slug}`}
+                          className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.14em] font-semibold text-[#F4F1EA] hover:text-[#E63B1E] transition-colors"
                         >
-                          {openStatus.label}
-                        </span>
+                          <span>Enter Room</span>
+                          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Right 5-column Asymmetric Stack */}
+              <div className="lg:col-span-5 grid grid-cols-1 gap-5">
+                {bentoSecondaryShop && (
+                  <Link
+                    to={`/shop/${bentoSecondaryShop.slug}`}
+                    className="group relative overflow-hidden border border-[#0A0A09] bg-[#0A0A09] min-h-[268px] flex flex-col justify-between p-5 sm:p-6 text-[#F4F1EA]"
+                  >
+                    <ResilientImage
+                      src={
+                        (
+                          bentoSecondaryShop.photos.find((p) => p.isPrimary) ??
+                          bentoSecondaryShop.photos[0]
+                        )?.url
+                      }
+                      alt={bentoSecondaryShop.name}
+                      fallbackTitle={bentoSecondaryShop.name}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#0A0A09]/92 via-[#0A0A09]/35 to-[#0A0A09]/20"
+                    />
+                    <div className="relative z-10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em]">
+                      <span className="bg-[#0A0A09]/80 border border-white/15 px-2 py-0.5">
+                        02 / {bentoSecondaryShop.categoryName}
+                      </span>
+                      <span className="text-white/75">{bentoSecondaryShop.district}</span>
+                    </div>
+                    <div className="relative z-10">
+                      <h3 className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-[-0.03em] leading-[0.98] group-hover:text-[#E63B1E] transition-colors">
+                        {bentoSecondaryShop.name}
+                      </h3>
+                      <div className="mt-2 flex items-center justify-between gap-2 font-mono text-xs text-white/75">
+                        <span className="truncate">{bentoSecondaryShop.tagline}</span>
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#E63B1E]" aria-hidden="true" />
                       </div>
                     </div>
                   </Link>
+                )}
+
+                {/* Bottom Pair: Binh Thanh Archive Photo + MagicCard Atelier Spotlight */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {bentoThirdShop && (
+                    <Link
+                      to={`/shop/${bentoThirdShop.slug}`}
+                      className="group relative overflow-hidden border border-[#0A0A09] bg-[#0A0A09] min-h-[268px] flex flex-col justify-between p-5 text-[#F4F1EA]"
+                    >
+                      <ResilientImage
+                        src={
+                          (
+                            bentoThirdShop.photos.find((p) => p.isPrimary) ??
+                            bentoThirdShop.photos[0]
+                          )?.url
+                        }
+                        alt={bentoThirdShop.name}
+                        fallbackTitle={bentoThirdShop.name}
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#0A0A09]/92 via-[#0A0A09]/35 to-transparent"
+                      />
+                      <span className="relative z-10 font-mono text-[10px] uppercase tracking-[0.14em] text-[#E63B1E] font-semibold">
+                        03 / {bentoThirdShop.district}
+                      </span>
+                      <div className="relative z-10">
+                        <h3 className="font-display text-xl font-extrabold uppercase tracking-[-0.025em] leading-tight group-hover:text-[#E63B1E] transition-colors">
+                          {bentoThirdShop.name}
+                        </h3>
+                        <p className="mt-1 font-mono text-[11px] tabular-nums text-white/75">
+                          {formatVndRange(bentoThirdShop.priceMinVnd, bentoThirdShop.priceMaxVnd)}
+                        </p>
+                      </div>
+                    </Link>
+                  )}
+
+                  {bentoSpotlightShop && (
+                    <MagicCard
+                      className="rounded-none border border-[#0A0A09] bg-white min-h-[268px]"
+                      gradientColor="#F4F1EA"
+                      gradientFrom="#E63B1E"
+                      gradientTo="#0A0A09"
+                      gradientOpacity={0.35}
+                    >
+                      <div className="p-5 h-full flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em]">
+                            <span className="text-[#E63B1E] font-semibold">04 / SPOTLIGHT</span>
+                            <span className="text-[#7A776F]">{bentoSpotlightShop.district}</span>
+                          </div>
+                          <h3 className="mt-3 font-display text-xl font-extrabold uppercase tracking-[-0.025em] text-[#0E0E0D] leading-tight">
+                            {bentoSpotlightShop.name}
+                          </h3>
+                          <p className="mt-2 text-xs text-[#52504A] leading-relaxed line-clamp-3">
+                            {bentoSpotlightShop.tagline}
+                          </p>
+                        </div>
+
+                        <div className="pt-4 border-t border-[#D8D3C8] flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] tabular-nums font-semibold text-[#0E0E0D]">
+                            {formatVndRange(
+                              bentoSpotlightShop.priceMinVnd,
+                              bentoSpotlightShop.priceMaxVnd
+                            )}
+                          </span>
+                          <Link
+                            to={`/shop/${bentoSpotlightShop.slug}`}
+                            className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.12em] font-semibold text-[#E63B1E] hover:underline"
+                          >
+                            <span>View</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </div>
+                    </MagicCard>
+                  )}
+                </div>
+              </div>
+            </BentoGrid>
+          )}
+        </div>
+      </section>
+
+      {/* ========================================================================
+          SECTION 02 — TRENDING NOW (Numbered Editorial Gallery)
+      ======================================================================== */}
+      <section className="bg-[#F4F1EA] border-t border-[#D8D3C8] py-16 lg:py-24">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+          <EditorialSectionHeader
+            index="02"
+            eyebrow="MOST VISITED THIS WEEK"
+            title="Trending in Saigon"
+            subtitle="Ranked by live community check-ins, saved lookbooks, and weekend rack turnover."
+            actionHref="/discover?sort=checkins"
+            actionLabel="All Trending"
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7 lg:gap-8">
+            {trendingShops.map((shop, idx) => (
+              <BlurFade key={shop.id} delay={idx * 0.08} inView>
+                <ShopCard
+                  shop={shop}
+                  aspectRatio="4/5"
+                  indexLabel={`0${idx + 1}`}
+                  onQuickView={(s) => setQuickViewShop(s)}
+                />
+              </BlurFade>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================================
+          SECTION 03 — HIDDEN GEMS (Full-Bleed Obsidian Lookbook)
+      ======================================================================== */}
+      <section className="bg-[#0A0A09] text-[#F4F1EA] py-16 lg:py-24 border-y border-white/12">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+          <EditorialSectionHeader
+            index="03"
+            eyebrow="OFF THE BOULEVARD"
+            title="Alleyway & Stairwell Gems"
+            subtitle="Walk-up vintage rooms, courtyard resale boutiques, and hidden racks you will not stumble into from the main road."
+            actionHref="/map"
+            actionLabel="Locate on Map"
+            dark
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7 lg:gap-8">
+            {hiddenGemShops.map((shop, idx) => (
+              <BlurFade key={shop.id} delay={idx * 0.08} inView>
+                <ShopCard
+                  shop={shop}
+                  variant="dark"
+                  aspectRatio="4/5"
+                  indexLabel={`HG·0${idx + 1}`}
+                  onQuickView={(s) => setQuickViewShop(s)}
+                />
+              </BlurFade>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================================
+          SECTION 04 — BUDGET HUNTER (Interactive VND Price Index)
+      ======================================================================== */}
+      <section className="bg-[#F4F1EA] py-16 lg:py-24">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+          <EditorialSectionHeader
+            index="04"
+            eyebrow="TRANSPARENT VND RACKS"
+            title="Budget Hunter Index"
+            subtitle="Every Saigon shop listed with verified starting price bands—filter by what you want to spend today."
+            actionHref={activeBudgetMeta.discoverHref}
+            actionLabel={`Browse ${activeBudgetMeta.label}`}
+          />
+
+          {/* Sharp Brutalist Tier Selector */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8 pb-5 border-b border-[#D8D3C8]">
+            <div
+              role="tablist"
+              aria-label="Filter Saigon shops by VND budget tier"
+              className="grid grid-cols-3 sm:inline-flex border border-[#0A0A09] bg-white"
+            >
+              {BUDGET_TIERS.map((tier) => {
+                const active = tier.key === selectedBudgetTier;
+                return (
+                  <button
+                    key={tier.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedBudgetTier(tier.key)}
+                    className={`min-h-[48px] px-4 sm:px-6 py-2.5 font-mono text-xs uppercase tracking-[0.12em] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#0A0A09] text-[#F4F1EA]'
+                        : 'bg-white text-[#52504A] hover:bg-[#EAE6DC] hover:text-[#0E0E0D]'
+                    }`}
+                  >
+                    {tier.label}
+                  </button>
                 );
               })}
             </div>
 
-            <div className="mt-7 flex justify-end">
-              <Link
-                to={activeBudgetMeta.discoverHref}
-                className="inline-flex items-center gap-2 min-h-[44px] font-mono text-xs uppercase tracking-[0.12em] text-[#10100F] hover:text-[#C83E2B] transition-colors"
-              >
-                <span>Open {activeBudgetMeta.label} filter in Discover</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </section>
+            <p className="font-mono text-xs text-[#52504A]">{activeBudgetMeta.caption}</p>
+          </div>
 
-          {/* =====================================================================
-              BAND 7 — WEEKEND ROUTES & CURATED COLLECTIONS (EDITORIAL INDEX)
-             ===================================================================== */}
-          <section className="border-t border-[#DFDED6] bg-white py-16 lg:py-20">
-            <div className="max-w-7xl mx-auto px-4 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12">
-              {/* Left: Walkable Saigon Routes */}
-              <div className="lg:col-span-6">
-                <div className="flex items-end justify-between gap-4 mb-6">
-                  <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#C83E2B]">
-                      Weekend Hunt
-                    </p>
-                    <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#10100F]">
-                      Walkable Saigon Routes
-                    </h2>
-                  </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {budgetTierShops.map((shop, idx) => {
+              const photo = shop.photos.find((p) => p.isPrimary) ?? shop.photos[0];
+              const openStatus = computeHcmcOpenStatus(shop);
+              return (
+                <article
+                  key={shop.id}
+                  className="group border border-[#D8D3C8] bg-white hover:border-[#0A0A09] transition-colors flex flex-col"
+                >
                   <Link
-                    to="/routes"
-                    className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#10100F] hover:text-[#C83E2B] whitespace-nowrap"
+                    to={`/shop/${shop.slug}`}
+                    className="relative aspect-[4/3] overflow-hidden bg-[#EAE6DC] block"
                   >
-                    All routes →
+                    <ResilientImage
+                      src={photo?.url}
+                      alt={photo?.alt ?? shop.name}
+                      fallbackTitle={shop.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                    <span className="absolute top-3 left-3 bg-[#E63B1E] text-white font-mono text-[11px] font-bold px-2.5 py-1 tabular-nums">
+                      FROM {formatCompactStartVnd(shop.priceMinVnd)}
+                    </span>
+                    {photo?.isIllustrative ? (
+                      <span className="absolute bottom-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.12em] text-white/85 drop-shadow-xs">
+                        Illustrative
+                      </span>
+                    ) : null}
                   </Link>
-                </div>
 
-                <div className="divide-y divide-[#ECEBE5] border-y border-[#DFDED6]">
-                  {routes.slice(0, 3).map((route, idx) => (
-                    <Link
-                      key={route.id}
-                      to={`/routes?slug=${encodeURIComponent(route.slug)}`}
-                      className="group py-5 flex items-start justify-between gap-4 transition-colors"
-                    >
-                      <div className="flex items-start gap-4 min-w-0">
-                        <span className="font-mono text-xs text-[#C83E2B] pt-1 shrink-0">
-                          0{idx + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="font-display text-lg font-bold text-[#10100F] group-hover:text-[#C83E2B] transition-colors">
-                            {route.title}
-                          </h3>
-                          <p className="mt-1 text-xs sm:text-sm text-[#54534E] line-clamp-2 leading-relaxed">
-                            {route.description}
-                          </p>
-                          <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#787770]">
-                            <span className="inline-flex items-center gap-1">
-                              <RouteIcon className="h-3 w-3" aria-hidden="true" />
-                              {route.stopShopSlugs.length} stops
-                            </span>
-                            <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Clock className="h-3 w-3" aria-hidden="true" />
-                              {route.estimatedMinutes} min
-                            </span>
-                            <span>{route.district}</span>
-                          </div>
-                        </div>
+                  <div className="p-5 flex-1 flex flex-col">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.1em] text-[#52504A]">
+                      <span>
+                        0{idx + 1} · {shop.categoryName}
+                      </span>
+                      <span>{shop.district}</span>
+                    </div>
+
+                    <h3 className="mt-2 font-display text-xl font-extrabold tracking-[-0.025em] text-[#0E0E0D]">
+                      <Link
+                        to={`/shop/${shop.slug}`}
+                        className="group-hover:text-[#E63B1E] transition-colors"
+                      >
+                        {shop.name}
+                      </Link>
+                    </h3>
+
+                    <p className="mt-1.5 text-sm text-[#52504A] line-clamp-2 leading-relaxed">
+                      {shop.tagline}
+                    </p>
+
+                    <div className="mt-auto pt-4 flex items-center justify-between border-t border-[#EAE6DC] font-mono text-[11px]">
+                      <span className="tabular-nums font-semibold text-[#0E0E0D]">
+                        {formatVndRange(shop.priceMinVnd, shop.priceMaxVnd)}
+                      </span>
+                      <span
+                        className={
+                          openStatus.isOpen ? 'text-[#166534] font-semibold' : 'text-[#7A776F]'
+                        }
+                      >
+                        {openStatus.label}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================================
+          SECTION 05 — CURATED COLLECTIONS & WALKABLE ROUTES
+      ======================================================================== */}
+      <section className="bg-[#EAE6DC] border-y border-[#D8D3C8] py-16 lg:py-24">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+          <EditorialSectionHeader
+            index="05"
+            eyebrow="FIELD EDITS & ITINERARIES"
+            title="Collections & Weekend Routes"
+            subtitle="Thematic shop lists and walkable half-day Saigon routes ready to load straight onto the map."
+            actionHref="/routes"
+            actionLabel="All Routes"
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Curated Collections */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-[#0A0A09]/20 font-mono text-[11px] uppercase tracking-[0.16em]">
+                <span className="inline-flex items-center gap-2 font-semibold text-[#0E0E0D]">
+                  <FolderOpen className="h-3.5 w-3.5 text-[#E63B1E]" aria-hidden="true" />
+                  Curated Collections
+                </span>
+                <Link to="/collections" className="text-[#52504A] hover:text-[#E63B1E]">
+                  View all →
+                </Link>
+              </div>
+
+              <div className="space-y-3">
+                {collections.slice(0, 3).map((col, idx) => (
+                  <Link
+                    key={col.id}
+                    to={`/collection/${col.slug}`}
+                    className="group block border border-[#D8D3C8] bg-white p-5 hover:border-[#0A0A09] transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#E63B1E] font-semibold">
+                          EDIT 0{idx + 1} · {col.shopSlugs.length} SPACES
+                        </p>
+                        <h3 className="mt-1.5 font-display text-xl font-extrabold tracking-[-0.02em] text-[#0E0E0D] group-hover:text-[#E63B1E] transition-colors">
+                          {col.title}
+                        </h3>
+                        <p className="mt-1 text-sm text-[#52504A] line-clamp-2 leading-relaxed">
+                          {col.description}
+                        </p>
                       </div>
                       <ArrowUpRight
-                        className="h-4 w-4 text-[#787770] group-hover:text-[#C83E2B] shrink-0 mt-1 transition-colors"
+                        className="h-5 w-5 text-[#7A776F] group-hover:text-[#E63B1E] shrink-0 mt-1 transition-colors"
                         aria-hidden="true"
                       />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right: Curated Collections */}
-              <div className="lg:col-span-6">
-                <div className="flex items-end justify-between gap-4 mb-6">
-                  <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#C83E2B]">
-                      Editorial Lists
-                    </p>
-                    <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#10100F]">
-                      Curated Collections
-                    </h2>
-                  </div>
-                  <Link
-                    to="/collections"
-                    className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#10100F] hover:text-[#C83E2B] whitespace-nowrap"
-                  >
-                    All lists →
+                    </div>
                   </Link>
-                </div>
-
-                <div className="space-y-4">
-                  {collections.slice(0, 3).map((collection) => {
-                    const coverShop = shopsBySlug.get(collection.shopSlugs[0]);
-                    return (
-                      <Link
-                        key={collection.id}
-                        to={`/collections?slug=${encodeURIComponent(collection.slug)}`}
-                        className="group flex items-center gap-4 p-3 rounded-xl border border-[#DFDED6] bg-[#F5F4F0]/60 hover:bg-[#F5F4F0] hover:border-[#10100F]/30 transition-colors"
-                      >
-                        <div className="h-20 w-24 sm:h-24 sm:w-28 rounded-lg overflow-hidden bg-[#E5E3DB] shrink-0">
-                          <ResilientImage
-                            src={coverShop?.photos[0]?.url}
-                            alt={collection.title}
-                            fallbackTitle={collection.title}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#54534E]">
-                            {collection.curatorName} · {collection.shopSlugs.length} stops
-                          </p>
-                          <h3 className="mt-1 font-display text-lg font-bold text-[#10100F] group-hover:text-[#C83E2B] transition-colors truncate">
-                            {collection.title}
-                          </h3>
-                          <p className="mt-1 text-xs text-[#54534E] line-clamp-2 leading-relaxed">
-                            {collection.description}
-                          </p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
+                ))}
               </div>
             </div>
-          </section>
 
-          {/* =====================================================================
-              BAND 8 — COMMUNITY PULSE & NETWORK (ANIMATED LIST + ANIMATED BEAM)
-             ===================================================================== */}
-          <section className="max-w-7xl mx-auto px-4 lg:px-8 py-16 lg:py-24">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-              {/* Left: Live Community Check-ins via Magic UI AnimatedList */}
-              <div className="lg:col-span-7 flex flex-col">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
-                  <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#C83E2B]">
-                      05 / Field Notes
-                    </p>
-                    <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#10100F]">
-                      Recent Community Check-ins
-                    </h2>
+            {/* Walkable Weekend Routes */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-[#0A0A09]/20 font-mono text-[11px] uppercase tracking-[0.16em]">
+                <span className="inline-flex items-center gap-2 font-semibold text-[#0E0E0D]">
+                  <RouteIcon className="h-3.5 w-3.5 text-[#E63B1E]" aria-hidden="true" />
+                  Walkable Shopping Routes
+                </span>
+                <Link to="/routes" className="text-[#52504A] hover:text-[#E63B1E]">
+                  View all →
+                </Link>
+              </div>
+
+              <div className="space-y-3">
+                {routes.slice(0, 3).map((route, idx) => (
+                  <div
+                    key={route.id}
+                    className="border border-[#D8D3C8] bg-white p-5 flex flex-col justify-between gap-4 hover:border-[#0A0A09] transition-colors"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#52504A]">
+                        <span className="text-[#E63B1E] font-semibold">
+                          ROUTE 0{idx + 1} · {route.district}
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="h-3 w-3" aria-hidden="true" />
+                          {route.estimatedMinutes} min
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 font-display text-xl font-extrabold tracking-[-0.02em] text-[#0E0E0D]">
+                        {route.title}
+                      </h3>
+                      <p className="mt-1 text-sm text-[#52504A] line-clamp-2 leading-relaxed">
+                        {route.description}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#EAE6DC] flex items-center justify-between gap-3">
+                      <span className="font-mono text-[11px] text-[#52504A]">
+                        {route.stopShopSlugs.length} curated stops
+                      </span>
+                      <Link
+                        to={`/map?route=${encodeURIComponent(route.slug)}`}
+                        className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] font-semibold text-[#0E0E0D] hover:text-[#E63B1E] transition-colors"
+                      >
+                        <span>Load Route on Map</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Link
-                      to="/checkin/create"
-                      className="min-h-[40px] px-3.5 py-2 rounded-md border border-[#10100F] text-xs font-semibold text-[#10100F] hover:bg-[#10100F] hover:text-[#F5F4F0] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Log Check-in</span>
-                    </Link>
-                    <Link
-                      to="/checkins"
-                      className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#54534E] hover:text-[#10100F] whitespace-nowrap"
-                    >
-                      All →
-                    </Link>
-                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================================
+          SECTION 06 — COMMUNITY PULSE (AnimatedList) + ECOSYSTEM (AnimatedBeam)
+      ======================================================================== */}
+      <section className="relative bg-[#F4F1EA] py-16 lg:py-24 overflow-hidden">
+        <AnimatedGridPattern
+          numSquares={20}
+          maxOpacity={0.07}
+          duration={5}
+          className="text-[#0A0A09] [mask-image:radial-gradient(600px_circle_at_center,white,transparent)]"
+        />
+
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Left 7 cols: Live Community Check-ins via Magic UI AnimatedList */}
+            <div className="lg:col-span-7 flex flex-col">
+              <div className="flex items-end justify-between gap-4 pb-5 mb-6 border-b border-[#D8D3C8]">
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E63B1E] font-semibold">
+                    06A / LIVE COMMUNITY PULSE
+                  </p>
+                  <h2 className="mt-2 font-display text-3xl lg:text-4xl font-extrabold uppercase tracking-[-0.035em] text-[#0E0E0D] leading-[0.96]">
+                    Recent Saigon Check-ins
+                  </h2>
                 </div>
+                <Link
+                  to="/checkins"
+                  className="font-mono text-[11px] uppercase tracking-[0.14em] font-semibold text-[#0E0E0D] hover:text-[#E63B1E] whitespace-nowrap"
+                >
+                  All Check-ins →
+                </Link>
+              </div>
 
-                <AnimatedList delay={420} className="items-stretch gap-3">
-                  {recentCheckins.map((item) => {
-                    const liked = likedCheckinSet.has(item.id);
-                    const shop = shopsBySlug.get(item.shopSlug);
+              {feedCheckins.length > 0 ? (
+                <AnimatedList delay={600} className="items-stretch gap-3">
+                  {feedCheckins.map((item) => {
+                    const linkedShop = shopBySlug.get(item.shopSlug);
+                    const isLiked = likedCheckinIds.includes(item.id);
+                    const displayLikes = item.likesCount + (isLiked ? 1 : 0);
+
                     return (
                       <article
                         key={item.id}
-                        className="rounded-xl border border-[#DFDED6] bg-white p-4 flex items-start gap-3.5 transition-colors hover:border-[#10100F]/30"
+                        className="w-full border border-[#D8D3C8] bg-white p-4 sm:p-5 flex items-start justify-between gap-4 hover:border-[#0A0A09] transition-colors"
                       >
-                        <Link
-                          to={`/shop/${item.shopSlug}`}
-                          className="h-16 w-16 rounded-lg overflow-hidden bg-[#E5E3DB] shrink-0"
-                        >
-                          <ResilientImage
-                            src={item.photoUrl ?? shop?.photos[0]?.url}
-                            alt={item.shopName}
-                            fallbackTitle={item.shopName}
-                            className="w-full h-full object-cover"
-                          />
-                        </Link>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[#52504A]">
+                            <span className="font-semibold text-[#0E0E0D]">{item.userName}</span>
+                            <span aria-hidden="true">·</span>
                             <Link
                               to={`/shop/${item.shopSlug}`}
-                              className="font-display text-sm sm:text-base font-bold text-[#10100F] hover:text-[#C83E2B] transition-colors truncate"
+                              className="text-[#E63B1E] hover:underline font-semibold"
                             >
-                              {item.shopName}
+                              {linkedShop?.name ?? item.shopName}
                             </Link>
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-[#787770] shrink-0">
-                              {formatRelativeDate(item.createdAt)}
-                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatRelativeDate(item.createdAt)}</span>
                           </div>
-                          <p className="mt-1 text-xs sm:text-sm text-[#54534E] line-clamp-2 leading-relaxed">
+                          <p className="mt-2 text-sm text-[#0E0E0D] leading-relaxed">
                             {item.note}
                           </p>
-                          <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-[#787770]">
-                            <span className="truncate">
-                              <strong className="text-[#10100F] font-medium">{item.userName}</strong>{' '}
-                              · {item.district} ·{' '}
-                              {item.method === 'gps' ? 'GPS check-in' : 'Community note'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleLike(item.id, item.shopName)}
-                              aria-pressed={liked}
-                              aria-label={
-                                liked
-                                  ? `Unlike check-in at ${item.shopName}`
-                                  : `Like check-in at ${item.shopName}`
-                              }
-                              className={`min-h-[32px] px-2.5 rounded-md inline-flex items-center gap-1 font-mono tabular-nums cursor-pointer transition-colors ${
-                                liked
-                                  ? 'bg-[#FEF2F0] text-[#C83E2B] font-semibold'
-                                  : 'bg-[#F5F4F0] text-[#54534E] hover:text-[#10100F]'
-                              }`}
-                            >
-                              <Heart
-                                className={`h-3.5 w-3.5 ${liked ? 'fill-[#C83E2B]' : ''}`}
-                                aria-hidden="true"
-                              />
-                              <span>{item.likesCount}</span>
-                            </button>
-                          </div>
+                          <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-[#7A776F]">
+                            {item.district} · {item.method === 'gps' ? 'GPS CHECK-IN' : 'COMMUNITY NOTE'}
+                          </p>
                         </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleLocalCheckinLike(item.id);
+                            pushToast(
+                              isLiked ? 'Removed check-in like' : `Liked ${item.userName}’s find`,
+                              'neutral'
+                            );
+                          }}
+                          aria-pressed={isLiked}
+                          aria-label={`Like check-in by ${item.userName}`}
+                          className={`min-h-[40px] px-3 rounded-sm border font-mono text-xs tabular-nums inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+                            isLiked
+                              ? 'border-[#E63B1E] bg-[#E63B1E] text-white'
+                              : 'border-[#D8D3C8] bg-[#F4F1EA] text-[#0E0E0D] hover:border-[#0A0A09]'
+                          }`}
+                        >
+                          <Heart
+                            className={`h-3.5 w-3.5 ${isLiked ? 'fill-current' : ''}`}
+                            aria-hidden="true"
+                          />
+                          <span>{displayLikes}</span>
+                        </button>
                       </article>
                     );
                   })}
                 </AnimatedList>
-              </div>
-
-              {/* Right: Ecosystem AnimatedBeam Diagram */}
-              <div className="lg:col-span-5">
-                <LocalfitEcosystemDiagram />
-              </div>
+              ) : null}
             </div>
-          </section>
-        </>
-      )}
 
-      {/* Subtle Floating Desktop Quick-Nav Dock (xl+ only, never overlaps mobile nav) */}
-      <div className="hidden xl:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
-        <nav aria-label="Quick navigation dock" className="pointer-events-auto">
-          <Dock
-            iconSize={40}
-            iconMagnification={52}
-            iconDistance={110}
-            className="h-[56px] bg-white/90 border-[#DFDED6] shadow-[0_14px_34px_-12px_rgba(16,16,15,0.22)]"
-          >
-            <DockIcon>
-              <Link
-                to="/"
-                title="Home"
-                aria-label="Home"
-                className="flex h-full w-full items-center justify-center rounded-xl text-[#C83E2B] hover:bg-[#F5F4F0]"
-              >
-                <Home className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </DockIcon>
-            <DockIcon>
-              <Link
-                to="/discover"
-                title="Discover"
-                aria-label="Discover stores"
-                className="flex h-full w-full items-center justify-center rounded-xl text-[#10100F] hover:bg-[#F5F4F0]"
-              >
-                <Compass className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </DockIcon>
-            <DockIcon>
-              <Link
-                to="/map"
-                title="Live Saigon Map"
-                aria-label="Open live map"
-                className="flex h-full w-full items-center justify-center rounded-xl bg-[#10100F] text-[#F5F4F0] hover:bg-[#C83E2B] transition-colors"
-              >
-                <MapPin className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </DockIcon>
-            <DockIcon>
-              <Link
-                to="/shops"
-                title="All Shops"
-                aria-label="Browse all shops"
-                className="flex h-full w-full items-center justify-center rounded-xl text-[#10100F] hover:bg-[#F5F4F0]"
-              >
-                <Store className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </DockIcon>
-            <DockIcon>
-              <Link
-                to="/checkins"
-                title="Check-ins"
-                aria-label="Community check-ins"
-                className="flex h-full w-full items-center justify-center rounded-xl text-[#10100F] hover:bg-[#F5F4F0]"
-              >
-                <Camera className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </DockIcon>
-            <DockIcon>
-              <Link
-                to="/collections"
-                title="Collections"
-                aria-label="Curated collections"
-                className="flex h-full w-full items-center justify-center rounded-xl text-[#10100F] hover:bg-[#F5F4F0]"
-              >
-                <FolderOpen className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </DockIcon>
-          </Dock>
-        </nav>
-      </div>
+            {/* Right 5 cols: Saigon Data Network (AnimatedBeam) */}
+            <div className="lg:col-span-5">
+              <LocalfitEcosystemDiagram />
+            </div>
+          </div>
 
-      {/* Quick View Modal */}
+          {/* Restrained Editorial Desktop Quick-Navigation Dock */}
+          <div className="hidden lg:flex justify-center mt-14">
+            <Dock
+              iconSize={38}
+              iconMagnification={52}
+              iconDistance={110}
+              className="mt-0 h-[56px] rounded-sm border-[#0A0A09] bg-[#0A0A09]/92 px-3 shadow-[0_14px_34px_-12px_rgba(10,10,9,0.4)]"
+            >
+              <DockIcon>
+                <Link
+                  to="/"
+                  aria-label="Homepage"
+                  title="Homepage"
+                  className="flex h-full w-full items-center justify-center text-[#F4F1EA] hover:text-[#E63B1E]"
+                >
+                  <Home className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </DockIcon>
+              <DockIcon>
+                <Link
+                  to="/discover"
+                  aria-label="Discover Index"
+                  title="Discover Index"
+                  className="flex h-full w-full items-center justify-center text-[#F4F1EA] hover:text-[#E63B1E]"
+                >
+                  <Compass className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </DockIcon>
+              <DockIcon>
+                <Link
+                  to="/map"
+                  aria-label="Saigon Map"
+                  title="Saigon Map"
+                  className="flex h-full w-full items-center justify-center text-[#E63B1E] hover:text-white"
+                >
+                  <MapIcon className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </DockIcon>
+              <DockIcon>
+                <Link
+                  to="/checkins"
+                  aria-label="Community Check-ins"
+                  title="Community Check-ins"
+                  className="flex h-full w-full items-center justify-center text-[#F4F1EA] hover:text-[#E63B1E]"
+                >
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </DockIcon>
+              <DockIcon>
+                <Link
+                  to="/contributors"
+                  aria-label="Contributor Network"
+                  title="Contributor Network"
+                  className="flex h-full w-full items-center justify-center text-[#F4F1EA] hover:text-[#E63B1E]"
+                >
+                  <Users className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </DockIcon>
+            </Dock>
+          </div>
+        </div>
+      </section>
+
       <Modal
         open={Boolean(quickViewShop)}
-        title={quickViewShop?.name ?? 'Shop Preview'}
+        title={quickViewShop?.name ?? 'Store Preview'}
         onClose={() => setQuickViewShop(null)}
       >
-        {quickViewShop ? (
-          <ShopPreviewPanel shop={quickViewShop} onClose={() => setQuickViewShop(null)} />
-        ) : null}
+        {quickViewShop && <ShopPreviewPanel shop={quickViewShop} />}
       </Modal>
     </AppShell>
   );

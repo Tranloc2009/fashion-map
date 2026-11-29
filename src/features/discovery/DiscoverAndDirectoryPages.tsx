@@ -2,6 +2,7 @@ import React, { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
   Clock,
   Compass,
   LocateFixed,
@@ -24,6 +25,7 @@ import {
   Modal,
   ShopGridSkeleton,
 } from '../../components/ui/Primitives';
+import { BlurFade, ShimmerButton, TextAnimate } from '../../components/magicui';
 import { useToast } from '../../components/ui/Toast';
 import { useAppState } from '../../hooks/useAppState';
 import { getNextKeyboardIndex } from '../../lib/homepageEngine';
@@ -46,6 +48,7 @@ import {
   type PriceFilterValue,
 } from '../../lib/searchEngine';
 import type { Shop, ShopCategorySlug } from '../../types/domain';
+import discoverEditorialBanner from '../../assets/images/saigon_discover_editorial_banner_1795970884775.jpg';
 
 const VALID_CATEGORIES: ReadonlyArray<ShopCategorySlug | 'all'> = [
   'all',
@@ -91,15 +94,22 @@ const PRICE_LABELS: Record<PriceFilterValue, string> = {
   luxury: 'Atelier / Archive (1M+)',
 };
 
+const QUICK_BUDGET_SHORTCUTS: Array<{ value: PriceFilterValue; label: string }> = [
+  { value: 'under-200k', label: 'Under 200K' },
+  { value: 'budget', label: 'Under 400K' },
+  { value: 'mid', label: '300K–1.5M' },
+  { value: 'premium', label: 'Atelier 500K+' },
+];
+
 interface DiscoveryExplorerProps {
   mode: 'discover' | 'shops';
 }
 
 function SuggestionRowIcon({ kind }: { kind: DiscoverySuggestionItem['kind'] }) {
-  if (kind === 'shop') return <Store className="h-4 w-4 text-[#575752] shrink-0" aria-hidden="true" />;
-  if (kind === 'area') return <MapPin className="h-4 w-4 text-[#575752] shrink-0" aria-hidden="true" />;
-  if (kind === 'style') return <Tag className="h-4 w-4 text-[#575752] shrink-0" aria-hidden="true" />;
-  return <Compass className="h-4 w-4 text-[#575752] shrink-0" aria-hidden="true" />;
+  if (kind === 'shop') return <Store className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
+  if (kind === 'area') return <MapPin className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
+  if (kind === 'style') return <Tag className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
+  return <Compass className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
 }
 
 function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
@@ -108,7 +118,6 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Hydrate initial state from URL params
   const parseParamCategory = (raw: string | null): ShopCategorySlug | 'all' =>
     raw && VALID_CATEGORIES.includes(raw as ShopCategorySlug | 'all')
       ? (raw as ShopCategorySlug | 'all')
@@ -138,12 +147,10 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
 
-  const [filtersExpanded, setFiltersExpanded] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
-  );
+  // Collapsible by default so the editorial photography grid commands immediate viewport presence!
+  const [filtersExpanded, setFiltersExpanded] = useState<boolean>(false);
   const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
 
-  // Autocomplete & Recent Searches state
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
   const [recentSearches, setRecentSearches] = useState<string[]>(() => readRecentSearches());
@@ -152,7 +159,6 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
   const searchInputId = useId();
   const listboxId = useId();
 
-  // Re-sync when URL search params change via external navigation (e.g., GlobalSearch or Category shortcut)
   useEffect(() => {
     setQuery(searchParams.get('q') ?? '');
     setSelectedCategory(parseParamCategory(searchParams.get('category')));
@@ -165,7 +171,6 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
     setSortKey(parseParamSort(searchParams.get('sort')));
   }, [searchParams]);
 
-  // Close autocomplete dropdown on outside click
   useEffect(() => {
     if (!dropdownOpen) return;
     const handleOutside = (event: MouseEvent) => {
@@ -181,7 +186,6 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
     setActiveSuggestionIdx(-1);
   }, [query]);
 
-  // Sync current filter state to URL cleanly
   const syncUrlParams = useCallback(
     (overrides?: {
       q?: string;
@@ -396,6 +400,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
     }
     syncUrlParams();
     setDropdownOpen(false);
+    setFiltersExpanded(false);
     pushToast(
       `Showing ${filteredShops.length} ${filteredShops.length === 1 ? 'store' : 'stores'}`,
       'neutral'
@@ -498,112 +503,163 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
     }
   };
 
-  return (
-    <AppShell>
-      <div className="space-y-6 lg:space-y-8">
-        {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E3E3DD] pb-6">
-          <div>
-            <p className="text-xs font-medium text-[#575752]">
-              {mode === 'discover'
-                ? 'Ho Chi Minh City · Discovery & Search'
-                : 'Ho Chi Minh City · Complete Shop Directory'}
-            </p>
-            <h1 className="mt-1.5 font-display text-3xl lg:text-4xl font-bold text-[#111111]">
-              {mode === 'discover' ? 'Discover Stores' : 'Saigon Shop Directory'}
-            </h1>
-            <p className="mt-2 text-sm text-[#575752] max-w-2xl">
-              Search in English or Vietnamese (with or without accents), filter by budget under
-              200K VND, district, style, or distance, and jump straight into the live map.
-            </p>
-          </div>
+  const useEditorialRhythm = filteredShops.length >= 3;
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
-            {mode === 'shops' && (
-              <Link
-                to="/submit-shop"
-                className="min-h-[44px] inline-flex items-center justify-center px-4 py-2 rounded-md border border-[#D8D8D1] bg-white text-sm font-medium text-[#111111] hover:bg-[#EFEFEB] whitespace-nowrap transition-colors"
-              >
-                Submit Missing Shop
-              </Link>
-            )}
-            <Link
-              to={mapHandoffUrl}
-              data-testid="discovery-open-map"
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-[#111111] text-[#F7F7F5] text-sm font-medium hover:bg-[#2A2A27] whitespace-nowrap transition-colors"
-            >
-              <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Open on Map
-            </Link>
-          </div>
+  return (
+    <AppShell fullBleed headerTone="obsidian">
+      {/* ========================================================================
+          FULL-BLEED DARK ARCHITECTURAL EDITORIAL HEADER
+      ======================================================================== */}
+      <section className="relative bg-[#0A0A09] text-[#F4F1EA] overflow-visible border-b border-white/15">
+        <div className="absolute inset-0 overflow-hidden">
+          <img
+            src={discoverEditorialBanner}
+            alt="Minimalist raw concrete Saigon streetwear gallery interior with brushed steel racks"
+            fetchPriority="high"
+            decoding="async"
+            className="w-full h-full object-cover object-center opacity-45"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#0A0A09]/95 via-[#0A0A09]/78 to-[#0A0A09]/55"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#0A0A09] via-transparent to-[#0A0A09]/40"
+          />
         </div>
 
-        {/* Search Input with Autocomplete, Recent Searches, & Suggestions */}
-        <div
-          ref={searchBoxRef}
-          className="relative"
-          onBlur={(e) => {
-            if (!searchBoxRef.current?.contains(e.relatedTarget as Node | null)) {
-              setDropdownOpen(false);
-              setActiveSuggestionIdx(-1);
-            }
-          }}
-        >
-          <form onSubmit={handleSearchFormSubmit} className="flex flex-col sm:flex-row gap-2.5">
-            <div className="relative flex-1 min-w-0">
-              <label htmlFor={searchInputId} className="sr-only">
-                Search Ho Chi Minh City clothing shops, styles, or districts
-              </label>
-              <Search
-                className="h-4 w-4 text-[#787872] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                ref={searchInputRef}
-                id={searchInputId}
-                name="q"
-                type="text"
-                role="combobox"
-                autoComplete="off"
-                spellCheck={false}
-                aria-autocomplete="list"
-                aria-expanded={dropdownOpen}
-                aria-controls={listboxId}
-                value={query}
-                onFocus={() => {
-                  setRecentSearches(readRecentSearches());
-                  setDropdownOpen(true);
-                }}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setQuery(next);
-                  setDropdownOpen(true);
-                  syncUrlParams({ q: next });
-                }}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Search vintage, Thảo Điền, Quận 1, Lầu Ba, denim…"
-                className="w-full min-h-[46px] pl-10 pr-10 rounded-lg border border-[#D8D8D1] bg-white text-sm text-[#111111] placeholder:text-[#787872] focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15"
-              />
-              {query.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery('');
-                    syncUrlParams({ q: '' });
-                    searchInputRef.current?.focus();
-                  }}
-                  aria-label="Clear search query"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 rounded-md flex items-center justify-center text-[#575752] hover:text-[#111111] hover:bg-[#EFEFEB] cursor-pointer"
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 lg:px-8 pt-5 pb-5 lg:pt-9 lg:pb-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 lg:gap-6">
+            <div className="max-w-3xl">
+              <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em]">
+                <span className="h-2 w-2 bg-[#E63B1E] shrink-0" aria-hidden="true" />
+                <span className="text-[#E63B1E] font-semibold">
+                  {mode === 'discover' ? 'INDEX 01 / DISCOVERY' : 'INDEX 02 / DIRECTORY'}
+                </span>
+                <span className="text-white/55 truncate">
+                  · HCMC · {shops.length} SPACES
+                </span>
+              </div>
+
+              <div className="mt-2 flex items-end justify-between gap-3">
+                <h1 className="font-display text-[clamp(2rem,5.4vw,4.5rem)] font-extrabold uppercase tracking-[-0.045em] leading-[0.88] text-[#F4F1EA]">
+                  <TextAnimate animation="blurInUp" by="word" once as="span">
+                    {mode === 'discover' ? 'Discover Saigon' : 'Saigon Shop Index'}
+                  </TextAnimate>
+                </h1>
+
+                {/* Compact mobile Open on Map pill right beside title so search + grid move up! */}
+                <Link
+                  to={mapHandoffUrl}
+                  className="lg:hidden min-h-[38px] px-3 py-1.5 rounded-sm bg-[#E63B1E] text-white font-mono text-[10px] uppercase tracking-[0.12em] font-semibold inline-flex items-center gap-1.5 shrink-0 hover:bg-[#C72E14] transition-colors"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
+                  <MapIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Map</span>
+                </Link>
+              </div>
+
+              <p className="mt-2 text-xs sm:text-sm text-white/70 max-w-xl leading-relaxed line-clamp-2">
+                Search in English or Vietnamese, slice by VND rack tier, district, or silhouette,
+                and jump straight into the live map.
+              </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden lg:flex flex-wrap items-center gap-3 self-end shrink-0">
+              {mode === 'shops' && (
+                <Link
+                  to="/submit-shop"
+                  className="min-h-[46px] inline-flex items-center justify-center px-5 py-2.5 rounded-sm border border-white/25 bg-white/5 text-[#F4F1EA] font-mono text-xs uppercase tracking-[0.12em] font-medium hover:border-white hover:bg-white hover:text-[#0A0A09] whitespace-nowrap transition-colors"
+                >
+                  Submit Shop
+                </Link>
+              )}
+              <Link
+                to={mapHandoffUrl}
+                data-testid="discovery-open-map"
+                className="inline-flex"
+              >
+                <ShimmerButton
+                  type="button"
+                  background="#E63B1E"
+                  shimmerColor="#FFFFFF"
+                  borderRadius="2px"
+                  className="min-h-[46px] px-5 font-mono text-xs uppercase tracking-[0.14em] font-semibold"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>Open on Map</span>
+                  </span>
+                </ShimmerButton>
+              </Link>
+            </div>
+          </div>
+
+          {/* Central Prominent Search Bar with Autocomplete & Recent Searches */}
+          <div
+            ref={searchBoxRef}
+            className="relative mt-4 lg:mt-6 max-w-4xl"
+            onBlur={(e) => {
+              if (!searchBoxRef.current?.contains(e.relatedTarget as Node | null)) {
+                setDropdownOpen(false);
+                setActiveSuggestionIdx(-1);
+              }
+            }}
+          >
+            <form onSubmit={handleSearchFormSubmit} className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <label htmlFor={searchInputId} className="sr-only">
+                  Search Ho Chi Minh City clothing shops, styles, or districts
+                </label>
+                <Search
+                  className="h-4 w-4 text-white/55 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  id={searchInputId}
+                  name="q"
+                  type="text"
+                  role="combobox"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-autocomplete="list"
+                  aria-expanded={dropdownOpen}
+                  aria-controls={listboxId}
+                  value={query}
+                  onFocus={() => {
+                    setRecentSearches(readRecentSearches());
+                    setDropdownOpen(true);
+                  }}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setQuery(next);
+                    setDropdownOpen(true);
+                    syncUrlParams({ q: next });
+                  }}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Search vintage, Thảo Điền, Quận 1, denim…"
+                  className="w-full min-h-[46px] lg:min-h-[50px] pl-10 pr-9 rounded-sm border border-white/25 bg-[#141413]/92 backdrop-blur-md text-sm text-[#F4F1EA] placeholder:text-white/45 focus-visible:border-[#E63B1E]"
+                />
+                {query.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      syncUrlParams({ q: '' });
+                      searchInputRef.current?.focus();
+                    }}
+                    aria-label="Clear search query"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 rounded-sm flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
               <button
                 type="submit"
-                className="min-h-[46px] px-5 rounded-lg bg-[#111111] text-[#F7F7F5] text-sm font-medium hover:bg-[#2A2A27] transition-colors whitespace-nowrap cursor-pointer"
+                className="hidden sm:inline-flex items-center justify-center min-h-[46px] lg:min-h-[50px] px-5 rounded-sm bg-[#F4F1EA] text-[#0A0A09] font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:bg-white transition-colors whitespace-nowrap cursor-pointer shrink-0"
               >
                 Search
               </button>
@@ -611,147 +667,252 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                 type="button"
                 onClick={() => setFiltersExpanded((prev) => !prev)}
                 aria-expanded={filtersExpanded}
-                className={`min-h-[46px] px-3.5 rounded-lg border text-sm font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
-                  filtersExpanded
-                    ? 'border-[#111111] bg-[#EFEFEB] text-[#111111]'
-                    : 'border-[#D8D8D1] bg-white text-[#111111] hover:bg-[#EFEFEB]'
+                className={`min-h-[46px] lg:min-h-[50px] px-3.5 lg:px-4 rounded-sm border font-mono text-xs uppercase tracking-[0.12em] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shrink-0 ${
+                  filtersExpanded || activeFilterChips.length > 0
+                    ? 'border-[#E63B1E] bg-[#E63B1E] text-white'
+                    : 'border-white/25 bg-white/8 text-[#F4F1EA] hover:border-white'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                <span>Filters{activeFilterChips.length > 0 ? ` (${activeFilterChips.length})` : ''}</span>
+                <span>
+                  Filters{activeFilterChips.length > 0 ? ` (${activeFilterChips.length})` : ''}
+                </span>
+              </button>
+            </form>
+
+            {/* Autocomplete + Recent Searches Dropdown */}
+            {dropdownOpen && (
+              <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-sm bg-[#F4F1EA] border border-[#0A0A09] shadow-[0_24px_48px_-14px_rgba(10,10,9,0.5)] overflow-hidden text-[#0E0E0D]">
+                {recentSearches.length > 0 && (
+                  <div className="border-b border-[#D8D3C8]">
+                    <div className="px-4 py-2 bg-[#EAE6DC] flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A]">
+                      <span>Recent searches</span>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setRecentSearches(clearRecentSearches())}
+                        className="text-[#E63B1E] hover:underline font-semibold cursor-pointer"
+                      >
+                        Clear all
+                      </button>
+                    </div>
+                    <div className="px-4 py-2.5 flex flex-wrap gap-1.5 bg-white">
+                      {recentSearches.map((term) => (
+                        <div
+                          key={term}
+                          className="inline-flex items-center rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs text-[#0E0E0D]"
+                        >
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setQuery(term);
+                              setDropdownOpen(false);
+                              syncUrlParams({ q: term });
+                            }}
+                            className="min-h-[32px] pl-2.5 pr-1.5 inline-flex items-center gap-1.5 hover:text-[#E63B1E] cursor-pointer"
+                          >
+                            <Clock className="h-3 w-3 text-[#7A776F]" aria-hidden="true" />
+                            <span>{term}</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${term} from recent searches`}
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => setRecentSearches(removeRecentSearch(term))}
+                            className="min-h-[32px] px-1.5 text-[#7A776F] hover:text-[#0E0E0D] cursor-pointer"
+                          >
+                            <X className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="px-4 py-2 border-b border-[#D8D3C8] bg-[#EAE6DC] flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A]">
+                  <span>
+                    {query.trim()
+                      ? `Autocomplete for “${query.trim()}”`
+                      : 'Suggested Saigon searches'}
+                  </span>
+                  <span>↑↓ · Enter</span>
+                </div>
+
+                {suggestions.length === 0 ? (
+                  <div className="px-4 py-4 bg-white text-xs text-[#52504A]">
+                    No quick suggestions for “{query.trim()}”. Press Enter to view results or try
+                    “Vintage”, “Thảo Điền”, or “Quận 1”.
+                  </div>
+                ) : (
+                  <ul
+                    id={listboxId}
+                    role="listbox"
+                    aria-label="Discovery search suggestions"
+                    className="divide-y divide-[#EAE6DC] bg-white max-h-72 overflow-y-auto overscroll-contain"
+                  >
+                    {suggestions.map((item, idx) => {
+                      const isSelected = idx === activeSuggestionIdx;
+                      return (
+                        <li
+                          key={item.id}
+                          role="option"
+                          aria-selected={isSelected}
+                          onMouseEnter={() => setActiveSuggestionIdx(idx)}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => handleSelectSuggestion(item)}
+                          className={`px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                            isSelected ? 'bg-[#EAE6DC]' : 'hover:bg-[#F4F1EA]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <SuggestionRowIcon kind={item.kind} />
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-[#0E0E0D] truncate">
+                                {item.label}
+                              </p>
+                              <p className="text-xs text-[#52504A] truncate">{item.subtitle}</p>
+                            </div>
+                          </div>
+                          <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#7A776F] shrink-0">
+                            {item.kind}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ========================================================================
+          ARCHITECTURAL CONTROL RAIL — Categories, Budget & Style Shortcuts
+      ======================================================================== */}
+      <section className="bg-[#EAE6DC] border-b border-[#D8D3C8]">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-3 space-y-2.5">
+          {/* Row 1: Category Filter Rail + Instant Budget & Open Now */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div className="min-w-0 flex-1">
+              <FilterButtonGroup
+                label="Category filter"
+                value={selectedCategory}
+                onChange={(nextCat) => {
+                  setSelectedCategory(nextCat);
+                  syncUrlParams({ category: nextCat });
+                }}
+                options={[
+                  { value: 'all', label: 'All Formats' },
+                  ...categories.map((c) => ({ value: c.slug, label: c.name })),
+                ]}
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto no-scrollbar">
+              {QUICK_BUDGET_SHORTCUTS.map((b) => {
+                const active = selectedPrice === b.value;
+                return (
+                  <button
+                    key={b.value}
+                    type="button"
+                    onClick={() => {
+                      const next: PriceFilterValue = active ? 'all' : b.value;
+                      setSelectedPrice(next);
+                      syncUrlParams({ price: next });
+                    }}
+                    aria-pressed={active}
+                    className={`min-h-[34px] px-2.5 rounded-sm border font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.06em] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                      active
+                        ? 'bg-[#E63B1E] text-white border-[#E63B1E]'
+                        : 'bg-[#F4F1EA] text-[#0E0E0D] border-[#D8D3C8] hover:border-[#0A0A09]'
+                    }`}
+                  >
+                    {b.label}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !openNowOnly;
+                  setOpenNowOnly(next);
+                  syncUrlParams({ openNow: next });
+                }}
+                aria-pressed={openNowOnly}
+                className={`min-h-[34px] px-2.5 rounded-sm border font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.06em] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  openNowOnly
+                    ? 'bg-[#0A0A09] text-[#F4F1EA] border-[#0A0A09]'
+                    : 'bg-white text-[#52504A] border-[#D8D3C8] hover:border-[#0A0A09] hover:text-[#0E0E0D]'
+                }`}
+              >
+                Open Now
               </button>
             </div>
-          </form>
+          </div>
 
-          {/* Autocomplete + Recent Searches + Suggestions Dropdown */}
-          {dropdownOpen && (
-            <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-xl bg-white border border-[#E3E3DD] shadow-[0_18px_40px_-14px_rgba(17,17,17,0.18)] overflow-hidden">
-              {recentSearches.length > 0 && (
-                <div className="border-b border-[#EFEFEB]">
-                  <div className="px-4 py-2 bg-[#FAF9F7] flex items-center justify-between text-[11px] text-[#787872]">
-                    <span>Recent searches</span>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => setRecentSearches(clearRecentSearches())}
-                      className="text-[#C83E2B] hover:underline font-medium cursor-pointer"
-                    >
-                      Clear all
-                    </button>
-                  </div>
-                  <div className="px-4 py-2.5 flex flex-wrap gap-1.5">
-                    {recentSearches.map((term) => (
-                      <div
-                        key={term}
-                        className="inline-flex items-center rounded-md border border-[#E3E3DD] bg-[#F7F7F5] text-xs text-[#111111]"
-                      >
-                        <button
-                          type="button"
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => {
-                            setQuery(term);
-                            setDropdownOpen(false);
-                            syncUrlParams({ q: term });
-                          }}
-                          className="min-h-[32px] pl-2.5 pr-1.5 inline-flex items-center gap-1.5 hover:text-[#C83E2B] cursor-pointer"
-                        >
-                          <Clock className="h-3 w-3 text-[#787872]" aria-hidden="true" />
-                          <span>{term}</span>
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${term} from recent searches`}
-                          onMouseDown={(e) => e.preventDefault()}
-                          onClick={() => setRecentSearches(removeRecentSearch(term))}
-                          className="min-h-[32px] px-1.5 text-[#787872] hover:text-[#111111] cursor-pointer"
-                        >
-                          <X className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="px-4 py-2 border-b border-[#EFEFEB] bg-[#FAF9F7] flex items-center justify-between text-[11px] text-[#787872]">
-                <span>
-                  {query.trim()
-                    ? `Autocomplete suggestions for “${query.trim()}”`
-                    : 'Suggested Saigon searches'}
-                </span>
-                <span className="font-mono">↑↓ · Enter</span>
-              </div>
-
-              {suggestions.length === 0 ? (
-                <div className="px-4 py-4 text-xs text-[#575752]">
-                  No quick suggestions for “{query.trim()}”. Press Enter to view full search results
-                  or try “Vintage”, “Thảo Điền”, or “Quận 1”.
-                </div>
-              ) : (
-                <ul
-                  id={listboxId}
-                  role="listbox"
-                  aria-label="Discovery search suggestions"
-                  className="divide-y divide-[#F3F3EE] max-h-72 overflow-y-auto overscroll-contain"
+          {/* Row 2: Style Quick-Discovery Strip */}
+          <div className="hidden sm:flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-[#D8D3C8]">
+            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#7A776F] shrink-0 mr-1">
+              STYLES:
+            </span>
+            {styles.map((st) => {
+              const active = selectedStyle === st.slug;
+              return (
+                <button
+                  key={st.slug}
+                  type="button"
+                  onClick={() => {
+                    const next = active ? 'all' : st.slug;
+                    setSelectedStyle(next);
+                    syncUrlParams({ style: next });
+                  }}
+                  aria-pressed={active}
+                  className={`min-h-[30px] px-2.5 py-0.5 rounded-sm font-mono text-[11px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#0A0A09] text-[#F4F1EA] font-semibold'
+                      : 'text-[#52504A] hover:text-[#E63B1E]'
+                  }`}
                 >
-                  {suggestions.map((item, idx) => {
-                    const isSelected = idx === activeSuggestionIdx;
-                    return (
-                      <li
-                        key={item.id}
-                        role="option"
-                        aria-selected={isSelected}
-                        onMouseEnter={() => setActiveSuggestionIdx(idx)}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => handleSelectSuggestion(item)}
-                        className={`px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                          isSelected ? 'bg-[#F3F3EE]' : 'hover:bg-[#FAF9F7]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <SuggestionRowIcon kind={item.kind} />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-[#111111] truncate">{item.label}</p>
-                            <p className="text-xs text-[#575752] truncate">{item.subtitle}</p>
-                          </div>
-                        </div>
-                        <span className="text-[11px] text-[#787872] capitalize shrink-0">
-                          {item.kind}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
+                  #{st.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
+      </section>
 
-        {/* Interactive Category Tabs */}
-        <FilterButtonGroup
-          label="Category filter"
-          value={selectedCategory}
-          onChange={(nextCat) => {
-            setSelectedCategory(nextCat);
-            syncUrlParams({ category: nextCat });
-          }}
-          options={[
-            { value: 'all', label: 'All Categories' },
-            ...categories.map((c) => ({ value: c.slug, label: c.name })),
-          ]}
-        />
-
-        {/* Advanced Filter Panel (Price incl. Under 200K, District, Style, Distance, Sort, Apply & Clear) */}
+      {/* ========================================================================
+          MAIN EDITORIAL DISCOVERY CANVAS
+      ======================================================================== */}
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-5 lg:py-9 pb-24 lg:pb-16 space-y-6 lg:space-y-8">
+        {/* Collapsible Advanced Filter Drawer */}
         {filtersExpanded && (
           <section
             aria-label="Advanced store filters"
-            className="rounded-xl bg-white border border-[#E3E3DD] p-4 sm:p-5 space-y-4"
+            className="border border-[#0A0A09] bg-white p-5 sm:p-6 space-y-5"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="flex items-center justify-between pb-3 border-b border-[#EAE6DC]">
+              <p className="font-mono text-xs uppercase tracking-[0.16em] font-semibold text-[#0E0E0D]">
+                Refine Saigon Archive Filters
+              </p>
+              <button
+                type="button"
+                onClick={() => setFiltersExpanded(false)}
+                aria-label="Close advanced filters"
+                className="h-8 w-8 rounded-sm flex items-center justify-center text-[#52504A] hover:bg-[#EAE6DC] hover:text-[#0E0E0D] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
               <div>
                 <label
                   htmlFor="discovery-price-select"
-                  className="block text-xs font-medium text-[#575752] mb-1.5"
+                  className="block font-mono text-[11px] uppercase tracking-[0.1em] text-[#52504A] mb-1.5"
                 >
                   Price Band
                 </label>
@@ -763,7 +924,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                     setSelectedPrice(next);
                     syncUrlParams({ price: next });
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+                  className="w-full min-h-[42px] px-3 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
                 >
                   <option value="all">Any Price</option>
                   <option value="under-200k">Under 200K VND</option>
@@ -777,7 +938,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
               <div>
                 <label
                   htmlFor="discovery-area-select"
-                  className="block text-xs font-medium text-[#575752] mb-1.5"
+                  className="block font-mono text-[11px] uppercase tracking-[0.1em] text-[#52504A] mb-1.5"
                 >
                   District
                 </label>
@@ -789,7 +950,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                     setSelectedArea(next);
                     syncUrlParams({ area: next });
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+                  className="w-full min-h-[42px] px-3 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
                 >
                   <option value="all">All Districts</option>
                   {areas.map((a) => (
@@ -803,7 +964,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
               <div>
                 <label
                   htmlFor="discovery-style-select"
-                  className="block text-xs font-medium text-[#575752] mb-1.5"
+                  className="block font-mono text-[11px] uppercase tracking-[0.1em] text-[#52504A] mb-1.5"
                 >
                   Style
                 </label>
@@ -815,7 +976,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                     setSelectedStyle(next);
                     syncUrlParams({ style: next });
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+                  className="w-full min-h-[42px] px-3 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
                 >
                   <option value="all">All Styles</option>
                   {styles.map((st) => (
@@ -829,7 +990,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
               <div>
                 <label
                   htmlFor="discovery-distance-select"
-                  className="block text-xs font-medium text-[#575752] mb-1.5"
+                  className="block font-mono text-[11px] uppercase tracking-[0.1em] text-[#52504A] mb-1.5"
                 >
                   Distance
                 </label>
@@ -841,7 +1002,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                     setSelectedDistance(next);
                     syncUrlParams({ dist: next });
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+                  className="w-full min-h-[42px] px-3 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
                 >
                   {DISTANCE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -854,7 +1015,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
               <div>
                 <label
                   htmlFor="discovery-sort-select"
-                  className="block text-xs font-medium text-[#575752] mb-1.5"
+                  className="block font-mono text-[11px] uppercase tracking-[0.1em] text-[#52504A] mb-1.5"
                 >
                   Sort By
                 </label>
@@ -866,7 +1027,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                     setSortKey(next);
                     syncUrlParams({ sort: next });
                   }}
-                  className="w-full min-h-[42px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+                  className="w-full min-h-[42px] px-3 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
                 >
                   <option value="featured">Featured</option>
                   <option value="distance">Nearest first</option>
@@ -878,28 +1039,9 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
               </div>
             </div>
 
-            {/* Quick Budget Chips + Checkboxes + Apply / Clear Actions */}
-            <div className="pt-3 border-t border-[#EFEFEB] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next: PriceFilterValue =
-                      selectedPrice === 'under-200k' ? 'all' : 'under-200k';
-                    setSelectedPrice(next);
-                    syncUrlParams({ price: next });
-                  }}
-                  aria-pressed={selectedPrice === 'under-200k'}
-                  className={`min-h-[38px] px-3 rounded-md border text-xs font-medium cursor-pointer transition-colors whitespace-nowrap ${
-                    selectedPrice === 'under-200k'
-                      ? 'bg-[#111111] text-[#F7F7F5] border-[#111111]'
-                      : 'bg-[#F7F7F5] text-[#111111] border-[#D8D8D1] hover:border-[#111111]'
-                  }`}
-                >
-                  Under 200K
-                </button>
-
-                <label className="inline-flex items-center gap-2 min-h-[38px] text-xs text-[#111111] cursor-pointer select-none">
+            <div className="pt-4 border-t border-[#EAE6DC] flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="inline-flex items-center gap-2 min-h-[38px] text-xs font-medium text-[#0E0E0D] cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={openNowOnly}
@@ -907,12 +1049,12 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                       setOpenNowOnly(e.target.checked);
                       syncUrlParams({ openNow: e.target.checked });
                     }}
-                    className="h-4 w-4 rounded border-[#D8D8D1] accent-[#111111]"
+                    className="h-4 w-4 rounded-sm border-[#D8D3C8] accent-[#E63B1E]"
                   />
                   <span>Open now (Saigon)</span>
                 </label>
 
-                <label className="inline-flex items-center gap-2 min-h-[38px] text-xs text-[#111111] cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 min-h-[38px] text-xs font-medium text-[#0E0E0D] cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={verifiedOnly}
@@ -920,7 +1062,7 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                       setVerifiedOnly(e.target.checked);
                       syncUrlParams({ verified: e.target.checked });
                     }}
-                    className="h-4 w-4 rounded border-[#D8D8D1] accent-[#111111]"
+                    className="h-4 w-4 rounded-sm border-[#D8D3C8] accent-[#E63B1E]"
                   />
                   <span>Field verified</span>
                 </label>
@@ -929,9 +1071,9 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                   type="button"
                   onClick={handleUseMyLocation}
                   disabled={locating}
-                  className="min-h-[38px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] hover:bg-[#EFEFEB] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+                  className="min-h-[38px] px-3 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs font-medium text-[#0E0E0D] hover:border-[#0A0A09] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
                 >
-                  <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+                  <LocateFixed className="h-3.5 w-3.5 text-[#E63B1E]" aria-hidden="true" />
                   {locating ? 'Locating…' : userLocation ? 'Location active' : 'Use my location'}
                 </button>
               </div>
@@ -941,16 +1083,16 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                   <button
                     type="button"
                     onClick={handleClearAll}
-                    className="min-h-[40px] px-3 rounded-md text-xs font-medium text-[#C83E2B] hover:bg-[#FEF6F5] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="min-h-[40px] px-3 rounded-sm text-xs font-semibold text-[#E63B1E] hover:bg-[#FEF2F0] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Clear filters
+                    Reset all
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={handleApplyFilters}
-                  className="min-h-[40px] px-4 rounded-md bg-[#111111] text-[#F7F7F5] text-xs font-medium hover:bg-[#2A2A27] transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-5 rounded-sm bg-[#0A0A09] text-[#F4F1EA] font-mono text-xs uppercase tracking-[0.12em] font-semibold hover:bg-[#E63B1E] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Apply Filters
                 </button>
@@ -960,14 +1102,14 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
         )}
 
         {/* Active Filter Summary + Result Count Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#D8D3C8]">
           <div className="flex flex-wrap items-center gap-2">
             <span
               data-testid="discovery-results-count"
-              className="font-mono text-xs font-medium text-[#111111] tabular-nums"
+              className="font-mono text-xs uppercase tracking-[0.12em] font-semibold text-[#0E0E0D] tabular-nums"
             >
               Showing {filteredShops.length} of {shops.length}{' '}
-              {filteredShops.length === 1 ? 'store' : 'stores'}
+              {filteredShops.length === 1 ? 'space' : 'spaces'}
             </span>
 
             {activeFilterChips.map((chip) => (
@@ -976,83 +1118,148 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                 type="button"
                 onClick={chip.onRemove}
                 aria-label={`Remove filter ${chip.label}`}
-                className="min-h-[32px] px-2.5 rounded-md border border-[#D8D8D1] bg-white text-xs text-[#111111] hover:border-[#111111] inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[30px] px-2.5 rounded-sm border border-[#0A0A09] bg-white font-mono text-[11px] text-[#0E0E0D] hover:bg-[#0A0A09] hover:text-[#F4F1EA] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>{chip.label}</span>
-                <X className="h-3 w-3 text-[#787872]" aria-hidden="true" />
+                <X className="h-3 w-3" aria-hidden="true" />
               </button>
             ))}
+
+            {activeFilterChips.length > 0 && (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="font-mono text-[11px] uppercase tracking-[0.1em] text-[#E63B1E] hover:underline px-1.5 cursor-pointer"
+              >
+                Clear all
+              </button>
+            )}
           </div>
 
-          {activeFilterChips.length > 0 && (
-            <Link
-              to={mapHandoffUrl}
-              className="text-xs font-semibold text-[#C83E2B] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+          <div className="flex items-center gap-3">
+            <label htmlFor="quick-sort-inline" className="sr-only">
+              Sort results
+            </label>
+            <select
+              id="quick-sort-inline"
+              value={sortKey}
+              onChange={(e) => {
+                const next = e.target.value as ShopSortKey;
+                setSortKey(next);
+                syncUrlParams({ sort: next });
+              }}
+              className="min-h-[36px] px-3 rounded-sm border border-[#D8D3C8] bg-white font-mono text-[11px] uppercase tracking-[0.08em] text-[#0E0E0D] focus-visible:border-[#0A0A09]"
             >
-              View these {filteredShops.length} on map
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          )}
+              <option value="featured">Sort: Featured</option>
+              <option value="distance">Sort: Nearest</option>
+              <option value="price-asc">Sort: Price Low–High</option>
+              <option value="price-desc">Sort: Price High–Low</option>
+              <option value="checkins">Sort: Most Visited</option>
+              <option value="rating">Sort: Top Rated</option>
+            </select>
+
+            {activeFilterChips.length > 0 && (
+              <Link
+                to={mapHandoffUrl}
+                className="font-mono text-[11px] uppercase tracking-[0.12em] font-semibold text-[#E63B1E] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                Map ({filteredShops.length})
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         </div>
 
-        {/* Results Grid / Loading / Error / Empty */}
+        {/* Variable-Size Editorial Shop Grid */}
         {loadingCatalog ? (
           <ShopGridSkeleton />
         ) : catalogError ? (
           <ErrorState message={catalogError} onRetry={reloadCatalog} />
         ) : filteredShops.length === 0 ? (
           <EmptyState
-            title="No Saigon stores match this search"
+            title="No Saigon spaces match this query"
             description={
               query.trim()
-                ? `No listings matched “${query.trim()}” with your current filters. Clear your search or widen the price/district filters to restore results.`
+                ? `No listings matched “${query.trim()}” with your current filters. Clear your search or widen the price/district filters.`
                 : 'No listings matched this filter combination. Reset filters to browse all Ho Chi Minh City shops.'
             }
-            actionLabel="Clear search & filters"
+            actionLabel="Reset search & filters"
             onAction={handleClearAll}
           />
         ) : (
           <div
             data-testid="discovery-results-grid"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8"
           >
-            {filteredShops.map((shop) => (
-              <ShopCard
-                key={shop.id}
-                shop={shop}
-                distanceKm={showDistanceOnCards ? haversineDistanceKm(referenceOrigin, shop) : null}
-                onQuickView={(s) => setQuickViewShop(s)}
-              />
-            ))}
+            {filteredShops.map((shop, idx) => {
+              const isLeadFeature = useEditorialRhythm && idx === 0;
+              const isMidSpread = useEditorialRhythm && idx === 6 && filteredShops.length >= 8;
+              const isFeaturedSpread = isLeadFeature || isMidSpread;
+              const editorialIdx = String(idx + 1).padStart(2, '0');
+              const distanceKm = showDistanceOnCards
+                ? haversineDistanceKm(referenceOrigin, shop)
+                : null;
+
+              return (
+                <div
+                  key={shop.id}
+                  className={isFeaturedSpread ? 'sm:col-span-2 lg:col-span-2' : ''}
+                >
+                  <BlurFade delay={Math.min(idx * 0.04, 0.24)} inView>
+                    <ShopCard
+                      shop={shop}
+                      variant={isFeaturedSpread ? 'featured' : 'editorial'}
+                      aspectRatio="4/5"
+                      indexLabel={editorialIdx}
+                      distanceKm={distanceKm}
+                      onQuickView={(s) => setQuickViewShop(s)}
+                    />
+                  </BlurFade>
+                </div>
+              );
+            })}
           </div>
         )}
 
-        {/* Style & Area Quick Links */}
-        <section className="pt-8 border-t border-[#E3E3DD] grid grid-cols-1 md:grid-cols-2 gap-8">
+        {/* Architectural District & Style Index Directory */}
+        <section className="pt-10 border-t border-[#0A0A09] grid grid-cols-1 md:grid-cols-2 gap-8">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#111111]">Browse Styles</h2>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#575752]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E63B1E] font-semibold">
+              INDEX / BY SILHOUETTE
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl font-extrabold uppercase tracking-[-0.03em] text-[#0E0E0D]">
+              Browse Styles
+            </h2>
+            <div className="mt-4 flex flex-wrap gap-2">
               {styles.map((s) => (
                 <Link
                   key={s.slug}
                   to={`/style/${s.slug}`}
-                  className="hover:text-[#111111] underline-offset-4 hover:underline"
+                  className="min-h-[38px] px-3.5 py-2 border border-[#D8D3C8] bg-white font-mono text-xs text-[#0E0E0D] hover:bg-[#0A0A09] hover:text-[#F4F1EA] hover:border-[#0A0A09] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  {s.name}
+                  <span>{s.name}</span>
+                  <ArrowUpRight className="h-3 w-3 opacity-60" aria-hidden="true" />
                 </Link>
               ))}
             </div>
           </div>
+
           <div>
-            <h2 className="font-display text-lg font-bold text-[#111111]">Browse Districts</h2>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#575752]">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E63B1E] font-semibold">
+              INDEX / BY NEIGHBORHOOD
+            </p>
+            <h2 className="mt-1.5 font-display text-2xl font-extrabold uppercase tracking-[-0.03em] text-[#0E0E0D]">
+              Browse Saigon Districts
+            </h2>
+            <div className="mt-4 flex flex-wrap gap-2">
               {areas.map((a) => (
                 <Link
                   key={a.slug}
                   to={`/area/${a.slug}`}
-                  className="hover:text-[#111111] underline-offset-4 hover:underline"
+                  className="min-h-[38px] px-3.5 py-2 border border-[#D8D3C8] bg-white font-mono text-xs text-[#0E0E0D] hover:bg-[#0A0A09] hover:text-[#F4F1EA] hover:border-[#0A0A09] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  {a.name}
+                  <span>{a.name}</span>
+                  <ArrowUpRight className="h-3 w-3 opacity-60" aria-hidden="true" />
                 </Link>
               ))}
             </div>
@@ -1089,7 +1296,7 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
     if (mode === 'category') {
       const cat = categories.find((c) => c.slug === slug);
       return {
-        kicker: 'Category',
+        kicker: 'CATEGORY ARCHIVE',
         title: cat?.name ?? slug.replace(/-/g, ' '),
         description: cat?.description ?? 'Curated clothing boutiques across Ho Chi Minh City.',
         mapUrl: `/map?category=${encodeURIComponent(slug)}`,
@@ -1098,7 +1305,7 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
     if (mode === 'style') {
       const st = styles.find((s) => s.slug === slug);
       return {
-        kicker: 'Style Taxonomy',
+        kicker: 'STYLE TAXONOMY',
         title: st?.name ?? slug.replace(/-/g, ' '),
         description: st?.description ?? 'Shops stocking this silhouette and editorial aesthetic.',
         mapUrl: `/map?style=${encodeURIComponent(slug)}`,
@@ -1106,7 +1313,7 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
     }
     const ar = areas.find((a) => a.slug === slug);
     return {
-      kicker: 'Ho Chi Minh City Neighborhood',
+      kicker: 'SAIGON NEIGHBORHOOD',
       title: ar?.name ?? slug.replace(/-/g, ' '),
       description: ar?.description ?? 'Verified fashion destinations in this Saigon neighborhood.',
       mapUrl: `/map?area=${encodeURIComponent(slug)}`,
@@ -1124,25 +1331,31 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
   }, [mode, slug, shops]);
 
   return (
-    <AppShell>
-      <div className="space-y-8">
-        <div className="border-b border-[#E3E3DD] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <AppShell fullBleed headerTone="obsidian">
+      <section className="bg-[#0A0A09] text-[#F4F1EA] border-b border-white/15">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-10 lg:py-14 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
           <div>
-            <p className="text-xs font-medium text-[#C83E2B]">{meta.kicker}</p>
-            <h1 className="mt-1 font-display text-3xl font-bold text-[#111111] capitalize">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#E63B1E] font-semibold">
+              {meta.kicker} · {matchingShops.length} SPACES
+            </p>
+            <h1 className="mt-2 font-display text-[clamp(2.2rem,5vw,4.2rem)] font-extrabold uppercase tracking-[-0.04em] leading-[0.92] text-[#F4F1EA]">
               {meta.title}
             </h1>
-            <p className="mt-2 text-sm text-[#575752] max-w-2xl">{meta.description}</p>
+            <p className="mt-3 text-sm sm:text-base text-white/70 max-w-2xl leading-relaxed">
+              {meta.description}
+            </p>
           </div>
           <Link
             to={meta.mapUrl}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#111111] hover:text-[#C83E2B] whitespace-nowrap transition-colors"
+            className="min-h-[44px] px-5 py-2.5 rounded-sm bg-[#E63B1E] text-white font-mono text-xs uppercase tracking-[0.14em] font-semibold inline-flex items-center gap-2 hover:bg-[#C72E14] whitespace-nowrap self-start sm:self-end transition-colors"
           >
-            View on interactive map
+            <span>Open on Map</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+      </section>
 
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 py-10 pb-24 lg:pb-16">
         {loadingCatalog ? (
           <ShopGridSkeleton count={3} />
         ) : matchingShops.length === 0 ? (
@@ -1153,9 +1366,14 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
             onAction={() => navigate('/discover')}
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {matchingShops.map((shop) => (
-              <ShopCard key={shop.id} shop={shop} onQuickView={(s) => setQuickViewShop(s)} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 lg:gap-8">
+            {matchingShops.map((shop, idx) => (
+              <ShopCard
+                key={shop.id}
+                shop={shop}
+                indexLabel={String(idx + 1).padStart(2, '0')}
+                onQuickView={(s) => setQuickViewShop(s)}
+              />
             ))}
           </div>
         )}

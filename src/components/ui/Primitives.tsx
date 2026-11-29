@@ -42,7 +42,7 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`bg-white border border-[#E3E3DD] rounded-lg ${className}`}>
+    <div className={`bg-white border border-[#D8D3C8] rounded-sm ${className}`}>
       {children}
     </div>
   );
@@ -428,7 +428,7 @@ export function FilterButtonGroup<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-1.5 overflow-x-auto pb-1">
+    <div role="group" aria-label={label} className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -437,10 +437,10 @@ export function FilterButtonGroup<T extends string>({
             type="button"
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
-            className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer border active:scale-[0.98] ${
+            className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-sm whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer border active:scale-[0.98] ${
               active
-                ? 'bg-[#111111] text-[#F7F7F5] border-[#111111]'
-                : 'bg-white text-[#575752] border-[#E3E3DD] hover:border-[#111111] hover:text-[#111111]'
+                ? 'bg-[#0A0A09] text-[#F4F1EA] border-[#0A0A09]'
+                : 'bg-white text-[#52504A] border-[#D8D3C8] hover:border-[#0A0A09] hover:text-[#0A0A09]'
             }`}
           >
             {opt.label}
@@ -452,16 +452,16 @@ export function FilterButtonGroup<T extends string>({
 }
 
 export function SkeletonBlock({ className = 'h-4 w-full' }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-[#E8E8E2] ${className}`} aria-hidden="true" />;
+  return <div className={`animate-pulse rounded-sm bg-[#E4E0D6] ${className}`} aria-hidden="true" />;
 }
 
 export function ShopGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Loading stores…">
       {Array.from({ length: count }).map((_, idx) => (
-        <div key={idx} className="bg-white border border-[#E3E3DD] rounded-lg overflow-hidden">
-          <SkeletonBlock className="aspect-[4/3] w-full rounded-none" />
-          <div className="p-5 space-y-3">
+        <div key={idx} className="bg-white border border-[#D8D3C8] rounded-sm overflow-hidden">
+          <SkeletonBlock className="aspect-[4/5] w-full rounded-none" />
+          <div className="p-4 space-y-3">
             <SkeletonBlock className="h-3 w-1/2" />
             <SkeletonBlock className="h-5 w-3/4" />
             <SkeletonBlock className="h-4 w-full" />
@@ -484,9 +484,9 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-[#E3E3DD] bg-white px-6 py-12 text-center">
-      <h3 className="font-display text-lg font-semibold text-[#111111]">{title}</h3>
-      <p className="mt-2 max-w-md mx-auto text-sm text-[#575752] leading-relaxed">{description}</p>
+    <div className="rounded-sm border border-[#D8D3C8] bg-white px-6 py-14 text-center">
+      <h3 className="font-display text-xl font-bold tracking-tight text-[#0E0E0D]">{title}</h3>
+      <p className="mt-2 max-w-md mx-auto text-sm text-[#52504A] leading-relaxed">{description}</p>
       {actionLabel && onAction ? (
         <div className="mt-5">
           <Button variant="secondary" onClick={onAction}>

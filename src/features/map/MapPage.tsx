@@ -19,11 +19,13 @@ import {
   type BottomSheetSnap,
 } from '../../components/map/DraggableBottomSheet';
 import { ShopPreviewPanel } from '../../components/shops/ShopPreviewPanel';
+import { MagicCard } from '../../components/magicui';
 import {
   EmptyState,
   ErrorState,
   FilterButtonGroup,
   Modal,
+  ResilientImage,
   SkeletonBlock,
 } from '../../components/ui/Primitives';
 import { useAppState } from '../../hooks/useAppState';
@@ -563,9 +565,9 @@ export function MapPage() {
       <div
         role="listbox"
         aria-label="Ho Chi Minh City location suggestions"
-        className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-white border border-[#D8D8D1] rounded-lg shadow-lg overflow-hidden"
+        className="absolute left-0 right-0 top-full mt-1.5 z-40 bg-[#F4F1EA] border border-[#0A0A09] rounded-sm shadow-[0_18px_36px_-12px_rgba(10,10,9,0.45)] overflow-hidden"
       >
-        <div className="flex items-center justify-between px-3 py-1.5 bg-[#F7F7F5] border-b border-[#E3E3DD] text-[11px] text-[#575752]">
+        <div className="flex items-center justify-between px-3 py-1.5 bg-[#EAE6DC] border-b border-[#D8D3C8] font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A]">
           <span>
             {searchingGeo ? 'Searching Saigon places…' : 'Location & store suggestions'}
           </span>
@@ -573,32 +575,32 @@ export function MapPage() {
             type="button"
             onClick={() => setSuggestionsOrigin(null)}
             aria-label="Close location suggestions"
-            className="p-1 -mr-1 cursor-pointer hover:text-[#111111]"
+            className="p-1 -mr-1 cursor-pointer hover:text-[#0E0E0D]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
 
         {searchSuggestions.length === 0 && !searchingGeo ? (
-          <p className="px-3 py-3 text-xs text-[#575752]">
+          <p className="px-3 py-3 bg-white text-xs text-[#52504A]">
             No matching Saigon streets or stores for “{query.trim()}”.
           </p>
         ) : (
-          <ul className="max-h-60 overflow-y-auto divide-y divide-[#EFEFEB]">
+          <ul className="max-h-60 overflow-y-auto divide-y divide-[#EAE6DC] bg-white">
             {searchSuggestions.map((item) => (
               <li key={item.id}>
                 <button
                   type="button"
                   onClick={() => handleSuggestionSelect(item)}
-                  className="w-full min-h-[44px] text-left px-3 py-2 text-xs hover:bg-[#F7F7F5] flex items-start gap-2.5 cursor-pointer transition-colors"
+                  className="w-full min-h-[44px] text-left px-3 py-2 text-xs hover:bg-[#F4F1EA] flex items-start gap-2.5 cursor-pointer transition-colors"
                 >
                   <MapPin
-                    className="h-3.5 w-3.5 text-[#575752] shrink-0 mt-0.5"
+                    className="h-3.5 w-3.5 text-[#E63B1E] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="font-medium text-[#111111] truncate">{item.label}</p>
-                    <p className="text-[11px] text-[#787872] truncate">{item.sublabel}</p>
+                    <p className="font-semibold text-[#0E0E0D] truncate">{item.label}</p>
+                    <p className="text-[11px] text-[#52504A] truncate">{item.sublabel}</p>
                   </div>
                 </button>
               </li>
@@ -613,9 +615,9 @@ export function MapPage() {
     if (loadingCatalog) {
       return (
         <div className="p-4 space-y-3">
-          <SkeletonBlock className="h-20 w-full" />
-          <SkeletonBlock className="h-20 w-full" />
-          <SkeletonBlock className="h-20 w-full" />
+          <SkeletonBlock className="h-24 w-full" />
+          <SkeletonBlock className="h-24 w-full" />
+          <SkeletonBlock className="h-24 w-full" />
         </div>
       );
     }
@@ -642,46 +644,75 @@ export function MapPage() {
     }
 
     return (
-      <ul className="divide-y divide-[#EFEFEB]" data-testid="map-shop-list">
-        {filteredShops.map((shop) => {
+      <ul className="divide-y divide-[#E4E0D6]" data-testid="map-shop-list">
+        {filteredShops.map((shop, idx) => {
           const isActive = selectedShop?.slug === shop.slug;
           const openStatus = computeHcmcOpenStatus(shop);
+          const photo = shop.photos.find((p) => p.isPrimary) ?? shop.photos[0];
+          const idxLabel = String(idx + 1).padStart(2, '0');
+
           return (
             <li key={shop.id}>
               <button
                 type="button"
                 onClick={() => handleSelectShop(shop)}
                 aria-pressed={isActive}
-                className={`w-full text-left ${
-                  compactMobile ? 'px-1 py-3.5' : 'px-4 py-3.5'
-                } transition-colors cursor-pointer ${
+                className={`group w-full text-left flex items-stretch gap-3.5 transition-colors cursor-pointer border-l-[3px] ${
+                  compactMobile ? 'pl-2.5 pr-1 py-3' : 'pl-3.5 pr-4 py-3.5'
+                } ${
                   isActive
-                    ? 'bg-[#F7F7F5] ring-1 ring-inset ring-[#111111]/15'
-                    : 'hover:bg-[#FAF9F7]'
+                    ? 'border-l-[#E63B1E] bg-[#F4F1EA]'
+                    : 'border-l-transparent bg-white hover:bg-[#FAF8F3]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-[#575752]">
-                  <span className="truncate">
-                    <strong className="font-medium text-[#111111]">{shop.categoryName}</strong>
-                    {' · '}
-                    {shop.district}
-                    {' · '}
+                {/* Crisp portrait thumbnail */}
+                <div className="relative w-[72px] h-[86px] shrink-0 overflow-hidden bg-[#141413] border border-[#D8D3C8]">
+                  <ResilientImage
+                    src={photo?.url}
+                    alt={photo?.alt ?? shop.name}
+                    fallbackTitle={shop.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                  />
+                  <span className="absolute top-1 left-1 bg-[#0A0A09]/85 text-[#F4F1EA] font-mono text-[9px] font-semibold px-1 py-0.5 leading-none">
+                    {idxLabel}
+                  </span>
+                </div>
+
+                {/* Editorial metadata */}
+                <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.1em]">
+                      <span className="truncate text-[#52504A]">
+                        <strong className="font-semibold text-[#E63B1E]">
+                          {shop.categoryName}
+                        </strong>
+                        {' / '}
+                        {shop.district}
+                      </span>
+                      <span className="tabular-nums font-semibold text-[#0E0E0D] shrink-0">
+                        {formatVndRange(shop.priceMinVnd, shop.priceMaxVnd)}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 font-display text-[17px] font-extrabold tracking-[-0.02em] text-[#0E0E0D] group-hover:text-[#E63B1E] transition-colors truncate">
+                      {shop.name}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[#52504A] line-clamp-1">{shop.address}</p>
+                  </div>
+
+                  <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.08em]">
                     <span
                       className={
-                        openStatus.isOpen ? 'text-[#166534] font-medium' : 'text-[#787872]'
+                        openStatus.isOpen ? 'text-[#166534] font-semibold' : 'text-[#7A776F]'
                       }
                     >
                       {openStatus.label}
                     </span>
-                  </span>
-                  <span className="font-mono tabular-nums text-[#111111] shrink-0">
-                    {formatVndRange(shop.priceMinVnd, shop.priceMaxVnd)}
-                  </span>
+                    {shop.isVerified ? (
+                      <span className="text-[#52504A]">FIELD VERIFIED</span>
+                    ) : null}
+                  </div>
                 </div>
-                <p className="mt-1 font-display text-base font-semibold text-[#111111]">
-                  {shop.name}
-                </p>
-                <p className="mt-0.5 text-xs text-[#575752] line-clamp-1">{shop.address}</p>
               </button>
             </li>
           );
@@ -691,22 +722,33 @@ export function MapPage() {
   };
 
   return (
-    <AppShell fullBleed>
+    <AppShell fullBleed headerTone="obsidian">
       <h1 className="sr-only">Interactive Ho Chi Minh City Fashion Map</h1>
       <div className="flex h-[calc(100dvh-52px-60px)] lg:h-[calc(100vh-64px)] relative overflow-hidden">
-        {/* DESKTOP LEFT PANEL: Search, Filters, Results Count, Shop List */}
+        {/* DESKTOP LEFT FASHION ATLAS SIDEBAR */}
         <aside
           aria-label="Store search and directory"
-          className="hidden lg:flex lg:w-[410px] xl:w-[440px] shrink-0 flex-col bg-white border-r border-[#E3E3DD] min-h-0"
+          className="hidden lg:flex lg:w-[420px] xl:w-[450px] shrink-0 flex-col bg-white border-r border-[#0A0A09] min-h-0"
         >
+          {/* Obsidian Editorial Atlas Masthead */}
+          <div className="px-4 py-3 bg-[#0A0A09] text-[#F4F1EA] flex items-center justify-between gap-2 shrink-0 border-b border-white/12">
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em]">
+              <span className="h-2 w-2 bg-[#E63B1E]" aria-hidden="true" />
+              <span className="font-semibold">SAIGON FASHION ATLAS</span>
+            </div>
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/60 tabular-nums">
+              10.77°N · 106.70°E
+            </span>
+          </div>
+
           {/* Left Search & Filter Header */}
-          <div className="p-4 border-b border-[#E3E3DD] space-y-3 shrink-0">
+          <div className="p-4 bg-[#F4F1EA] border-b border-[#D8D3C8] space-y-3 shrink-0">
             <form onSubmit={handleSearchSubmit('desktop')} className="relative">
               <label htmlFor="desktop-map-search" className="sr-only">
                 Search shops, streets, or districts in Ho Chi Minh City
               </label>
               <Search
-                className="h-4 w-4 text-[#787872] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10"
+                className="h-4 w-4 text-[#7A776F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10"
                 aria-hidden="true"
               />
               <input
@@ -724,7 +766,7 @@ export function MapPage() {
                   setSuggestionsOrigin(nextVal.trim().length >= 2 ? 'desktop' : null);
                 }}
                 placeholder="Search shop, street, or district…"
-                className="w-full min-h-[42px] pl-9 pr-9 rounded-md border border-[#D8D8D1] bg-[#F7F7F5] text-sm text-[#111111] placeholder:text-[#787872] focus:bg-white focus-visible:border-[#111111]"
+                className="w-full min-h-[42px] pl-9 pr-9 rounded-sm border border-[#D8D3C8] bg-white text-sm text-[#0E0E0D] placeholder:text-[#7A776F] focus-visible:border-[#0A0A09]"
               />
               {query ? (
                 <button
@@ -735,7 +777,7 @@ export function MapPage() {
                     setSuggestionsOrigin(null);
                   }}
                   aria-label="Clear search query"
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded flex items-center justify-center text-[#575752] hover:text-[#111111] cursor-pointer z-10"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-sm flex items-center justify-center text-[#52504A] hover:text-[#0E0E0D] cursor-pointer z-10"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -759,10 +801,10 @@ export function MapPage() {
                 onClick={() => setDesktopFiltersOpen((prev) => !prev)}
                 aria-expanded={desktopFiltersOpen}
                 data-control="MAP-FILTER"
-                className={`min-h-[40px] px-3 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                className={`min-h-[38px] px-3 rounded-sm border font-mono text-[11px] uppercase tracking-[0.1em] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
                   desktopFiltersOpen || advancedFilterCount > 0
-                    ? 'border-[#111111] bg-[#F7F7F5] text-[#111111]'
-                    : 'border-[#D8D8D1] bg-white text-[#575752] hover:text-[#111111]'
+                    ? 'border-[#0A0A09] bg-[#0A0A09] text-[#F4F1EA]'
+                    : 'border-[#D8D3C8] bg-white text-[#0E0E0D] hover:border-[#0A0A09]'
                 }`}
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -776,7 +818,7 @@ export function MapPage() {
                   type="button"
                   onClick={handleResetFilters}
                   data-control="MAP-RESET"
-                  className="min-h-[40px] px-2.5 rounded-md text-xs font-medium text-[#C83E2B] hover:bg-[#FEF6F5] inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                  className="min-h-[38px] px-2.5 rounded-sm font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-[#E63B1E] hover:bg-white inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset ({activeFilterCount})
@@ -785,7 +827,7 @@ export function MapPage() {
             </div>
 
             {desktopFiltersOpen ? (
-              <div className="pt-2 border-t border-[#EFEFEB]">
+              <div className="pt-3 border-t border-[#D8D3C8]">
                 <MapFilterPanel
                   idPrefix="desktop-filter"
                   areas={areas}
@@ -809,10 +851,10 @@ export function MapPage() {
             ) : null}
 
             {activeRoute ? (
-              <div className="flex items-center justify-between gap-2 rounded-md bg-[#FAF9F7] border border-[#E3E3DD] px-3 py-2 text-xs">
+              <div className="flex items-center justify-between gap-2 rounded-sm bg-[#0A0A09] text-[#F4F1EA] px-3 py-2 text-xs">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <RouteIcon className="h-3.5 w-3.5 text-[#C83E2B] shrink-0" aria-hidden="true" />
-                  <span className="truncate font-medium text-[#111111]">
+                  <RouteIcon className="h-3.5 w-3.5 text-[#E63B1E] shrink-0" aria-hidden="true" />
+                  <span className="truncate font-mono text-[11px] uppercase tracking-[0.06em]">
                     Route: {activeRoute.title}
                   </span>
                 </div>
@@ -822,7 +864,7 @@ export function MapPage() {
                     setActiveRoute(null);
                     syncQueryParam('route', '');
                   }}
-                  className="text-xs font-medium text-[#C83E2B] hover:underline whitespace-nowrap cursor-pointer"
+                  className="font-mono text-[11px] uppercase text-[#E63B1E] hover:underline whitespace-nowrap cursor-pointer"
                 >
                   Clear
                 </button>
@@ -831,19 +873,19 @@ export function MapPage() {
           </div>
 
           {/* Results Count Header */}
-          <div className="px-4 py-2.5 border-b border-[#EFEFEB] bg-[#FAF9F7] flex items-center justify-between gap-2 text-xs shrink-0">
+          <div className="px-4 py-2.5 border-b border-[#D8D3C8] bg-[#EAE6DC] flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.1em] shrink-0">
             <span
               data-testid="desktop-results-count"
-              className="tabular-nums font-medium text-[#111111]"
+              className="tabular-nums font-semibold text-[#0E0E0D]"
             >
-              {filteredShops.length} {filteredShops.length === 1 ? 'store' : 'stores'}
+              {filteredShops.length} {filteredShops.length === 1 ? 'space' : 'spaces'}
               {boundsFilter ? ' in map area' : ' in Ho Chi Minh City'}
             </span>
             {boundsFilter ? (
               <button
                 type="button"
                 onClick={() => setBoundsFilter(null)}
-                className="text-xs font-medium text-[#C83E2B] hover:underline cursor-pointer whitespace-nowrap"
+                className="font-semibold text-[#E63B1E] hover:underline cursor-pointer whitespace-nowrap"
               >
                 Clear area
               </button>
@@ -883,7 +925,7 @@ export function MapPage() {
                   type="button"
                   onClick={handleSearchThisArea}
                   data-control="MAP-SEARCH-AREA"
-                  className="pointer-events-auto min-h-[44px] lg:min-h-[40px] px-4 py-2 rounded-full bg-[#111111] text-[#F7F7F5] text-xs font-medium shadow-lg hover:bg-[#2A2A27] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
+                  className="pointer-events-auto min-h-[44px] lg:min-h-[40px] px-4 py-2 rounded-sm bg-[#0A0A09] text-[#F4F1EA] border border-white/20 font-mono text-[11px] uppercase tracking-[0.12em] font-semibold shadow-xl hover:bg-[#E63B1E] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors"
                 >
                   <Search className="h-3.5 w-3.5" aria-hidden="true" />
                   Search this area
@@ -892,7 +934,7 @@ export function MapPage() {
             ) : null}
           </AnimatePresence>
 
-          {/* DESKTOP RIGHT-PANE SHOP PREVIEW CARD (over map canvas) */}
+          {/* DESKTOP RIGHT-PANE SHOP PREVIEW CARD wrapped in MagicCard */}
           <AnimatePresence>
             {selectedShop ? (
               <motion.div
@@ -901,14 +943,24 @@ export function MapPage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="hidden lg:block absolute bottom-4 right-4 z-20 w-[380px] max-w-[calc(100%-2rem)] rounded-xl bg-white border border-[#E3E3DD] shadow-[0_12px_36px_rgba(17,17,17,0.16)] p-4 max-h-[calc(100%-216px)] overflow-y-auto"
+                className="hidden lg:block absolute bottom-4 right-4 z-20 w-[392px] max-w-[calc(100%-2rem)] shadow-[0_24px_48px_-12px_rgba(10,10,9,0.42)]"
               >
-                <ShopPreviewPanel
-                  shop={selectedShop}
-                  compact
-                  fromMap
-                  onClose={() => setSelectedShopSlug(null)}
-                />
+                <MagicCard
+                  className="rounded-sm bg-white border border-[#0A0A09]"
+                  gradientColor="#F4F1EA"
+                  gradientFrom="#E63B1E"
+                  gradientTo="#0A0A09"
+                  gradientOpacity={0.38}
+                >
+                  <div className="p-4 max-h-[calc(100vh-240px)] overflow-y-auto">
+                    <ShopPreviewPanel
+                      shop={selectedShop}
+                      compact
+                      fromMap
+                      onClose={() => setSelectedShopSlug(null)}
+                    />
+                  </div>
+                </MagicCard>
               </motion.div>
             ) : null}
           </AnimatePresence>
@@ -922,7 +974,7 @@ export function MapPage() {
                     Search Saigon shops or streets
                   </label>
                   <Search
-                    className="h-4 w-4 text-[#575752] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10"
+                    className="h-4 w-4 text-[#52504A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10"
                     aria-hidden="true"
                   />
                   <input
@@ -940,7 +992,7 @@ export function MapPage() {
                       setSuggestionsOrigin(nextVal.trim().length >= 2 ? 'mobile' : null);
                     }}
                     placeholder="Search shops or streets…"
-                    className="w-full min-h-[44px] pl-9 pr-8 rounded-lg border border-[#E3E3DD] bg-white/95 backdrop-blur-md shadow-md text-sm text-[#111111] placeholder:text-[#787872] focus-visible:border-[#111111]"
+                    className="w-full min-h-[44px] pl-9 pr-8 rounded-sm border border-[#0A0A09]/85 bg-[#F4F1EA]/96 backdrop-blur-md shadow-lg text-sm text-[#0E0E0D] placeholder:text-[#7A776F] focus-visible:border-[#E63B1E]"
                   />
                   {query ? (
                     <button
@@ -951,7 +1003,7 @@ export function MapPage() {
                         setSuggestionsOrigin(null);
                       }}
                       aria-label="Clear mobile search"
-                      className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 rounded flex items-center justify-center text-[#575752] z-10"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 rounded-sm flex items-center justify-center text-[#52504A] z-10"
                     >
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -970,17 +1022,15 @@ export function MapPage() {
                       ? `Open filters (${advancedFilterCount} active)`
                       : 'Open map filters'
                   }
-                  className={`relative min-h-[44px] min-w-[44px] px-2.5 rounded-lg border shadow-md inline-flex items-center justify-center gap-1 text-xs font-medium cursor-pointer shrink-0 ${
+                  className={`relative min-h-[44px] min-w-[44px] px-2.5 rounded-sm border shadow-lg inline-flex items-center justify-center gap-1 font-mono text-xs font-semibold cursor-pointer shrink-0 ${
                     advancedFilterCount > 0
-                      ? 'bg-[#111111] text-[#F7F7F5] border-[#111111]'
-                      : 'bg-white/95 text-[#111111] border-[#E3E3DD]'
+                      ? 'bg-[#E63B1E] text-white border-[#E63B1E]'
+                      : 'bg-[#0A0A09] text-[#F4F1EA] border-[#0A0A09]'
                   }`}
                 >
                   <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                   {advancedFilterCount > 0 ? (
-                    <span className="font-mono text-[11px] tabular-nums">
-                      {advancedFilterCount}
-                    </span>
+                    <span className="text-[11px] tabular-nums">{advancedFilterCount}</span>
                   ) : null}
                 </button>
 
@@ -990,7 +1040,7 @@ export function MapPage() {
                   onClick={() => setMobileView('list')}
                   data-control="MAP-LIST"
                   aria-label={`Show ${filteredShops.length} stores in list mode`}
-                  className="min-h-[44px] px-3 rounded-lg border border-[#E3E3DD] bg-white/95 backdrop-blur-md shadow-md text-xs font-medium text-[#111111] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                  className="min-h-[44px] px-3 rounded-sm border border-[#0A0A09] bg-[#F4F1EA]/96 backdrop-blur-md shadow-lg font-mono text-[11px] uppercase tracking-[0.1em] font-semibold text-[#0E0E0D] inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <List className="h-4 w-4" aria-hidden="true" />
                   <span>List</span>
@@ -1012,10 +1062,10 @@ export function MapPage() {
                         type="button"
                         onClick={() => handleCategoryChange(opt.value)}
                         aria-pressed={active}
-                        className={`min-h-[40px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 shadow-sm border cursor-pointer transition-colors ${
+                        className={`min-h-[38px] px-3 py-1.5 rounded-sm font-mono text-[11px] uppercase tracking-[0.06em] font-semibold whitespace-nowrap shrink-0 shadow-md border cursor-pointer transition-colors ${
                           active
-                            ? 'bg-[#111111] text-[#F7F7F5] border-[#111111]'
-                            : 'bg-white/95 text-[#111111] border-[#E3E3DD]'
+                            ? 'bg-[#E63B1E] text-white border-[#E63B1E]'
+                            : 'bg-[#0A0A09]/90 text-[#F4F1EA] border-white/15'
                         }`}
                       >
                         {opt.label}
@@ -1027,7 +1077,7 @@ export function MapPage() {
                       type="button"
                       onClick={handleResetFilters}
                       data-control="MAP-RESET"
-                      className="min-h-[40px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 shadow-sm border border-[#F5C6C0] bg-[#FEF6F5] text-[#991B1B] cursor-pointer"
+                      className="min-h-[38px] px-3 py-1.5 rounded-sm font-mono text-[11px] uppercase tracking-[0.06em] font-semibold whitespace-nowrap shrink-0 shadow-md border border-[#E63B1E] bg-white text-[#E63B1E] cursor-pointer"
                     >
                       Reset
                     </button>
@@ -1041,16 +1091,16 @@ export function MapPage() {
           {mobileView === 'list' ? (
             <div
               data-testid="mobile-list-overlay"
-              className="lg:hidden absolute inset-0 z-30 bg-white flex flex-col"
+              className="lg:hidden absolute inset-0 z-30 bg-[#F4F1EA] flex flex-col"
             >
-              <div className="p-3 border-b border-[#E3E3DD] space-y-2.5 shrink-0">
+              <div className="p-3 bg-[#F4F1EA] border-b border-[#D8D3C8] space-y-2.5 shrink-0">
                 <div className="flex items-center gap-2">
                   <form onSubmit={handleSearchSubmit('mobile')} className="relative flex-1 min-w-0">
                     <label htmlFor="mobile-list-search" className="sr-only">
                       Search Saigon shops in list view
                     </label>
                     <Search
-                      className="h-4 w-4 text-[#787872] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="h-4 w-4 text-[#7A776F] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -1060,7 +1110,7 @@ export function MapPage() {
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Search shop, street, or district…"
-                      className="w-full min-h-[44px] pl-9 pr-8 rounded-md border border-[#D8D8D1] bg-[#F7F7F5] text-sm text-[#111111]"
+                      className="w-full min-h-[44px] pl-9 pr-8 rounded-sm border border-[#D8D3C8] bg-white text-sm text-[#0E0E0D]"
                     />
                   </form>
 
@@ -1069,7 +1119,7 @@ export function MapPage() {
                     onClick={() => setMobileFiltersOpen(true)}
                     data-control="MAP-FILTER"
                     aria-label="Open map filters"
-                    className="min-h-[44px] min-w-[44px] rounded-md border border-[#D8D8D1] bg-white text-[#111111] flex items-center justify-center cursor-pointer shrink-0"
+                    className="min-h-[44px] min-w-[44px] rounded-sm border border-[#D8D3C8] bg-white text-[#0E0E0D] flex items-center justify-center cursor-pointer shrink-0"
                   >
                     <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1079,9 +1129,9 @@ export function MapPage() {
                     type="button"
                     onClick={() => setMobileView('map')}
                     data-control="MAP-MAP"
-                    className="min-h-[44px] px-3.5 rounded-md bg-[#111111] text-[#F7F7F5] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                    className="min-h-[44px] px-3.5 rounded-sm bg-[#0A0A09] text-[#F4F1EA] font-mono text-[11px] uppercase tracking-[0.1em] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
-                    <MapIcon className="h-4 w-4" aria-hidden="true" />
+                    <MapIcon className="h-4 w-4 text-[#E63B1E]" aria-hidden="true" />
                     Map
                   </button>
                 </div>
@@ -1093,9 +1143,9 @@ export function MapPage() {
                   onChange={handleCategoryChange}
                 />
 
-                <div className="flex items-center justify-between text-xs text-[#575752]">
-                  <span className="font-medium text-[#111111] tabular-nums">
-                    {filteredShops.length} {filteredShops.length === 1 ? 'store' : 'stores'}
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.1em] text-[#52504A]">
+                  <span className="font-semibold text-[#0E0E0D] tabular-nums">
+                    {filteredShops.length} {filteredShops.length === 1 ? 'space' : 'spaces'}
                     {boundsFilter ? ' in map area' : ''}
                   </span>
                   {activeFilterCount > 0 ? (
@@ -1103,7 +1153,7 @@ export function MapPage() {
                       type="button"
                       onClick={handleResetFilters}
                       data-control="MAP-RESET"
-                      className="text-xs font-medium text-[#C83E2B] hover:underline cursor-pointer"
+                      className="font-semibold text-[#E63B1E] hover:underline cursor-pointer"
                     >
                       Reset filters
                     </button>
@@ -1111,7 +1161,7 @@ export function MapPage() {
                 </div>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-white">
                 {renderShopList(false)}
               </div>
             </div>
@@ -1127,7 +1177,7 @@ export function MapPage() {
           title={
             selectedShop
               ? selectedShop.name
-              : `${filteredShops.length} ${filteredShops.length === 1 ? 'store' : 'stores'}${
+              : `${filteredShops.length} ${filteredShops.length === 1 ? 'space' : 'spaces'}${
                   boundsFilter ? ' in map area' : ' in Saigon'
                 }`
           }

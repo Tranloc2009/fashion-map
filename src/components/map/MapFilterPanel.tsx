@@ -60,7 +60,7 @@ export function MapFilterPanel({
         <div>
           <label
             htmlFor={`${idPrefix}-area`}
-            className="block text-[11px] font-medium text-[#575752] mb-1"
+            className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A] mb-1"
           >
             District
           </label>
@@ -68,7 +68,7 @@ export function MapFilterPanel({
             id={`${idPrefix}-area`}
             value={selectedArea}
             onChange={(e) => onAreaChange(e.target.value)}
-            className="w-full min-h-[40px] px-2.5 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+            className="w-full min-h-[40px] px-2.5 rounded-sm border border-[#D8D3C8] bg-white text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
           >
             <option value="all">All Districts</option>
             {areas.map((a) => (
@@ -82,7 +82,7 @@ export function MapFilterPanel({
         <div>
           <label
             htmlFor={`${idPrefix}-sort`}
-            className="block text-[11px] font-medium text-[#575752] mb-1"
+            className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A] mb-1"
           >
             Sort by
           </label>
@@ -90,7 +90,7 @@ export function MapFilterPanel({
             id={`${idPrefix}-sort`}
             value={sortKey}
             onChange={(e) => onSortChange(e.target.value as ShopSortKey)}
-            className="w-full min-h-[40px] px-2.5 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+            className="w-full min-h-[40px] px-2.5 rounded-sm border border-[#D8D3C8] bg-white text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
           >
             <option value="featured">Featured</option>
             <option value="distance">Nearest first</option>
@@ -106,7 +106,7 @@ export function MapFilterPanel({
         <div>
           <label
             htmlFor={`${idPrefix}-style`}
-            className="block text-[11px] font-medium text-[#575752] mb-1"
+            className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A] mb-1"
           >
             Style
           </label>
@@ -114,7 +114,7 @@ export function MapFilterPanel({
             id={`${idPrefix}-style`}
             value={selectedStyle}
             onChange={(e) => onStyleChange(e.target.value)}
-            className="w-full min-h-[40px] px-2.5 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
+            className="w-full min-h-[40px] px-2.5 rounded-sm border border-[#D8D3C8] bg-white text-xs font-medium text-[#0E0E0D] focus-visible:border-[#0A0A09]"
           >
             <option value="all">All Styles</option>
             {styles.map((st) => (
@@ -126,11 +126,13 @@ export function MapFilterPanel({
         </div>
 
         <div>
-          <span className="block text-[11px] font-medium text-[#575752] mb-1">Price band</span>
+          <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A] mb-1">
+            Price band
+          </span>
           <div
             role="group"
             aria-label="Filter by price band"
-            className="grid grid-cols-6 gap-1 rounded-md border border-[#E3E3DD] bg-[#F7F7F5] p-0.5"
+            className="grid grid-cols-6 gap-1 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] p-0.5"
           >
             {PRICE_OPTIONS.map((opt) => {
               const active = selectedPriceTier === opt.value;
@@ -141,10 +143,10 @@ export function MapFilterPanel({
                   title={opt.title}
                   onClick={() => onPriceTierChange(opt.value)}
                   aria-pressed={active}
-                  className={`min-h-[34px] rounded text-[11px] font-mono font-medium cursor-pointer transition-colors ${
+                  className={`min-h-[34px] rounded-sm text-[11px] font-mono font-semibold cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#111111] text-[#F7F7F5]'
-                      : 'text-[#575752] hover:text-[#111111]'
+                      ? 'bg-[#0A0A09] text-[#F4F1EA]'
+                      : 'text-[#52504A] hover:text-[#0E0E0D]'
                   }`}
                 >
                   {opt.label}
@@ -156,34 +158,34 @@ export function MapFilterPanel({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 pt-0.5">
-        <label className="inline-flex items-center gap-2 min-h-[36px] text-xs text-[#111111] cursor-pointer select-none">
+        <label className="inline-flex items-center gap-2 min-h-[36px] text-xs font-medium text-[#0E0E0D] cursor-pointer select-none">
           <input
             type="checkbox"
             checked={openNowOnly}
             onChange={(e) => onOpenNowOnlyChange(e.target.checked)}
-            className="h-4 w-4 rounded border-[#D8D8D1] accent-[#111111]"
+            className="h-4 w-4 rounded-sm border-[#D8D3C8] accent-[#E63B1E]"
           />
           <span>Open now (Saigon)</span>
         </label>
 
-        <label className="inline-flex items-center gap-2 min-h-[36px] text-xs text-[#111111] cursor-pointer select-none">
+        <label className="inline-flex items-center gap-2 min-h-[36px] text-xs font-medium text-[#0E0E0D] cursor-pointer select-none">
           <input
             type="checkbox"
             checked={verifiedOnly}
             onChange={(e) => onVerifiedOnlyChange(e.target.checked)}
-            className="h-4 w-4 rounded border-[#D8D8D1] accent-[#111111]"
+            className="h-4 w-4 rounded-sm border-[#D8D3C8] accent-[#E63B1E]"
           />
           <span>Field verified only</span>
         </label>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFEFEB]">
+      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#EAE6DC]">
         <button
           type="button"
           onClick={onReset}
           disabled={activeFilterCount === 0}
           data-control="MAP-RESET"
-          className="min-h-[40px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] hover:bg-[#EFEFEB] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
+          className="min-h-[40px] px-3 rounded-sm border border-[#D8D3C8] bg-white font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-[#0E0E0D] hover:border-[#0A0A09] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap"
         >
           Reset filters
         </button>
@@ -192,7 +194,7 @@ export function MapFilterPanel({
           <button
             type="button"
             onClick={onApplyClose}
-            className="min-h-[40px] px-4 rounded-md bg-[#111111] text-[#F7F7F5] text-xs font-medium hover:bg-[#2A2A27] cursor-pointer transition-colors whitespace-nowrap"
+            className="min-h-[40px] px-4 rounded-sm bg-[#0A0A09] text-[#F4F1EA] font-mono text-[11px] uppercase tracking-[0.12em] font-semibold hover:bg-[#E63B1E] cursor-pointer transition-colors whitespace-nowrap"
           >
             Show results
           </button>

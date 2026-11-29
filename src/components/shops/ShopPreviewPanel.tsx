@@ -53,8 +53,8 @@ export function ShopPreviewPanel({
     <div className={compact ? 'space-y-2.5' : 'space-y-4'} data-testid="shop-preview-panel">
       <div
         className={`relative ${
-          compact ? 'h-[124px] lg:h-[156px]' : 'aspect-[16/10]'
-        } w-full rounded-lg overflow-hidden bg-[#EAEAE4]`}
+          compact ? 'h-[108px] lg:h-[164px]' : 'aspect-[16/10]'
+        } w-full rounded-sm overflow-hidden bg-[#141413] border border-[#D8D3C8]`}
       >
         <ResilientImage
           src={primaryPhoto?.url}
@@ -62,12 +62,21 @@ export function ShopPreviewPanel({
           fallbackTitle={shop.name}
           className="w-full h-full object-cover"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent"
+        />
+        {primaryPhoto?.isIllustrative ? (
+          <span className="pointer-events-none absolute bottom-2 left-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-white/85">
+            Illustrative
+          </span>
+        ) : null}
         {onClose ? (
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${shop.name} preview`}
-            className="absolute top-2 right-2 min-h-[38px] min-w-[38px] rounded-md bg-white/95 text-[#111111] border border-[#E3E3DD] shadow-sm hover:bg-white flex items-center justify-center cursor-pointer transition-colors"
+            className="absolute top-2 right-2 min-h-[36px] min-w-[36px] rounded-sm bg-[#0A0A09]/85 text-[#F4F1EA] border border-white/15 hover:bg-[#E63B1E] flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -75,38 +84,38 @@ export function ShopPreviewPanel({
       </div>
 
       <div>
-        <div className="flex items-center flex-wrap gap-1.5 text-xs text-[#575752]">
-          <span className="font-medium text-[#111111]">{shop.categoryName}</span>
-          <span aria-hidden="true">·</span>
+        <div className="flex items-center flex-wrap gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A]">
+          <span className="font-semibold text-[#E63B1E]">{shop.categoryName}</span>
+          <span aria-hidden="true">/</span>
           <span>{shop.district}</span>
           <span aria-hidden="true">·</span>
-          <span className={openStatus.isOpen ? 'text-[#166534] font-medium' : 'text-[#787872]'}>
+          <span className={openStatus.isOpen ? 'text-[#166534] font-semibold' : 'text-[#7A776F]'}>
             {openStatus.label}
           </span>
         </div>
         <h3
-          className={`mt-0.5 font-display font-bold text-[#111111] ${
-            compact ? 'text-base lg:text-lg leading-snug' : 'text-xl'
+          className={`mt-1 font-display font-extrabold tracking-[-0.025em] text-[#0E0E0D] ${
+            compact ? 'text-lg lg:text-xl leading-tight' : 'text-2xl leading-tight'
           }`}
         >
           {shop.name}
         </h3>
-        <p className="mt-1 text-xs lg:text-sm text-[#575752] leading-relaxed line-clamp-2">
+        <p className="mt-1 text-xs lg:text-sm text-[#52504A] leading-relaxed line-clamp-2">
           {shop.tagline}
         </p>
       </div>
 
-      <dl className="space-y-1.5 text-xs text-[#575752] border-y border-[#EFEFEB] py-2">
+      <dl className="space-y-1.5 text-xs text-[#52504A] border-y border-[#D8D3C8] py-2.5">
         <div className="flex items-start gap-2">
-          <MapPin className="h-3.5 w-3.5 text-[#111111] shrink-0 mt-0.5" aria-hidden="true" />
-          <dd className="text-[#111111] line-clamp-1">{shop.address}</dd>
+          <MapPin className="h-3.5 w-3.5 text-[#E63B1E] shrink-0 mt-0.5" aria-hidden="true" />
+          <dd className="text-[#0E0E0D] font-medium line-clamp-1">{shop.address}</dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Clock className="h-3.5 w-3.5 text-[#111111] shrink-0" aria-hidden="true" />
+            <Clock className="h-3.5 w-3.5 text-[#0E0E0D] shrink-0" aria-hidden="true" />
             <dd className="truncate">{openStatus.todayHoursText}</dd>
           </div>
-          <dd className="font-mono tabular-nums font-medium text-[#111111] shrink-0">
+          <dd className="font-mono tabular-nums font-semibold text-[#0E0E0D] shrink-0">
             {formatVndRange(shop.priceMinVnd, shop.priceMaxVnd)}
           </dd>
         </div>
@@ -117,7 +126,7 @@ export function ShopPreviewPanel({
           to={`/shop/${shop.slug}`}
           state={fromMap ? { fromMap: true } : undefined}
           data-control="MAP-SHOP-DETAIL"
-          className="flex-1 min-h-[44px] inline-flex items-center justify-center px-3 py-2 rounded-md bg-[#111111] text-[#F7F7F5] text-xs lg:text-sm font-medium hover:bg-[#2A2A27] transition-colors whitespace-nowrap"
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center px-3 py-2 rounded-sm bg-[#0A0A09] text-[#F4F1EA] font-mono text-[11px] uppercase tracking-[0.12em] font-semibold hover:bg-[#E63B1E] transition-colors whitespace-nowrap"
         >
           View Profile
         </Link>
@@ -126,9 +135,9 @@ export function ShopPreviewPanel({
           target="_blank"
           rel="noopener noreferrer"
           data-control="MAP-DIRECTIONS"
-          className="min-h-[44px] inline-flex items-center justify-center gap-1 px-3 py-2 rounded-md border border-[#D8D8D1] bg-white text-xs lg:text-sm font-medium text-[#111111] hover:bg-[#EFEFEB] transition-colors whitespace-nowrap shrink-0"
+          className="min-h-[44px] inline-flex items-center justify-center gap-1 px-3 py-2 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-[#0E0E0D] hover:border-[#0A0A09] hover:bg-white transition-colors whitespace-nowrap shrink-0"
         >
-          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+          <Navigation className="h-3.5 w-3.5 text-[#E63B1E]" aria-hidden="true" />
           Directions
           <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
         </a>
@@ -136,9 +145,9 @@ export function ShopPreviewPanel({
           type="button"
           onClick={handleShare}
           aria-label={`Share ${shop.name}`}
-          className="min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-md border border-[#D8D8D1] bg-white hover:bg-[#EFEFEB] cursor-pointer shrink-0"
+          className="min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-sm border border-[#D8D3C8] bg-white hover:border-[#0A0A09] cursor-pointer shrink-0 transition-colors"
         >
-          <Share2 className="h-4 w-4 text-[#111111]" aria-hidden="true" />
+          <Share2 className="h-4 w-4 text-[#0E0E0D]" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -148,10 +157,10 @@ export function ShopPreviewPanel({
           }}
           aria-label={isSaved ? `Unsave ${shop.name}` : `Save ${shop.name}`}
           aria-pressed={isSaved}
-          className="min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-md border border-[#D8D8D1] bg-white hover:bg-[#EFEFEB] cursor-pointer shrink-0"
+          className="min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-sm border border-[#D8D3C8] bg-white hover:border-[#0A0A09] cursor-pointer shrink-0 transition-colors"
         >
           <Bookmark
-            className={`h-4 w-4 ${isSaved ? 'fill-[#C83E2B] text-[#C83E2B]' : 'text-[#111111]'}`}
+            className={`h-4 w-4 ${isSaved ? 'fill-[#E63B1E] text-[#E63B1E]' : 'text-[#0E0E0D]'}`}
             aria-hidden="true"
           />
         </button>

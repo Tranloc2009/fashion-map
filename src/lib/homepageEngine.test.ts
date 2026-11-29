@@ -117,11 +117,15 @@ test('selectBudgetTierShops filters accurately across Under 100K, Under 200K, an
   assert.ok(under500.every((s) => s.priceMinVnd <= 500_000));
 });
 
-test('seeded Saigon catalog uses diverse primary imagery across stores', () => {
+test('seeded Saigon catalog uses 100% unique primary imagery across all 12 stores', () => {
   const uniquePrimaryUrls = new Set(
     HCMC_SHOPS.map((shop) => (shop.photos.find((p) => p.isPrimary) ?? shop.photos[0])?.url).filter(
       Boolean
     )
   );
-  assert.ok(uniquePrimaryUrls.size >= 10, `Expected at least 10 unique primary images, got ${uniquePrimaryUrls.size}`);
+  assert.equal(
+    uniquePrimaryUrls.size,
+    HCMC_SHOPS.length,
+    `Expected all ${HCMC_SHOPS.length} shops to have unique primary images, got ${uniquePrimaryUrls.size}`
+  );
 });
