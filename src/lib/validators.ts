@@ -1,0 +1,127 @@
+import { z } from 'zod';
+import { HCMC_BOUNDS } from './mapEngine';
+
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export const shopSubmissionSchema = z
+  .object({
+    shopName: z.string().trim().min(2, 'Shop name must be at least 2 characters.').max(120),
+    categorySlug: z.enum([
+      'vintage',
+      'thrift',
+      'secondhand',
+      'streetwear',
+      'local-brand',
+      'avant-garde',
+    ]),
+    areaSlug: z.string().trim().min(2, 'Please select a district or area.'),
+    address: z.string().trim().min(6, 'Please enter a complete street address in Ho Chi Minh City.').max(240),
+    lat: z
+      .number()
+      .min(HCMC_BOUNDS.minLat, 'Latitude must be within Ho Chi Minh City bounds.')
+      .max(HCMC_BOUNDS.maxLat, 'Latitude must be within Ho Chi Minh City bounds.'),
+    lng: z
+      .number()
+      .min(HCMC_BOUNDS.minLng, 'Longitude must be within Ho Chi Minh City bounds.')
+      .max(HCMC_BOUNDS.maxLng, 'Longitude must be within Ho Chi Minh City bounds.'),
+    priceMinVnd: z.number().int().min(20_000, 'Minimum price must be at least 20,000 VND.').max(50_000_000),
+    priceMaxVnd: z.number().int().min(50_000, 'Maximum price must be at least 50,000 VND.').max(100_000_000),
+    instagramHandle: z
+      .string()
+      .trim()
+      .max(60)
+      .optional()
+      .transform((v) => (v ? v.replace(/^@/, '') : undefined)),
+    notes: z.string().trim().min(10, 'Add a short field note (at least 10 characters) describing stock or entrance cues.').max(600),
+  })
+  .refine((data) => data.priceMaxVnd >= data.priceMinVnd, {
+    message: 'Maximum price must be greater than or equal to minimum price.',
+    path: ['priceMaxVnd'],
+  });
+
+export type ShopSubmissionInput = z.infer<typeof shopSubmissionSchema>;
+
+export const checkinSchema = z.object({
+  shopSlug: z.string().trim().min(2, 'Select a valid shop.'),
+  method: z.enum(['gps', 'community']),
+  note: z.string().trim().min(4, 'Share a short observation (at least 4 characters).').max(320),
+  lat: z.number().optional(),
+  lng: z.number().optional(),
+});
+
+export type CheckinInput = z.infer<typeof checkinSchema>;
+
+export const businessClaimSchema = z.object({
+  shopSlug: z.string().trim().min(2, 'Select the shop you represent.'),
+  ownerName: z.string().trim().min(2, 'Enter your full name.').max(100),
+  workEmail: z.string().trim().email('Enter a valid contact email.'),
+  phone: z.string().trim().min(8, 'Enter a valid Vietnamese phone number.').max(20),
+  verificationProof: z
+    .string()
+    .trim()
+    .min(10, 'Provide official Instagram handle, business registration note, or storefront proof link.')
+    .max(500),
+});
+
+export type BusinessClaimInput = z.infer<typeof businessClaimSchema>;
+
+export function validateUploadFile(file: { type: string; size: number; name: string }): {
+  valid: boolean;
+  error?: string;
+} {
+  if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number])) {
+    return {
+      valid: false,
+      error: 'Only JPEG, PNG, and WebP images are supported.',
+    };
+  }
+  if (file.size <= 0 || file.size > MAX_IMAGE_UPLOAD_BYTES) {
+    return {
+      valid: false,
+      error: 'Image must be between 1 byte and 5 MB.',
+    };
+  }
+  return { valid: true };
+}
+
+/**
+ * Enforces core domain invariant: contributors can NEVER approve or reject their own submissions.
+ */
+export function canReviewSubmission(params: {
+  reviewerId: string;
+  reviewerRole: string;
+  submittedBy: string;
+}): { allowed: boolean; reason?: string } {
+  if (!['admin', 'moderator'].includes(params.reviewerRole)) {
+    return {
+      allowed: false,
+      reason: 'Only moderators or administrators can review submissions.',
+    };
+  }
+  if (!params.reviewerId || params.reviewerId === params.submittedBy) {
+    return {
+      allowed: false,
+      reason: 'Self-approval is prohibited: contributors cannot review their own submissions.',
+    };
+  }
+  return { allowed: true };
+}
+
+export function sanitizeExternalUrl(url?: string): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

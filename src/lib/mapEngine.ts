@@ -1,0 +1,247 @@
+import type { PriceTier, Shop, ShopCategorySlug } from '../types/domain';
+import { DESIGN_TOKENS } from '../config/designTokens';
+
+export const HCMC_CENTER = {
+  lng: 106.7009,
+  lat: 10.7769,
+  zoom: 12.8,
+} as const;
+
+export const HCMC_BOUNDS = {
+  minLat: 10.35,
+  maxLat: 11.16,
+  minLng: 106.35,
+  maxLng: 107.05,
+} as const;
+
+export type MapProviderId = 'geoapify' | 'carto-fallback';
+
+export interface ResolvedMapStyle {
+  provider: MapProviderId;
+  styleUrl: string;
+  attributionLabel: string;
+  usesApiKey: boolean;
+}
+
+/**
+ * Resolves the MapLibre style URL through an abstraction so the tile provider
+ * can be swapped cleanly without changing map UI components.
+ * Uses Geoapify vector tiles when VITE_GEOAPIFY_API_KEY is configured,
+ * and falls back to CARTO Positron GL style in local/preview environments
+ * rather than hitting public OpenStreetMap raster tile servers.
+ */
+export function resolveMapStyle(options: {
+  preferredProvider?: MapProviderId;
+  geoapifyApiKey?: string;
+}): ResolvedMapStyle {
+  const apiKey = options.geoapifyApiKey?.trim() ?? '';
+  const wantsGeoapify = (options.preferredProvider ?? 'geoapify') === 'geoapify';
+
+  if (wantsGeoapify && apiKey.length > 0) {
+    const encodedKey = encodeURIComponent(apiKey);
+    return {
+      provider: 'geoapify',
+      styleUrl: `https://maps.geoapify.com/v1/styles/positron/style.json?apiKey=${encodedKey}`,
+      attributionLabel: 'Geoapify · OpenMapTiles · OSM',
+      usesApiKey: true,
+    };
+  }
+
+  return {
+    provider: 'carto-fallback',
+    styleUrl: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+    attributionLabel: 'CARTO Positron · OSM',
+    usesApiKey: false,
+  };
+}
+
+export function getCategoryMarkerColor(categorySlug: ShopCategorySlug): string {
+  return DESIGN_TOKENS.colors.categoryMarkers[categorySlug] ?? DESIGN_TOKENS.colors.ink;
+}
+
+export function validateHcmcCoordinates(lat: number, lng: number): boolean {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  return (
+    lat >= HCMC_BOUNDS.minLat &&
+    lat <= HCMC_BOUNDS.maxLat &&
+    lng >= HCMC_BOUNDS.minLng &&
+    lng <= HCMC_BOUNDS.maxLng
+  );
+}
+
+/**
+ * Great-circle distance in kilometers using the Haversine formula.
+ */
+export function haversineDistanceKm(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number }
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const sinDLat = Math.sin(dLat / 2);
+  const sinDLng = Math.sin(dLng / 2);
+  const h =
+    sinDLat * sinDLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinDLng * sinDLng;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/**
+ * Generates an external directions link for MVP navigation (no heavy routing engine).
+ */
+export function buildExternalDirectionsUrl(shop: Pick<Shop, 'lat' | 'lng' | 'name' | 'address'>): string {
+  const destination = `${shop.lat.toFixed(6)},${shop.lng.toFixed(6)}`;
+  const params = new URLSearchParams({
+    api: '1',
+    destination,
+    travelmode: 'walking',
+  });
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
+export interface ShopFilterCriteria {
+  query?: string;
+  category?: ShopCategorySlug | 'all';
+  style?: string | 'all';
+  area?: string | 'all';
+  priceTier?: PriceTier | 'all';
+  verifiedOnly?: boolean;
+}
+
+export function filterShops(shops: Shop[], criteria: ShopFilterCriteria): Shop[] {
+  const normalizedQuery = (criteria.query ?? '').trim().toLowerCase();
+
+  return shops.filter((shop) => {
+    if (criteria.category && criteria.category !== 'all' && shop.categorySlug !== criteria.category) {
+      return false;
+    }
+    if (criteria.style && criteria.style !== 'all' && !shop.styleSlugs.includes(criteria.style)) {
+      return false;
+    }
+    if (criteria.area && criteria.area !== 'all' && shop.areaSlug !== criteria.area) {
+      return false;
+    }
+    if (criteria.priceTier && criteria.priceTier !== 'all' && shop.priceTier !== criteria.priceTier) {
+      return false;
+    }
+    if (criteria.verifiedOnly && !shop.isVerified) {
+      return false;
+    }
+    if (normalizedQuery.length > 0) {
+      const haystack = [
+        shop.name,
+        shop.tagline,
+        shop.district,
+        shop.address,
+        shop.categoryName,
+        ...shop.styleSlugs,
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+export interface ShopFeatureCollection {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    geometry: {
+      type: 'Point';
+      coordinates: [number, number];
+    };
+    properties: {
+      id: string;
+      slug: string;
+      name: string;
+      categorySlug: ShopCategorySlug;
+      categoryName: string;
+      district: string;
+      priceTier: PriceTier;
+      markerColor: string;
+    };
+  }>;
+}
+
+export function shopsToGeoJson(shops: Shop[]): ShopFeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: shops.map((shop) => ({
+      type: 'Feature',
+      geometry: {
+        type: 'Point',
+        coordinates: [shop.lng, shop.lat],
+      },
+      properties: {
+        id: shop.id,
+        slug: shop.slug,
+        name: shop.name,
+        categorySlug: shop.categorySlug,
+        categoryName: shop.categoryName,
+        district: shop.district,
+        priceTier: shop.priceTier,
+        markerColor: getCategoryMarkerColor(shop.categorySlug),
+      },
+    })),
+  };
+}
+
+export interface SpatialCluster {
+  id: string;
+  lat: number;
+  lng: number;
+  count: number;
+  shops: Shop[];
+}
+
+/**
+ * Pure grid-based spatial clustering helper for deterministic map fallback & unit tests.
+ */
+export function clusterShopsByRadius(shops: Shop[], radiusKm: number): SpatialCluster[] {
+  const visited = new Set<string>();
+  const clusters: SpatialCluster[] = [];
+
+  for (const shop of shops) {
+    if (visited.has(shop.id)) continue;
+    visited.add(shop.id);
+    const members = [shop];
+
+    for (const candidate of shops) {
+      if (visited.has(candidate.id)) continue;
+      if (haversineDistanceKm(shop, candidate) <= radiusKm) {
+        visited.add(candidate.id);
+        members.push(candidate);
+      }
+    }
+
+    const avgLat = members.reduce((sum, s) => sum + s.lat, 0) / members.length;
+    const avgLng = members.reduce((sum, s) => sum + s.lng, 0) / members.length;
+
+    clusters.push({
+      id: members.length === 1 ? members[0].id : `cluster-${members[0].id}-${members.length}`,
+      lat: avgLat,
+      lng: avgLng,
+      count: members.length,
+      shops: members,
+    });
+  }
+
+  return clusters;
+}
+
+export function formatVndRange(minVnd: number, maxVnd: number): string {
+  const formatShort = (value: number) => {
+    if (value >= 1_000_000) {
+      const m = value / 1_000_000;
+      return `${Number.isInteger(m) ? m : m.toFixed(1)}M`;
+    }
+    return `${Math.round(value / 1_000)}k`;
+  };
+  return `${formatShort(minVnd)}–${formatShort(maxVnd)} VND`;
+}

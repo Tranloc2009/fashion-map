@@ -1,0 +1,6 @@
+{
+  "name": "LOCALFIT",
+  "description": "Ho Chi Minh City fashion discovery and community platform for vintage, thrift, secondhand, streetwear, and local brands.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

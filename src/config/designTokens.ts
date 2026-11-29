@@ -1,0 +1,63 @@
+export const DESIGN_TOKENS = {
+  brand: {
+    name: 'LOCALFIT',
+    market: 'Ho Chi Minh City, Vietnam',
+    direction: 'Streetwear Editorial × Modern Map Interface',
+  },
+  colors: {
+    canvas: '#F7F7F5',
+    surface: '#FFFFFF',
+    surfaceMuted: '#EFEFEB',
+    ink: '#111111',
+    inkMuted: '#575752',
+    inkSubtle: '#787872',
+    hairline: '#E3E3DD',
+    accent: '#C83E2B',
+    accentHover: '#A83020',
+    cobalt: '#1D4ED8',
+    semantic: {
+      success: '#166534',
+      warning: '#92400E',
+      error: '#B91C1C',
+      info: '#1D4ED8',
+    },
+    categoryMarkers: {
+      vintage: '#B45309',
+      thrift: '#15803D',
+      secondhand: '#0F766E',
+      streetwear: '#111111',
+      'local-brand': '#C83E2B',
+      'avant-garde': '#3730A3',
+    },
+  },
+  typography: {
+    display: '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif',
+    body: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
+    scale: {
+      hero: 'clamp(2.25rem, 4vw, 3.75rem)',
+      h1: 'clamp(1.75rem, 2.8vw, 2.5rem)',
+      h2: '1.375rem',
+      h3: '1.0625rem',
+      body: '0.9375rem',
+      meta: '0.75rem',
+    },
+  },
+  spacing: {
+    pageGutterMobile: '1rem',
+    pageGutterDesktop: '2rem',
+    sectionGap: '3.5rem',
+    cardPadding: '1.25rem',
+  },
+  radii: {
+    sm: '0.375rem',
+    md: '0.5rem',
+    lg: '0.75rem',
+    sheet: '1.25rem',
+  },
+  shadows: {
+    hairline: '0 0 0 1px rgba(17, 17, 17, 0.08)',
+    elevated: '0 8px 24px -6px rgba(17, 17, 17, 0.12)',
+    sheet: '0 -8px 30px rgba(17, 17, 17, 0.14)',
+  },
+} as const;
