@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { Crosshair, Minus, Plus, RotateCcw } from 'lucide-react';
 import type { Shop } from '../../types/domain';
-import { getClientEnv } from '../../config/env';
+import { getClientEnv, isExternalIntegrationsEnabled } from '../../config/env';
 import {
   HCMC_CENTER,
   clusterShopsByRadius,
@@ -41,13 +41,15 @@ export function LocalfitMap({
   const [locationMessage, setLocationMessage] = useState<string | null>(null);
 
   const env = getClientEnv();
+  const externalEnabled = isExternalIntegrationsEnabled(env);
   const resolvedStyle = useMemo(
     () =>
       resolveMapStyle({
         preferredProvider: env.VITE_MAP_PROVIDER,
         geoapifyApiKey: env.VITE_GEOAPIFY_API_KEY,
+        externalEnabled,
       }),
-    [env.VITE_MAP_PROVIDER, env.VITE_GEOAPIFY_API_KEY]
+    [env.VITE_MAP_PROVIDER, env.VITE_GEOAPIFY_API_KEY, externalEnabled]
   );
 
   // Mount MapLibre GL JS once
@@ -133,9 +135,23 @@ export function LocalfitMap({
           filter: ['!', ['has', 'point_count']],
           paint: {
             'circle-color': ['get', 'markerColor'],
-            'circle-radius': 8,
+            'circle-radius': 8.5,
             'circle-stroke-width': 2.5,
             'circle-stroke-color': '#FFFFFF',
+          },
+        });
+
+        // Selected shop highlight ring
+        map.addLayer({
+          id: 'shop-selected-ring',
+          type: 'circle',
+          source: SOURCE_ID,
+          filter: ['==', ['get', 'slug'], ''],
+          paint: {
+            'circle-radius': 15,
+            'circle-color': 'rgba(17, 17, 17, 0.12)',
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#111111',
           },
         });
 
@@ -212,7 +228,11 @@ export function LocalfitMap({
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !selectedShop) return;
+    if (!map || !mapReady) return;
+    if (map.getLayer('shop-selected-ring')) {
+      map.setFilter('shop-selected-ring', ['==', ['get', 'slug'], selectedShop?.slug ?? '']);
+    }
+    if (!selectedShop) return;
     map.easeTo({
       center: [selectedShop.lng, selectedShop.lat],
       zoom: Math.max(map.getZoom(), 14),
@@ -335,26 +355,27 @@ export function LocalfitMap({
           type="button"
           onClick={() => mapRef.current?.zoomIn()}
           aria-label="Zoom in map"
-          className="h-10 w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] cursor-pointer"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
         </button>
         <button
           type="button"
           onClick={() => mapRef.current?.zoomOut()}
           aria-label="Zoom out map"
-          className="h-10 w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] cursor-pointer"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer"
         >
-          <Minus className="h-4 w-4" />
+          <Minus className="h-4 w-4" aria-hidden="true" />
         </button>
         <button
           type="button"
           onClick={handleLocateMe}
           disabled={locating}
+          aria-busy={locating}
           aria-label="Center map on my current location"
-          className="h-10 w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] cursor-pointer disabled:opacity-50"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer disabled:opacity-50"
         >
-          <Crosshair className="h-4 w-4" />
+          <Crosshair className="h-4 w-4" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -365,9 +386,9 @@ export function LocalfitMap({
             })
           }
           aria-label="Reset map view to Ho Chi Minh City"
-          className="h-10 w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] cursor-pointer"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer"
         >
-          <RotateCcw className="h-4 w-4" />
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -381,9 +402,30 @@ export function LocalfitMap({
         </div>
       )}
 
-      {/* Subtle Map Attribution Bar */}
-      <div className="absolute left-3 bottom-2 z-10 rounded bg-white/85 px-2 py-0.5 text-[10px] text-[#575752]">
-        {resolvedStyle.attributionLabel}
+      {/* Discreet Desktop Category Pin Legend + Demo Map Attribution */}
+      <div className="absolute left-3 bottom-2 z-10 flex flex-col gap-1.5 items-start">
+        <div className="hidden md:flex items-center gap-3 rounded-md bg-white/92 backdrop-blur-sm border border-[#E3E3DD] px-3 py-1.5 text-[11px] text-[#575752] shadow-sm">
+          {[
+            { label: 'Vintage', color: '#B45309' },
+            { label: 'Thrift', color: '#15803D' },
+            { label: 'Secondhand', color: '#0F766E' },
+            { label: 'Streetwear', color: '#111111' },
+            { label: 'Local Brand', color: '#C83E2B' },
+            { label: 'Avant-Garde', color: '#3730A3' },
+          ].map((item) => (
+            <span key={item.label} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-white shadow-xs"
+                style={{ backgroundColor: item.color }}
+                aria-hidden="true"
+              />
+              {item.label}
+            </span>
+          ))}
+        </div>
+        <div className="rounded bg-white/90 px-2 py-0.5 text-[10px] text-[#575752] border border-[#E3E3DD]/70">
+          {resolvedStyle.attributionLabel}
+        </div>
       </div>
     </div>
   );

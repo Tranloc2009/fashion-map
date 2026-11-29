@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PortalLayout } from '../../components/layout/PortalLayout';
+import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, SkeletonBlock } from '../../components/ui/Primitives';
+import { useToast } from '../../components/ui/Toast';
+import { useAppState } from '../../hooks/useAppState';
+import { formatNumber, formatShortDate } from '../../lib/formatters';
 import { api, type ContributorOverviewResponse } from '../../services/api';
 
 const CONTRIBUTOR_NAV = [
@@ -17,6 +21,8 @@ export function ContributorPortalPage({
 }: {
   section: 'dashboard' | 'tasks' | 'submissions' | 'rewards' | 'campaigns';
 }) {
+  const { claimedTaskIds, claimedTaskSet, toggleClaimTask } = useAppState();
+  const { pushToast } = useToast();
   const [data, setData] = useState<ContributorOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -80,16 +86,16 @@ export function ContributorPortalPage({
                 <div className="bg-white border border-[#E3E3DD] rounded-xl p-5">
                   <p className="text-xs text-[#575752]">Verified Campaign Rewards</p>
                   <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-[#111111]">
-                    {eligibleCampaignVnd.toLocaleString()} VND
+                    {formatNumber(eligibleCampaignVnd)} VND
                   </p>
                   <p className="mt-1 text-[11px] text-[#787872]">
                     Pending admin payout batch (not a wallet)
                   </p>
                 </div>
                 <div className="bg-white border border-[#E3E3DD] rounded-xl p-5">
-                  <p className="text-xs text-[#575752]">Open / Active Tasks</p>
+                  <p className="text-xs text-[#575752]">Your Claimed Tasks</p>
                   <p className="mt-1 font-mono text-2xl font-medium tabular-nums text-[#111111]">
-                    {data.tasks.length}
+                    {claimedTaskIds.length} / {data.tasks.length}
                   </p>
                 </div>
                 <div className="bg-white border border-[#E3E3DD] rounded-xl p-5">
@@ -109,24 +115,51 @@ export function ContributorPortalPage({
                 <EmptyState title="No tasks assigned" description="Check active Saigon campaigns for open verification assignments." />
               ) : (
                 <div className="divide-y divide-[#E3E3DD] bg-white border border-[#E3E3DD] rounded-xl overflow-hidden">
-                  {data.tasks.map((task) => (
-                    <div key={task.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs text-[#575752]">
-                          {task.campaignTitle} · {task.district} · Due {task.dueDate}
-                        </p>
-                        <p className="mt-1 font-display text-base font-semibold text-[#111111]">
-                          {task.title}
-                        </p>
+                  {data.tasks.map((task) => {
+                    const isClaimed = claimedTaskSet.has(task.id);
+                    const displayStatus =
+                      task.status === 'approved'
+                        ? 'Approved'
+                        : isClaimed
+                          ? 'Assigned to you'
+                          : 'Open';
+                    return (
+                      <div key={task.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                          <p className="text-xs text-[#575752]">
+                            {task.campaignTitle} · {task.district} · Due {task.dueDate}
+                          </p>
+                          <p className="mt-1 font-display text-base font-semibold text-[#111111]">
+                            {task.title}
+                          </p>
+                          <p className="mt-1 text-xs font-mono tabular-nums text-[#575752]">
+                            +{task.pointsReward} pts · {formatNumber(task.monetaryRewardVnd)} VND · Status:{' '}
+                            <span className={isClaimed ? 'text-[#166534] font-medium' : 'text-[#111111]'}>
+                              {displayStatus}
+                            </span>
+                          </p>
+                        </div>
+                        {task.status !== 'approved' && (
+                          <Button
+                            size="sm"
+                            variant={isClaimed ? 'secondary' : 'primary'}
+                            onClick={() => {
+                              const claimedNow = toggleClaimTask(task.id);
+                              pushToast(
+                                claimedNow
+                                  ? `Claimed field task: ${task.title}`
+                                  : `Released task: ${task.title}`,
+                                claimedNow ? 'success' : 'neutral'
+                              );
+                            }}
+                            className="self-start sm:self-center shrink-0"
+                          >
+                            {isClaimed ? 'Release Task' : 'Claim Task'}
+                          </Button>
+                        )}
                       </div>
-                      <div className="text-xs font-mono tabular-nums text-left sm:text-right shrink-0">
-                        <p className="text-[#111111] font-medium">
-                          +{task.pointsReward} pts · {task.monetaryRewardVnd.toLocaleString()} VND
-                        </p>
-                        <p className="mt-0.5 text-[#575752] capitalize">Status: {task.status}</p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -181,7 +214,7 @@ export function ContributorPortalPage({
                       <div>
                         <p className="text-[#111111] font-medium">{entry.reason}</p>
                         <p className="text-xs text-[#787872]">
-                          {entry.referenceType} · {new Date(entry.createdAt).toLocaleDateString()}
+                          {entry.referenceType} · {formatShortDate(entry.createdAt)}
                         </p>
                       </div>
                       <span className="font-mono font-medium tabular-nums text-[#166534] whitespace-nowrap">
@@ -206,7 +239,7 @@ export function ContributorPortalPage({
                     <div key={entry.id} className="py-3 space-y-1 text-sm">
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-mono font-medium tabular-nums text-[#111111]">
-                          {entry.amountVnd.toLocaleString()} VND
+                          {formatNumber(entry.amountVnd)} VND
                         </span>
                         <span className="text-xs font-medium text-[#575752] capitalize">
                           {entry.status.replace('_', ' ')}
@@ -237,12 +270,14 @@ export function ContributorPortalPage({
                     <dl className="pt-3 border-t border-[#EFEFEB] space-y-1 text-xs font-mono tabular-nums">
                       <div className="flex justify-between">
                         <dt className="text-[#575752] font-sans">Reward per approved task</dt>
-                        <dd className="text-[#111111]">{camp.rewardVndPerApprovedTask.toLocaleString()} VND (+{camp.pointsPerApprovedTask} pts)</dd>
+                        <dd className="text-[#111111]">
+                          {formatNumber(camp.rewardVndPerApprovedTask)} VND (+{camp.pointsPerApprovedTask} pts)
+                        </dd>
                       </div>
                       <div className="flex justify-between">
                         <dt className="text-[#575752] font-sans">Budget committed / cap</dt>
                         <dd className="text-[#111111]">
-                          {camp.committedVnd.toLocaleString()} / {camp.budgetCapVnd.toLocaleString()} VND
+                          {formatNumber(camp.committedVnd)} / {formatNumber(camp.budgetCapVnd)} VND
                         </dd>
                       </div>
                     </dl>

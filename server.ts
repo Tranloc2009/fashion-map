@@ -3,7 +3,12 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
-import { getSafePublicConfig, getServerEnv } from './server/env';
+import {
+  getSafePublicConfig,
+  getServerEnv,
+  isServerDemoAdminAllowed,
+  isServerExternalIntegrationsEnabled,
+} from './server/env';
 import {
   HCMC_AREAS,
   HCMC_CAMPAIGNS,
@@ -25,9 +30,10 @@ import { filterShops, haversineDistanceKm } from './src/lib/mapEngine';
 import {
   canReviewSubmission,
   checkinSchema,
+  reviewSchema,
   shopSubmissionSchema,
 } from './src/lib/validators';
-import type { Checkin, GeocodeResult, PriceTier, ShopCategorySlug, ShopSubmission } from './src/types/domain';
+import type { Checkin, GeocodeResult, PriceTier, Review, ShopCategorySlug, ShopSubmission } from './src/types/domain';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -39,9 +45,10 @@ async function createApp() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
 
-  // In-memory runtime stores for foundation preview when Supabase is not yet connected
+  // In-memory runtime stores for UI/UX preview while external Supabase is paused
   const submissionsStore: ShopSubmission[] = [...INITIAL_SUBMISSIONS];
   const checkinsStore: Checkin[] = [...HCMC_CHECKINS];
+  const reviewsStore: Review[] = [...HCMC_REVIEWS];
 
   // Health & safe config status (never returns keys)
   app.get('/api/health', (_req, res) => {
@@ -88,7 +95,7 @@ async function createApp() {
       return;
     }
 
-    const reviews = HCMC_REVIEWS.filter((r) => r.shopSlug === shop.slug);
+    const reviews = reviewsStore.filter((r) => r.shopSlug === shop.slug);
     const checkins = checkinsStore.filter((c) => c.shopSlug === shop.slug);
     const relatedShops = HCMC_SHOPS.filter(
       (candidate) =>
@@ -148,6 +155,49 @@ async function createApp() {
     res.status(201).json({ checkin });
   });
 
+  app.post('/api/checkins/:id/like', (req, res) => {
+    const checkin = checkinsStore.find((c) => c.id === req.params.id);
+    if (!checkin) {
+      res.status(404).json({ error: 'Check-in not found.' });
+      return;
+    }
+    const delta = req.body?.liked === false ? -1 : 1;
+    checkin.likesCount = Math.max(0, checkin.likesCount + delta);
+    res.json({ checkin });
+  });
+
+  app.post('/api/reviews', (req, res) => {
+    const parsed = reviewSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid review payload.' });
+      return;
+    }
+
+    const shop = HCMC_SHOPS.find((s) => s.slug === parsed.data.shopSlug);
+    if (!shop) {
+      res.status(404).json({ error: 'Target shop not found.' });
+      return;
+    }
+
+    const userName =
+      typeof req.body.userName === 'string' && req.body.userName.trim()
+        ? req.body.userName.trim().slice(0, 60)
+        : 'Saigon Explorer';
+
+    const review: Review = {
+      id: `rev-${Date.now()}`,
+      shopSlug: shop.slug,
+      userName,
+      rating: parsed.data.rating,
+      title: parsed.data.title,
+      body: parsed.data.body,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+
+    reviewsStore.unshift(review);
+    res.status(201).json({ review });
+  });
+
   // Shop Submissions
   app.get('/api/submissions', (_req, res) => {
     res.json({ submissions: submissionsStore });
@@ -182,8 +232,15 @@ async function createApp() {
     res.status(201).json({ submission });
   });
 
-  // Admin submission moderation with strict server-side anti-self-approval enforcement
+  // Admin submission moderation with strict anti-self-approval and production demo-mode block
   app.post('/api/admin/submissions/:id/review', (req, res) => {
+    if (!isServerDemoAdminAllowed(env) && !req.headers.authorization?.startsWith('Bearer ')) {
+      res.status(403).json({
+        error: 'Demo admin simulation is disabled in production. Authenticated staff credentials are required.',
+      });
+      return;
+    }
+
     const submission = submissionsStore.find((item) => item.id === req.params.id);
     if (!submission) {
       res.status(404).json({ error: 'Submission not found.' });
@@ -226,7 +283,8 @@ async function createApp() {
       return;
     }
 
-    const geoapifyKey = env.GEOAPIFY_API_KEY || env.VITE_GEOAPIFY_API_KEY;
+    const externalEnabled = isServerExternalIntegrationsEnabled(env);
+    const geoapifyKey = externalEnabled ? env.GEOAPIFY_API_KEY || env.VITE_GEOAPIFY_API_KEY : '';
     if (geoapifyKey) {
       try {
         const url = new URL('https://api.geoapify.com/v1/geocode/search');
@@ -303,7 +361,8 @@ async function createApp() {
       return;
     }
 
-    const geoapifyKey = env.GEOAPIFY_API_KEY || env.VITE_GEOAPIFY_API_KEY;
+    const externalEnabled = isServerExternalIntegrationsEnabled(env);
+    const geoapifyKey = externalEnabled ? env.GEOAPIFY_API_KEY || env.VITE_GEOAPIFY_API_KEY : '';
     if (geoapifyKey) {
       try {
         const url = new URL('https://api.geoapify.com/v1/geocode/reverse');

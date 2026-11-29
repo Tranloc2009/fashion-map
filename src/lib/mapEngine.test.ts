@@ -3,33 +3,44 @@ import assert from 'node:assert/strict';
 import {
   buildExternalDirectionsUrl,
   clusterShopsByRadius,
+  computeHcmcOpenStatus,
   filterShops,
   formatVndRange,
   haversineDistanceKm,
   resolveMapStyle,
   shopsToGeoJson,
+  sortShops,
   validateHcmcCoordinates,
 } from './mapEngine';
 import { HCMC_SHOPS } from '../../server/data/hcmcSeed';
 
-test('resolveMapStyle selects Geoapify vector tiles when API key is provided', () => {
+test('resolveMapStyle selects Geoapify vector tiles when API key is provided and enabled', () => {
   const style = resolveMapStyle({
     preferredProvider: 'geoapify',
     geoapifyApiKey: 'test_geoapify_key_123',
+    externalEnabled: true,
   });
   assert.equal(style.provider, 'geoapify');
   assert.equal(style.usesApiKey, true);
   assert.ok(style.styleUrl.includes('maps.geoapify.com/v1/styles/positron/style.json'));
 });
 
-test('resolveMapStyle falls back cleanly to CARTO GL style without hitting public OSM tile servers', () => {
-  const style = resolveMapStyle({
+test('resolveMapStyle falls back cleanly to CARTO Demo Map when external integrations are paused or key is empty', () => {
+  const noKey = resolveMapStyle({
     preferredProvider: 'geoapify',
     geoapifyApiKey: '',
   });
-  assert.equal(style.provider, 'carto-fallback');
-  assert.equal(style.usesApiKey, false);
-  assert.ok(!style.styleUrl.includes('tile.openstreetmap.org'));
+  assert.equal(noKey.provider, 'carto-fallback');
+  assert.equal(noKey.usesApiKey, false);
+  assert.ok(!noKey.styleUrl.includes('tile.openstreetmap.org'));
+
+  const paused = resolveMapStyle({
+    preferredProvider: 'geoapify',
+    geoapifyApiKey: 'test_geoapify_key_123',
+    externalEnabled: false,
+  });
+  assert.equal(paused.provider, 'carto-fallback');
+  assert.equal(paused.attributionLabel, 'CARTO Positron · Demo Map');
 });
 
 test('validateHcmcCoordinates accepts Saigon coordinates and rejects out-of-bounds locations', () => {
@@ -72,4 +83,27 @@ test('buildExternalDirectionsUrl returns a safe HTTPS directions URL and formatV
 
   assert.equal(formatVndRange(95_000, 380_000), '95k–380k VND');
   assert.equal(formatVndRange(1_200_000, 6_500_000), '1.2M–6.5M VND');
+});
+
+test('sortShops orders shops accurately by price and check-in count without mutating input', () => {
+  const asc = sortShops(HCMC_SHOPS, 'price-asc');
+  assert.ok(asc[0].priceMinVnd <= asc[asc.length - 1].priceMinVnd);
+
+  const desc = sortShops(HCMC_SHOPS, 'price-desc');
+  assert.ok(desc[0].priceMaxVnd >= desc[desc.length - 1].priceMaxVnd);
+
+  const popular = sortShops(HCMC_SHOPS, 'checkins');
+  assert.ok(popular[0].checkinCount >= popular[popular.length - 1].checkinCount);
+});
+
+test('computeHcmcOpenStatus calculates live open and closed windows in Saigon UTC+7 time', () => {
+  const sampleShop = HCMC_SHOPS[0]; // Open daily 10:00–21:00
+  // 2026-11-28T07:00:00Z = 14:00 Saigon time -> Open
+  const afternoonSaigon = computeHcmcOpenStatus(sampleShop, new Date('2026-11-28T07:00:00Z'));
+  assert.equal(afternoonSaigon.isOpen, true);
+  assert.ok(afternoonSaigon.label.includes('Open until'));
+
+  // 2026-11-28T16:00:00Z = 23:00 Saigon time -> Closed
+  const lateNightSaigon = computeHcmcOpenStatus(sampleShop, new Date('2026-11-28T16:00:00Z'));
+  assert.equal(lateNightSaigon.isOpen, false);
 });

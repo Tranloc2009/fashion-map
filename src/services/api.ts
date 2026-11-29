@@ -15,11 +15,13 @@ import type {
   ShoppingRoute,
   StyleTag,
 } from '../types/domain';
-import type { CheckinInput, ShopSubmissionInput } from '../lib/validators';
+import type { CheckinInput, ReviewInput, ShopSubmissionInput } from '../lib/validators';
 
 export interface HealthStatus {
   status: 'ok';
   environment: string;
+  externalIntegrationsPaused: boolean;
+  demoRoleSimulationAllowed: boolean;
   supabaseConfigured: boolean;
   geoapifyConfigured: boolean;
   mapProvider: string;
@@ -126,6 +128,18 @@ export const api = {
     requestJson<{ checkin: Checkin }>('/api/checkins', {
       method: 'POST',
       body: JSON.stringify({ ...input, userId: user.id, userName: user.displayName }),
+    }),
+
+  toggleCheckinLike: (checkinId: string, liked: boolean) =>
+    requestJson<{ checkin: Checkin }>(`/api/checkins/${encodeURIComponent(checkinId)}/like`, {
+      method: 'POST',
+      body: JSON.stringify({ liked }),
+    }),
+
+  createReview: (input: ReviewInput, user: { displayName: string }) =>
+    requestJson<{ review: Review }>('/api/reviews', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, userName: user.displayName }),
     }),
 
   getSubmissions: () => requestJson<{ submissions: ShopSubmission[] }>('/api/submissions'),

@@ -1,33 +1,36 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { ShopCard } from '../../components/shops/ShopCard';
+import { ShopPreviewPanel } from '../../components/shops/ShopPreviewPanel';
 import {
   EmptyState,
   ErrorState,
   FilterButtonGroup,
+  Modal,
   ShopGridSkeleton,
 } from '../../components/ui/Primitives';
 import { useAppState } from '../../hooks/useAppState';
-import { filterShops } from '../../lib/mapEngine';
-import type { PriceTier, ShopCategorySlug } from '../../types/domain';
+import { filterShops, sortShops, type ShopSortKey } from '../../lib/mapEngine';
+import type { PriceTier, Shop, ShopCategorySlug } from '../../types/domain';
 
 export function DiscoverPage() {
   const { shops, categories, styles, areas, loadingCatalog, catalogError, reloadCatalog } = useAppState();
   const [selectedCategory, setSelectedCategory] = useState<ShopCategorySlug | 'all'>('all');
   const [selectedStyle, setSelectedStyle] = useState<string>('all');
   const [selectedPrice, setSelectedPrice] = useState<PriceTier | 'all'>('all');
+  const [sortKey, setSortKey] = useState<ShopSortKey>('featured');
+  const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
 
-  const filtered = useMemo(
-    () =>
-      filterShops(shops, {
-        category: selectedCategory,
-        style: selectedStyle,
-        priceTier: selectedPrice,
-      }),
-    [shops, selectedCategory, selectedStyle, selectedPrice]
-  );
+  const filtered = useMemo(() => {
+    const matched = filterShops(shops, {
+      category: selectedCategory,
+      style: selectedStyle,
+      priceTier: selectedPrice,
+    });
+    return sortShops(matched, sortKey);
+  }, [shops, selectedCategory, selectedStyle, selectedPrice, sortKey]);
 
   return (
     <AppShell>
@@ -43,7 +46,7 @@ export function DiscoverPage() {
             </p>
           </div>
           <Link
-            to="/map"
+            to={selectedCategory !== 'all' ? `/map?category=${selectedCategory}` : '/map'}
             className="min-h-[44px] inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-[#111111] text-[#F7F7F5] text-sm font-medium hover:bg-[#2A2A27] whitespace-nowrap self-start md:self-auto"
           >
             Open on Map
@@ -70,7 +73,7 @@ export function DiscoverPage() {
               id="discover-style-select"
               value={selectedStyle}
               onChange={(e) => setSelectedStyle(e.target.value)}
-              className="min-h-[40px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111]"
+              className="min-h-[44px] sm:min-h-[40px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15"
             >
               <option value="all">All Styles</option>
               {styles.map((st) => (
@@ -80,20 +83,36 @@ export function DiscoverPage() {
               ))}
             </select>
 
-            <label htmlFor="discover-price-select" className="text-xs font-medium text-[#575752] ml-2">
+            <label htmlFor="discover-price-select" className="text-xs font-medium text-[#575752] ml-1">
               Price Tier
             </label>
             <select
               id="discover-price-select"
               value={selectedPrice}
               onChange={(e) => setSelectedPrice(e.target.value as PriceTier | 'all')}
-              className="min-h-[40px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111]"
+              className="min-h-[44px] sm:min-h-[40px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15"
             >
               <option value="all">Any Price</option>
               <option value="budget">Budget (Under 400k)</option>
               <option value="mid">Mid-Range (300k–1.5M)</option>
               <option value="premium">Premium (500k–3M)</option>
               <option value="luxury">Atelier / Archive (1M+)</option>
+            </select>
+
+            <label htmlFor="discover-sort-select" className="text-xs font-medium text-[#575752] ml-1">
+              Sort
+            </label>
+            <select
+              id="discover-sort-select"
+              value={sortKey}
+              onChange={(e) => setSortKey(e.target.value as ShopSortKey)}
+              className="min-h-[44px] sm:min-h-[40px] px-3 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low–High</option>
+              <option value="price-desc">Price: High–Low</option>
+              <option value="checkins">Most Check-ins</option>
+              <option value="rating">Top Rated</option>
             </select>
 
             <span className="ml-auto font-mono text-xs text-[#575752] tabular-nums">
@@ -115,12 +134,13 @@ export function DiscoverPage() {
               setSelectedCategory('all');
               setSelectedStyle('all');
               setSelectedPrice('all');
+              setSortKey('featured');
             }}
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((shop) => (
-              <ShopCard key={shop.id} shop={shop} />
+              <ShopCard key={shop.id} shop={shop} onQuickView={(s) => setQuickViewShop(s)} />
             ))}
           </div>
         )}
@@ -149,6 +169,14 @@ export function DiscoverPage() {
           </div>
         </section>
       </div>
+
+      <Modal
+        open={Boolean(quickViewShop)}
+        title={quickViewShop?.name ?? 'Store Preview'}
+        onClose={() => setQuickViewShop(null)}
+      >
+        {quickViewShop && <ShopPreviewPanel shop={quickViewShop} />}
+      </Modal>
     </AppShell>
   );
 }
@@ -158,10 +186,14 @@ export function ShopsDirectoryPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ShopCategorySlug | 'all'>('all');
   const [area, setArea] = useState('all');
+  const [sortKey, setSortKey] = useState<ShopSortKey>('featured');
+  const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
+
+  const deferredQuery = useDeferredValue(query);
 
   const filtered = useMemo(
-    () => filterShops(shops, { query, category, area }),
-    [shops, query, category, area]
+    () => sortShops(filterShops(shops, { query: deferredQuery, category, area }), sortKey),
+    [shops, deferredQuery, category, area, sortKey]
   );
 
   return (
@@ -185,18 +217,20 @@ export function ShopsDirectoryPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-6 relative">
+          <div className="md:col-span-5 relative">
             <label htmlFor="directory-search" className="sr-only">
               Search stores
             </label>
             <Search className="h-4 w-4 text-[#787872] absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               id="directory-search"
+              name="q"
               type="search"
+              autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by shop name, street, style..."
-              className="w-full min-h-[44px] pl-10 pr-4 rounded-md border border-[#D8D8D1] bg-white text-sm"
+              placeholder="Search by shop name, street, style…"
+              className="w-full min-h-[44px] pl-10 pr-4 rounded-md border border-[#D8D8D1] bg-white text-sm text-[#111111] placeholder:text-[#787872] focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15"
             />
           </div>
           <div className="md:col-span-3">
@@ -213,7 +247,7 @@ export function ShopsDirectoryPage() {
               ))}
             </select>
           </div>
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <label htmlFor="directory-area" className="sr-only">District</label>
             <select
               id="directory-area"
@@ -225,6 +259,21 @@ export function ShopsDirectoryPage() {
               {areas.map((a) => (
                 <option key={a.slug} value={a.slug}>{a.name}</option>
               ))}
+            </select>
+          </div>
+          <div className="md:col-span-2">
+            <label htmlFor="directory-sort" className="sr-only">Sort order</label>
+            <select
+              id="directory-sort"
+              value={sortKey}
+              onChange={(e) => setSortKey(e.target.value as ShopSortKey)}
+              className="w-full min-h-[44px] px-3 rounded-md border border-[#D8D8D1] bg-white text-sm"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low–High</option>
+              <option value="price-desc">Price: High–Low</option>
+              <option value="checkins">Most Check-ins</option>
+              <option value="rating">Top Rated</option>
             </select>
           </div>
         </div>
@@ -242,16 +291,25 @@ export function ShopsDirectoryPage() {
               setQuery('');
               setCategory('all');
               setArea('all');
+              setSortKey('featured');
             }}
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((shop) => (
-              <ShopCard key={shop.id} shop={shop} />
+              <ShopCard key={shop.id} shop={shop} onQuickView={(s) => setQuickViewShop(s)} />
             ))}
           </div>
         )}
       </div>
+
+      <Modal
+        open={Boolean(quickViewShop)}
+        title={quickViewShop?.name ?? 'Store Preview'}
+        onClose={() => setQuickViewShop(null)}
+      >
+        {quickViewShop && <ShopPreviewPanel shop={quickViewShop} />}
+      </Modal>
     </AppShell>
   );
 }
@@ -259,6 +317,7 @@ export function ShopsDirectoryPage() {
 export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) {
   const { slug = '' } = useParams();
   const { shops, categories, styles, areas, loadingCatalog } = useAppState();
+  const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
 
   const meta = useMemo(() => {
     if (mode === 'category') {
@@ -267,6 +326,7 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
         kicker: 'Category',
         title: cat?.name ?? slug.replace(/-/g, ' '),
         description: cat?.description ?? 'Curated clothing boutiques across Ho Chi Minh City.',
+        mapUrl: `/map?category=${encodeURIComponent(slug)}`,
       };
     }
     if (mode === 'style') {
@@ -275,6 +335,7 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
         kicker: 'Style Taxonomy',
         title: st?.name ?? slug.replace(/-/g, ' '),
         description: st?.description ?? 'Shops stocking this silhouette and editorial aesthetic.',
+        mapUrl: '/map',
       };
     }
     const ar = areas.find((a) => a.slug === slug);
@@ -282,6 +343,7 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
       kicker: 'Ho Chi Minh City Neighborhood',
       title: ar?.name ?? slug.replace(/-/g, ' '),
       description: ar?.description ?? 'Verified fashion destinations in this Saigon neighborhood.',
+      mapUrl: `/map?area=${encodeURIComponent(slug)}`,
     };
   }, [mode, slug, categories, styles, areas]);
 
@@ -307,10 +369,11 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
             <p className="mt-2 text-sm text-[#575752] max-w-2xl">{meta.description}</p>
           </div>
           <Link
-            to="/map"
-            className="text-sm font-medium text-[#111111] hover:text-[#C83E2B] whitespace-nowrap"
+            to={meta.mapUrl}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#111111] hover:text-[#C83E2B] whitespace-nowrap transition-colors"
           >
-            View on interactive map →
+            View on interactive map
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
@@ -326,11 +389,19 @@ export function TaxonomyPage({ mode }: { mode: 'category' | 'style' | 'area' }) 
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {matchingShops.map((shop) => (
-              <ShopCard key={shop.id} shop={shop} />
+              <ShopCard key={shop.id} shop={shop} onQuickView={(s) => setQuickViewShop(s)} />
             ))}
           </div>
         )}
       </div>
+
+      <Modal
+        open={Boolean(quickViewShop)}
+        title={quickViewShop?.name ?? 'Store Preview'}
+        onClose={() => setQuickViewShop(null)}
+      >
+        {quickViewShop && <ShopPreviewPanel shop={quickViewShop} />}
+      </Modal>
     </AppShell>
   );
 }

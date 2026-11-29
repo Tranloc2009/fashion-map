@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PortalLayout } from '../../components/layout/PortalLayout';
 import { Button } from '../../components/ui/Button';
-import { EmptyState, ErrorState, SkeletonBlock } from '../../components/ui/Primitives';
+import { EmptyState, ErrorState, Modal, SkeletonBlock } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 import { useAppState } from '../../hooks/useAppState';
 import { formatVndRange } from '../../lib/mapEngine';
+import { formatNumber } from '../../lib/formatters';
 import { canReviewSubmission } from '../../lib/validators';
 import { api, type AdminOverviewResponse, type HealthStatus } from '../../services/api';
 
@@ -95,7 +96,7 @@ const SCAFFOLD_DESCRIPTIONS: Record<string, { title: string; table: string; desc
 };
 
 export function AdminPortalPage({ section }: { section: AdminSection }) {
-  const { user, shops, setDemoRole } = useAppState();
+  const { user, shops, demoSimulationAllowed, setDemoRole } = useAppState();
   const { pushToast } = useToast();
 
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
@@ -103,6 +104,10 @@ export function AdminPortalPage({ section }: { section: AdminSection }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busySubId, setBusySubId] = useState<string | null>(null);
+  const [pendingRejectSub, setPendingRejectSub] = useState<{
+    id: string;
+    shopName: string;
+  } | null>(null);
 
   const loadAdmin = useCallback(async () => {
     setLoading(true);
@@ -163,11 +168,22 @@ export function AdminPortalPage({ section }: { section: AdminSection }) {
       {!isStaff && (
         <div className="mb-6 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-[#92400E]">
           <span>
-            You are viewing in <strong>{user.role}</strong> preview mode. Write actions require Admin or Moderator role.
+            {demoSimulationAllowed
+              ? `You are viewing in ${user.role} preview mode. Write actions require Admin or Moderator role.`
+              : 'Admin write actions require verified staff authentication. Demo admin simulation is disabled in production.'}
           </span>
-          <Button size="sm" variant="secondary" onClick={() => setDemoRole('admin')}>
-            Switch to Admin Role
-          </Button>
+          {demoSimulationAllowed && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const ok = setDemoRole('admin');
+                if (ok) pushToast('Switched to dev preview Admin role');
+              }}
+            >
+              Switch to Admin Role
+            </Button>
+          )}
         </div>
       )}
 
@@ -314,7 +330,9 @@ export function AdminPortalPage({ section }: { section: AdminSection }) {
                               size="sm"
                               variant="danger"
                               loading={busySubId === sub.id}
-                              onClick={() => handleReview(sub.id, 'rejected')}
+                              onClick={() =>
+                                setPendingRejectSub({ id: sub.id, shopName: sub.shopName })
+                              }
                             >
                               Reject
                             </Button>
@@ -340,7 +358,7 @@ export function AdminPortalPage({ section }: { section: AdminSection }) {
                     <h3 className="font-display text-lg font-bold text-[#111111]">{camp.title}</h3>
                     <p className="text-xs text-[#575752]">{camp.description}</p>
                     <p className="pt-2 font-mono text-xs tabular-nums text-[#111111]">
-                      Committed: {camp.committedVnd.toLocaleString()} / Cap: {camp.budgetCapVnd.toLocaleString()} VND
+                      Committed: {formatNumber(camp.committedVnd)} / Cap: {formatNumber(camp.budgetCapVnd)} VND
                     </p>
                   </article>
                 ))}
@@ -372,7 +390,7 @@ export function AdminPortalPage({ section }: { section: AdminSection }) {
                   {overview.rewardLedger.map((r) => (
                     <div key={r.id} className="py-2 border-t border-[#EFEFEB] flex justify-between text-xs">
                       <span className="text-[#575752]">{r.campaignId} · {r.status}</span>
-                      <span className="font-mono tabular-nums font-medium text-[#111111]">{r.amountVnd.toLocaleString()} VND</span>
+                      <span className="font-mono tabular-nums font-medium text-[#111111]">{formatNumber(r.amountVnd)} VND</span>
                     </div>
                   ))}
                 </div>
@@ -406,28 +424,47 @@ export function AdminPortalPage({ section }: { section: AdminSection }) {
 
           {section === 'settings' && (
             <section className="bg-white border border-[#E3E3DD] rounded-xl p-6 space-y-4">
-              <h2 className="font-display text-xl font-bold text-[#111111]">
-                Platform Integration Status
-              </h2>
+              <div>
+                <h2 className="font-display text-xl font-bold text-[#111111]">
+                  Platform Integration Status
+                </h2>
+                <p className="mt-1 text-xs text-[#575752]">
+                  External APIs remain cleanly decoupled and paused during UI/UX preview mode.
+                </p>
+              </div>
               <dl className="divide-y divide-[#EFEFEB] text-sm">
-                <div className="py-3 flex justify-between">
+                <div className="py-3 flex justify-between gap-4">
                   <dt className="text-[#575752]">Runtime Environment</dt>
                   <dd className="font-mono text-[#111111]">{health?.environment ?? 'development'}</dd>
                 </div>
-                <div className="py-3 flex justify-between">
-                  <dt className="text-[#575752]">Supabase Connection</dt>
+                <div className="py-3 flex justify-between gap-4">
+                  <dt className="text-[#575752]">External Integrations</dt>
                   <dd className="font-mono text-[#111111]">
-                    {health?.supabaseConfigured ? 'Configured' : 'Local Foundation Mode (set VITE_SUPABASE_URL)'}
+                    {health?.externalIntegrationsPaused !== false
+                      ? 'Paused (UI/UX Demo Mode)'
+                      : 'Active'}
                   </dd>
                 </div>
-                <div className="py-3 flex justify-between">
-                  <dt className="text-[#575752]">Map Tile Provider</dt>
-                  <dd className="font-mono text-[#111111]">{health?.mapProvider ?? 'carto-fallback'}</dd>
-                </div>
-                <div className="py-3 flex justify-between">
-                  <dt className="text-[#575752]">Geoapify Geocoding Proxy</dt>
+                <div className="py-3 flex justify-between gap-4">
+                  <dt className="text-[#575752]">Supabase Architecture</dt>
                   <dd className="font-mono text-[#111111]">
-                    {health?.geoapifyConfigured ? 'Live Geoapify API' : 'HCMC Local Fallback (set GEOAPIFY_API_KEY)'}
+                    {health?.supabaseConfigured ? 'Connected' : 'Paused · Demo Data Active'}
+                  </dd>
+                </div>
+                <div className="py-3 flex justify-between gap-4">
+                  <dt className="text-[#575752]">Map Engine</dt>
+                  <dd className="font-mono text-[#111111]">
+                    {health?.mapProvider === 'geoapify'
+                      ? 'Geoapify Vector Tiles'
+                      : 'CARTO Positron · Demo Map'}
+                  </dd>
+                </div>
+                <div className="py-3 flex justify-between gap-4">
+                  <dt className="text-[#575752]">Demo Admin Role Simulation</dt>
+                  <dd className="font-mono text-[#111111]">
+                    {demoSimulationAllowed && health?.demoRoleSimulationAllowed !== false
+                      ? 'Allowed (Dev/Preview Only)'
+                      : 'Blocked (Production Policy)'}
                   </dd>
                 </div>
               </dl>
@@ -452,6 +489,40 @@ export function AdminPortalPage({ section }: { section: AdminSection }) {
           )}
         </div>
       )}
+
+      {/* Confirmation Modal for destructive Reject moderation action */}
+      <Modal
+        open={Boolean(pendingRejectSub)}
+        title="Confirm Submission Rejection"
+        onClose={() => setPendingRejectSub(null)}
+      >
+        <div className="space-y-5">
+          <p className="text-sm text-[#575752] leading-relaxed">
+            Rejecting{' '}
+            <strong className="text-[#111111]">{pendingRejectSub?.shopName}</strong> (
+            <span className="font-mono text-xs">{pendingRejectSub?.id}</span>) removes it from the
+            publication queue and blocks campaign reward eligibility for this entry.
+          </p>
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#EFEFEB]">
+            <Button variant="secondary" size="sm" onClick={() => setPendingRejectSub(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              loading={busySubId === pendingRejectSub?.id}
+              onClick={async () => {
+                if (!pendingRejectSub) return;
+                const id = pendingRejectSub.id;
+                setPendingRejectSub(null);
+                await handleReview(id, 'rejected');
+              }}
+            >
+              Confirm Reject
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </PortalLayout>
   );
 }

@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { getClientEnv, isSupabaseConfigured } from '../config/env';
+import {
+  getClientEnv,
+  isExternalIntegrationsEnabled,
+  isSupabaseConfigured,
+} from '../config/env';
 
 let browserClient: SupabaseClient | null = null;
 
@@ -32,12 +36,14 @@ export function getSupabaseClient(): SupabaseClient | null {
 
 export interface SupabaseConnectionStatus {
   configured: boolean;
+  paused: boolean;
   urlHost: string | null;
-  mode: 'live-supabase' | 'local-foundation-api';
+  mode: 'live-supabase' | 'local-demo-preview';
 }
 
 export function getSupabaseConnectionStatus(): SupabaseConnectionStatus {
   const env = getClientEnv();
+  const paused = !isExternalIntegrationsEnabled(env);
   const configured = isSupabaseConfigured(env);
   let urlHost: string | null = null;
   if (configured && env.VITE_SUPABASE_URL) {
@@ -49,7 +55,8 @@ export function getSupabaseConnectionStatus(): SupabaseConnectionStatus {
   }
   return {
     configured,
+    paused,
     urlHost,
-    mode: configured ? 'live-supabase' : 'local-foundation-api',
+    mode: configured ? 'live-supabase' : 'local-demo-preview',
   };
 }

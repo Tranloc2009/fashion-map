@@ -29,11 +29,13 @@ export default defineConfig(() => {
       },
     ],
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
     },
     optimizeDeps: {
+      include: ['react', 'react-dom', 'motion/react', 'react-router-dom'],
       exclude: ['maplibre-gl'],
     },
     server: {

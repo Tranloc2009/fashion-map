@@ -57,6 +57,22 @@ export const checkinSchema = z.object({
 
 export type CheckinInput = z.infer<typeof checkinSchema>;
 
+export const reviewSchema = z.object({
+  shopSlug: z.string().trim().min(2, 'Select a valid shop.'),
+  rating: z.number().int().min(1, 'Select a rating from 1 to 5.').max(5),
+  title: z.string().trim().min(3, 'Headline must be at least 3 characters.').max(100),
+  body: z.string().trim().min(10, 'Share at least 10 characters about fit, stock, or pricing.').max(600),
+});
+
+export type ReviewInput = z.infer<typeof reviewSchema>;
+
+export const collectionSchema = z.object({
+  title: z.string().trim().min(2, 'Collection name must be at least 2 characters.').max(80),
+  description: z.string().trim().max(240).optional().default(''),
+});
+
+export type CollectionInput = z.infer<typeof collectionSchema>;
+
 export const businessClaimSchema = z.object({
   shopSlug: z.string().trim().min(2, 'Select the shop you represent.'),
   ownerName: z.string().trim().min(2, 'Enter your full name.').max(100),

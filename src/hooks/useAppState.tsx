@@ -1,9 +1,19 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { isDemoRoleSimulationAllowed } from '../config/env';
 import { api } from '../services/api';
 import type {
   AppUser,
   Area,
   Category,
+  Collection,
   Shop,
   StyleTag,
   UserRoleName,
@@ -66,12 +76,27 @@ const ROLE_PRESETS: Record<UserRoleName, AppUser> = {
   },
 };
 
+const INITIAL_USER_COLLECTIONS: Collection[] = [
+  {
+    id: 'ucol-01',
+    slug: 'weekend-d1-shortlist',
+    title: 'Weekend District 1 Shortlist',
+    description: 'Upstairs vintage rooms and raw denim studios to hit Saturday morning.',
+    curatorName: 'My List',
+    shopSlugs: ['khu-14-vintage-archive', 'tinh-tram-studio', 'lau-ba-thrift-loft'],
+    isPublic: false,
+    updatedAt: '2026-11-28',
+  },
+];
+
 interface AppStateContextValue {
   user: AppUser;
-  setDemoRole: (role: UserRoleName) => void;
+  demoSimulationAllowed: boolean;
+  setDemoRole: (role: UserRoleName) => boolean;
   signInDemo: (email: string, role?: UserRoleName) => void;
   signOutDemo: () => void;
   shops: Shop[];
+  shopBySlugMap: ReadonlyMap<string, Shop>;
   categories: Category[];
   styles: StyleTag[];
   areas: Area[];
@@ -79,12 +104,24 @@ interface AppStateContextValue {
   catalogError: string | null;
   reloadCatalog: () => Promise<void>;
   savedShopSlugs: string[];
+  savedShopSet: ReadonlySet<string>;
   toggleSaveShop: (slug: string) => void;
+  userCollections: Collection[];
+  createUserCollection: (title: string, description?: string, initialShopSlug?: string) => Collection;
+  toggleShopInCollection: (collectionId: string, shopSlug: string) => void;
+  likedCheckinIds: string[];
+  likedCheckinSet: ReadonlySet<string>;
+  toggleLocalCheckinLike: (checkinId: string) => boolean;
+  claimedTaskIds: string[];
+  claimedTaskSet: ReadonlySet<string>;
+  toggleClaimTask: (taskId: string) => boolean;
 }
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
+  const demoSimulationAllowed = isDemoRoleSimulationAllowed();
+
   const [user, setUser] = useState<AppUser>(ROLE_PRESETS.guest);
   const [shops, setShops] = useState<Shop[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -96,6 +133,25 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     'khu-14-vintage-archive',
     'tinh-tram-studio',
   ]);
+  const [userCollections, setUserCollections] = useState<Collection[]>(INITIAL_USER_COLLECTIONS);
+  const [likedCheckinIds, setLikedCheckinIds] = useState<string[]>([]);
+  const [claimedTaskIds, setClaimedTaskIds] = useState<string[]>(['task-02']);
+
+  // Memoized O(1) lookup structures (vercel-react-best-practices: js-set-map-lookups)
+  const shopBySlugMap = useMemo(
+    () => new Map<string, Shop>(shops.map((shop) => [shop.slug, shop])),
+    [shops]
+  );
+  const savedShopSet = useMemo(() => new Set(savedShopSlugs), [savedShopSlugs]);
+  const likedCheckinSet = useMemo(() => new Set(likedCheckinIds), [likedCheckinIds]);
+  const claimedTaskSet = useMemo(() => new Set(claimedTaskIds), [claimedTaskIds]);
+
+  // Refs keep return-value toggle callbacks referentially stable across state changes
+  const likedCheckinSetRef = useRef<ReadonlySet<string>>(likedCheckinSet);
+  likedCheckinSetRef.current = likedCheckinSet;
+
+  const claimedTaskSetRef = useRef<ReadonlySet<string>>(claimedTaskSet);
+  claimedTaskSetRef.current = claimedTaskSet;
 
   const reloadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
@@ -117,20 +173,33 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     void reloadCatalog();
   }, [reloadCatalog]);
 
-  const setDemoRole = useCallback((role: UserRoleName) => {
-    setUser(ROLE_PRESETS[role]);
-  }, []);
+  const setDemoRole = useCallback(
+    (role: UserRoleName) => {
+      // Strictly block privileged demo role simulation in production builds
+      if (!demoSimulationAllowed && role !== 'guest') {
+        return false;
+      }
+      setUser(ROLE_PRESETS[role]);
+      return true;
+    },
+    [demoSimulationAllowed]
+  );
 
-  const signInDemo = useCallback((email: string, role: UserRoleName = 'user') => {
-    const base = ROLE_PRESETS[role];
-    const cleanName = email.split('@')[0]?.replace(/[._-]+/g, ' ') || base.displayName;
-    setUser({
-      ...base,
-      email,
-      displayName: cleanName.replace(/\b\w/g, (m) => m.toUpperCase()),
-      handle: email.split('@')[0] || base.handle,
-    });
-  }, []);
+  const signInDemo = useCallback(
+    (email: string, role: UserRoleName = 'user') => {
+      const safeRole: UserRoleName =
+        !demoSimulationAllowed && (role === 'admin' || role === 'moderator') ? 'user' : role;
+      const base = ROLE_PRESETS[safeRole];
+      const cleanName = email.split('@')[0]?.replace(/[._-]+/g, ' ') || base.displayName;
+      setUser({
+        ...base,
+        email,
+        displayName: cleanName.replace(/\b\w/g, (m) => m.toUpperCase()),
+        handle: email.split('@')[0] || base.handle,
+      });
+    },
+    [demoSimulationAllowed]
+  );
 
   const signOutDemo = useCallback(() => {
     setUser(ROLE_PRESETS.guest);
@@ -142,27 +211,115 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  return (
-    <AppStateContext.Provider
-      value={{
-        user,
-        setDemoRole,
-        signInDemo,
-        signOutDemo,
-        shops,
-        categories,
-        styles,
-        areas,
-        loadingCatalog,
-        catalogError,
-        reloadCatalog,
-        savedShopSlugs,
-        toggleSaveShop,
-      }}
-    >
-      {children}
-    </AppStateContext.Provider>
+  const createUserCollection = useCallback(
+    (title: string, description = '', initialShopSlug?: string): Collection => {
+      const slug = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`;
+      const created: Collection = {
+        id: `ucol-${Date.now()}`,
+        slug,
+        title: title.trim(),
+        description: description.trim() || 'Custom Ho Chi Minh City shopping list.',
+        curatorName: user.displayName,
+        shopSlugs: initialShopSlug ? [initialShopSlug] : [],
+        isPublic: false,
+        updatedAt: new Date().toISOString().slice(0, 10),
+      };
+      setUserCollections((prev) => [created, ...prev]);
+      return created;
+    },
+    [user.displayName]
   );
+
+  const toggleShopInCollection = useCallback((collectionId: string, shopSlug: string) => {
+    setUserCollections((prev) =>
+      prev.map((col) => {
+        if (col.id !== collectionId) return col;
+        const exists = col.shopSlugs.includes(shopSlug);
+        return {
+          ...col,
+          shopSlugs: exists
+            ? col.shopSlugs.filter((s) => s !== shopSlug)
+            : [...col.shopSlugs, shopSlug],
+          updatedAt: new Date().toISOString().slice(0, 10),
+        };
+      })
+    );
+  }, []);
+
+  const toggleLocalCheckinLike = useCallback((checkinId: string) => {
+    const alreadyLiked = likedCheckinSetRef.current.has(checkinId);
+    setLikedCheckinIds((prev) =>
+      prev.includes(checkinId) ? prev.filter((id) => id !== checkinId) : [...prev, checkinId]
+    );
+    return !alreadyLiked;
+  }, []);
+
+  const toggleClaimTask = useCallback((taskId: string) => {
+    const isClaimed = claimedTaskSetRef.current.has(taskId);
+    setClaimedTaskIds((prev) =>
+      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+    );
+    return !isClaimed;
+  }, []);
+
+  const value = useMemo<AppStateContextValue>(
+    () => ({
+      user,
+      demoSimulationAllowed,
+      setDemoRole,
+      signInDemo,
+      signOutDemo,
+      shops,
+      shopBySlugMap,
+      categories,
+      styles,
+      areas,
+      loadingCatalog,
+      catalogError,
+      reloadCatalog,
+      savedShopSlugs,
+      savedShopSet,
+      toggleSaveShop,
+      userCollections,
+      createUserCollection,
+      toggleShopInCollection,
+      likedCheckinIds,
+      likedCheckinSet,
+      toggleLocalCheckinLike,
+      claimedTaskIds,
+      claimedTaskSet,
+      toggleClaimTask,
+    }),
+    [
+      user,
+      demoSimulationAllowed,
+      setDemoRole,
+      signInDemo,
+      signOutDemo,
+      shops,
+      shopBySlugMap,
+      categories,
+      styles,
+      areas,
+      loadingCatalog,
+      catalogError,
+      reloadCatalog,
+      savedShopSlugs,
+      savedShopSet,
+      toggleSaveShop,
+      userCollections,
+      createUserCollection,
+      toggleShopInCollection,
+      likedCheckinIds,
+      likedCheckinSet,
+      toggleLocalCheckinLike,
+      claimedTaskIds,
+      claimedTaskSet,
+      toggleClaimTask,
+    ]
+  );
+
+  return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }
 
 export function useAppState() {

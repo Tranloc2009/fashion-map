@@ -1,17 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, MapPin, Navigation } from 'lucide-react';
+import { ArrowRight, ExternalLink, Heart, MapPin, Navigation, Route as RouteIcon } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { FormField, Input, Select, Textarea } from '../../components/ui/Input';
 import {
   EmptyState,
   ErrorState,
+  FilterButtonGroup,
   SkeletonBlock,
 } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 import { useAppState } from '../../hooks/useAppState';
 import { buildExternalDirectionsUrl } from '../../lib/mapEngine';
+import { formatNumber, formatShortDate } from '../../lib/formatters';
 import { shopSubmissionSchema } from '../../lib/validators';
 import { api } from '../../services/api';
 import type {
@@ -40,12 +42,21 @@ export function CollectionsPage() {
   return (
     <AppShell>
       <div className="space-y-8">
-        <div className="border-b border-[#E3E3DD] pb-6">
-          <p className="text-xs font-medium text-[#575752]">Curated Lists</p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-[#111111]">Collections</h1>
-          <p className="mt-2 text-sm text-[#575752]">
-            Editorial and community-curated lists across Ho Chi Minh City’s fashion scene.
-          </p>
+        <div className="border-b border-[#E3E3DD] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium text-[#575752]">Curated Lists</p>
+            <h1 className="mt-1 font-display text-3xl font-bold text-[#111111]">Collections</h1>
+            <p className="mt-2 text-sm text-[#575752]">
+              Editorial and community-curated lists across Ho Chi Minh City’s fashion scene.
+            </p>
+          </div>
+          <Link
+            to="/profile/collections"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#111111] hover:text-[#C83E2B] whitespace-nowrap transition-colors"
+          >
+            Manage my personal lists
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </div>
 
         {loading ? (
@@ -160,7 +171,7 @@ export function DealsPage() {
 }
 
 export function RoutesPage() {
-  const { shops } = useAppState();
+  const { shopBySlugMap } = useAppState();
   const [routes, setRoutes] = useState<ShoppingRoute[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -180,7 +191,7 @@ export function RoutesPage() {
           <p className="text-xs font-medium text-[#575752]">Walking &amp; Motorbike Itineraries</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-[#111111]">Shopping Routes</h1>
           <p className="mt-2 text-sm text-[#575752]">
-            Multi-stop Saigon shopping loops with direct external map links for each stop.
+            Multi-stop Saigon shopping loops with interactive map preview and direct directions for each stop.
           </p>
         </div>
 
@@ -195,7 +206,7 @@ export function RoutesPage() {
           <div className="space-y-6">
             {routes.map((route) => {
               const stops = route.stopShopSlugs
-                .map((slug) => shops.find((s) => s.slug === slug))
+                .map((slug) => shopBySlugMap.get(slug))
                 .filter((s): s is NonNullable<typeof s> => Boolean(s));
 
               return (
@@ -206,8 +217,19 @@ export function RoutesPage() {
                     </span>
                     <span>Curated by {route.createdBy}</span>
                   </div>
-                  <h2 className="mt-2 font-display text-2xl font-bold text-[#111111]">{route.title}</h2>
-                  <p className="mt-1.5 text-sm text-[#575752] max-w-3xl">{route.description}</p>
+                  <div className="mt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-2xl font-bold text-[#111111]">{route.title}</h2>
+                      <p className="mt-1.5 text-sm text-[#575752] max-w-3xl">{route.description}</p>
+                    </div>
+                    <Link
+                      to={`/map?route=${route.slug}`}
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-[#111111] text-[#F7F7F5] text-xs font-medium hover:bg-[#2A2A27] whitespace-nowrap shrink-0 self-start"
+                    >
+                      <RouteIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                      View Route on Map
+                    </Link>
+                  </div>
 
                   <ol className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
                     {stops.map((stop, idx) => (
@@ -232,7 +254,7 @@ export function RoutesPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Directions to ${stop.name}`}
-                          className="min-h-[40px] min-w-[40px] rounded-md border border-[#D8D8D1] bg-white flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] shrink-0"
+                          className="min-h-[44px] min-w-[44px] rounded-md border border-[#D8D8D1] bg-white flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] shrink-0"
                         >
                           <Navigation className="h-4 w-4" aria-hidden="true" />
                         </a>
@@ -250,7 +272,9 @@ export function RoutesPage() {
 }
 
 export function CheckinsPage() {
+  const { likedCheckinSet, toggleLocalCheckinLike } = useAppState();
   const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [methodFilter, setMethodFilter] = useState<'all' | 'gps' | 'community'>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -261,6 +285,25 @@ export function CheckinsPage() {
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load check-ins'))
       .finally(() => setLoading(false));
   }, []);
+
+  const visibleCheckins =
+    methodFilter === 'all' ? checkins : checkins.filter((c) => c.method === methodFilter);
+
+  const handleToggleLike = async (checkinId: string) => {
+    const nextLiked = toggleLocalCheckinLike(checkinId);
+    setCheckins((prev) =>
+      prev.map((c) =>
+        c.id === checkinId
+          ? { ...c, likesCount: Math.max(0, c.likesCount + (nextLiked ? 1 : -1)) }
+          : c
+      )
+    );
+    try {
+      await api.toggleCheckinLike(checkinId, nextLiked);
+    } catch {
+      // Keep optimistic state in demo preview
+    }
+  };
 
   return (
     <AppShell>
@@ -277,11 +320,23 @@ export function CheckinsPage() {
           </div>
           <Link
             to="/shops"
-            className="text-sm font-medium text-[#111111] hover:text-[#C83E2B] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#111111] hover:text-[#C83E2B] whitespace-nowrap transition-colors"
           >
-            Pick a store to check in →
+            Pick a store to check in
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+
+        <FilterButtonGroup
+          label="Filter check-ins by verification method"
+          value={methodFilter}
+          onChange={setMethodFilter}
+          options={[
+            { value: 'all', label: `All (${checkins.length})` },
+            { value: 'gps', label: 'GPS Check-ins' },
+            { value: 'community', label: 'Community Notes' },
+          ]}
+        />
 
         {loading ? (
           <div className="space-y-4">
@@ -290,30 +345,63 @@ export function CheckinsPage() {
           </div>
         ) : error ? (
           <ErrorState message={error} />
-        ) : checkins.length === 0 ? (
-          <EmptyState title="No community check-ins yet" description="Visit any shop profile to publish the first check-in." />
+        ) : visibleCheckins.length === 0 ? (
+          <EmptyState title="No check-ins in this view" description="Visit any shop profile to publish a check-in." />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {checkins.map((chk) => (
-              <article key={chk.id} className="bg-white border border-[#E3E3DD] rounded-xl p-5 space-y-3">
-                <div className="flex items-center justify-between text-xs text-[#575752]">
-                  <span className="font-medium text-[#111111]">{chk.userName}</span>
-                  <span>
-                    {chk.method === 'gps' ? 'GPS check-in' : 'Community'} ·{' '}
-                    {new Date(chk.createdAt).toLocaleDateString()}
-                  </span>
-                </div>
-                <Link
-                  to={`/shop/${chk.shopSlug}`}
-                  className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-[#111111] hover:text-[#C83E2B]"
-                >
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  {chk.shopName}
-                  <span className="text-xs font-sans font-normal text-[#787872]">({chk.district})</span>
-                </Link>
-                <p className="text-sm text-[#575752] leading-relaxed">{chk.note}</p>
-              </article>
-            ))}
+            {visibleCheckins.map((chk) => {
+              const isLiked = likedCheckinSet.has(chk.id);
+              return (
+                <article key={chk.id} className="bg-white border border-[#E3E3DD] rounded-xl p-5 space-y-3 flex flex-col">
+                  <div className="flex items-center justify-between text-xs text-[#575752]">
+                    <span className="font-medium text-[#111111]">{chk.userName}</span>
+                    <span>
+                      {chk.method === 'gps' ? 'GPS check-in' : 'Community'} ·{' '}
+                      {formatShortDate(chk.createdAt)}
+                    </span>
+                  </div>
+                  <Link
+                    to={`/shop/${chk.shopSlug}`}
+                    className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-[#111111] hover:text-[#C83E2B]"
+                  >
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                    {chk.shopName}
+                    <span className="text-xs font-sans font-normal text-[#787872]">({chk.district})</span>
+                  </Link>
+                  <p className="text-sm text-[#575752] leading-relaxed">{chk.note}</p>
+                  <div className="mt-auto pt-3 border-t border-[#EFEFEB] flex items-center justify-between text-xs">
+                    <Link
+                      to={`/shop/${chk.shopSlug}`}
+                      className="inline-flex items-center gap-1 font-medium text-[#575752] hover:text-[#111111] transition-colors"
+                    >
+                      Inspect store
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleLike(chk.id)}
+                      aria-pressed={isLiked}
+                      aria-label={
+                        isLiked
+                          ? `Unlike check-in by ${chk.userName} at ${chk.shopName}`
+                          : `Like check-in by ${chk.userName} at ${chk.shopName}`
+                      }
+                      className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-md inline-flex items-center gap-1.5 font-medium cursor-pointer transition-colors ${
+                        isLiked
+                          ? 'text-[#C83E2B] bg-[#FEF6F5]'
+                          : 'text-[#575752] hover:text-[#111111] hover:bg-[#F7F7F5]'
+                      }`}
+                    >
+                      <Heart
+                        className={`h-3.5 w-3.5 ${isLiked ? 'fill-[#C83E2B]' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono tabular-nums">{chk.likesCount}</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>
@@ -383,7 +471,7 @@ export function ContributorsPublicPage() {
                   <p className="text-sm text-[#575752] leading-relaxed">{camp.description}</p>
                   <div className="pt-3 border-t border-[#EFEFEB] flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
                     <span className="text-[#111111]">
-                      +{camp.pointsPerApprovedTask} pts · {camp.rewardVndPerApprovedTask.toLocaleString()} VND / approved task
+                      +{camp.pointsPerApprovedTask} pts · {formatNumber(camp.rewardVndPerApprovedTask)} VND / approved task
                     </span>
                     <span className="text-[#575752]">
                       {camp.approvedSubmissions}/{camp.targetSubmissions} verified
@@ -442,6 +530,19 @@ export function SubmitShopPage() {
         if (!nextErrors[key]) nextErrors[key] = issue.message;
       }
       setFieldErrors(nextErrors);
+      const fieldIdMap: Record<string, string> = {
+        shopName: 'sub-name',
+        address: 'sub-address',
+        lat: 'sub-lat',
+        lng: 'sub-lng',
+        priceMinVnd: 'sub-min',
+        priceMaxVnd: 'sub-max',
+        notes: 'sub-notes',
+      };
+      const firstKey = Object.keys(nextErrors)[0];
+      if (firstKey && fieldIdMap[firstKey]) {
+        document.getElementById(fieldIdMap[firstKey])?.focus();
+      }
       return;
     }
 
@@ -572,7 +673,15 @@ export function SubmitShopPage() {
           </div>
 
           <FormField id="sub-ig" label="Instagram Handle (optional)">
-            <Input id="sub-ig" value={instagramHandle} onChange={(e) => setInstagramHandle(e.target.value)} placeholder="@shop.saigon" />
+            <Input
+              id="sub-ig"
+              name="instagramHandle"
+              autoComplete="off"
+              spellCheck={false}
+              value={instagramHandle}
+              onChange={(e) => setInstagramHandle(e.target.value)}
+              placeholder="@shop.saigon"
+            />
           </FormField>
 
           <FormField id="sub-notes" label="Field Verification Notes" error={fieldErrors.notes} required>

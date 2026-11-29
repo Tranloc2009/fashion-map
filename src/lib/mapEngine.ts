@@ -33,11 +33,13 @@ export interface ResolvedMapStyle {
 export function resolveMapStyle(options: {
   preferredProvider?: MapProviderId;
   geoapifyApiKey?: string;
+  externalEnabled?: boolean;
 }): ResolvedMapStyle {
   const apiKey = options.geoapifyApiKey?.trim() ?? '';
+  const externalEnabled = options.externalEnabled ?? true;
   const wantsGeoapify = (options.preferredProvider ?? 'geoapify') === 'geoapify';
 
-  if (wantsGeoapify && apiKey.length > 0) {
+  if (externalEnabled && wantsGeoapify && apiKey.length > 0) {
     const encodedKey = encodeURIComponent(apiKey);
     return {
       provider: 'geoapify',
@@ -50,7 +52,7 @@ export function resolveMapStyle(options: {
   return {
     provider: 'carto-fallback',
     styleUrl: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
-    attributionLabel: 'CARTO Positron · OSM',
+    attributionLabel: 'CARTO Positron · Demo Map',
     usesApiKey: false,
   };
 }
@@ -244,4 +246,70 @@ export function formatVndRange(minVnd: number, maxVnd: number): string {
     return `${Math.round(value / 1_000)}k`;
   };
   return `${formatShort(minVnd)}–${formatShort(maxVnd)} VND`;
+}
+
+export type ShopSortKey = 'featured' | 'price-asc' | 'price-desc' | 'checkins' | 'rating';
+
+export function sortShops(shops: Shop[], sortKey: ShopSortKey): Shop[] {
+  const list = [...shops];
+  switch (sortKey) {
+    case 'price-asc':
+      return list.sort((a, b) => a.priceMinVnd - b.priceMinVnd);
+    case 'price-desc':
+      return list.sort((a, b) => b.priceMaxVnd - a.priceMaxVnd);
+    case 'checkins':
+      return list.sort((a, b) => b.checkinCount - a.checkinCount);
+    case 'rating':
+      return list.sort((a, b) => b.ratingAvg - a.ratingAvg || b.reviewCount - a.reviewCount);
+    case 'featured':
+    default:
+      return list;
+  }
+}
+
+export interface ShopOpenStatus {
+  isOpen: boolean;
+  label: string;
+  todayHoursText: string;
+  dayOfWeek: number;
+}
+
+/**
+ * Computes live Open/Closed state in Ho Chi Minh City local time (UTC+7).
+ */
+export function computeHcmcOpenStatus(
+  shop: Pick<Shop, 'openingHours'>,
+  referenceDate: Date = new Date()
+): ShopOpenStatus {
+  // Convert UTC timestamp to Asia/Ho_Chi_Minh (UTC+7 fixed offset)
+  const utcMs = referenceDate.getTime() + referenceDate.getTimezoneOffset() * 60_000;
+  const hcmcDate = new Date(utcMs + 7 * 3_600_000);
+  const dayOfWeek = hcmcDate.getDay();
+  const currentMins = hcmcDate.getHours() * 60 + hcmcDate.getMinutes();
+
+  const today = shop.openingHours.find((h) => h.dayOfWeek === dayOfWeek) ?? shop.openingHours[0];
+  if (!today || today.isClosed) {
+    return {
+      isOpen: false,
+      label: 'Closed today',
+      todayHoursText: 'Closed',
+      dayOfWeek,
+    };
+  }
+
+  const parseMins = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+  };
+
+  const openMins = parseMins(today.openTime);
+  const closeMins = parseMins(today.closeTime);
+  const isOpen = currentMins >= openMins && currentMins < closeMins;
+
+  return {
+    isOpen,
+    label: isOpen ? `Open until ${today.closeTime}` : `Opens ${today.openTime}`,
+    todayHoursText: `${today.openTime} – ${today.closeTime}`,
+    dayOfWeek,
+  };
 }

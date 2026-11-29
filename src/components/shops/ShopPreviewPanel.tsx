@@ -1,19 +1,41 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Clock, ExternalLink, MapPin, Navigation } from 'lucide-react';
+import { Bookmark, Clock, ExternalLink, MapPin, Navigation, Share2 } from 'lucide-react';
 import type { Shop } from '../../types/domain';
-import { buildExternalDirectionsUrl, formatVndRange } from '../../lib/mapEngine';
+import {
+  buildExternalDirectionsUrl,
+  computeHcmcOpenStatus,
+  formatVndRange,
+} from '../../lib/mapEngine';
 import { useAppState } from '../../hooks/useAppState';
 import { useToast } from '../ui/Toast';
 import { ResilientImage } from '../ui/Primitives';
 
 export function ShopPreviewPanel({ shop }: { shop: Shop }) {
-  const { savedShopSlugs, toggleSaveShop } = useAppState();
+  const { savedShopSet, toggleSaveShop } = useAppState();
   const { pushToast } = useToast();
-  const isSaved = savedShopSlugs.includes(shop.slug);
+  const isSaved = savedShopSet.has(shop.slug);
   const primaryPhoto = shop.photos.find((p) => p.isPrimary) ?? shop.photos[0];
-  const todayHours = shop.openingHours[new Date().getDay()] ?? shop.openingHours[0];
+  const openStatus = computeHcmcOpenStatus(shop);
   const directionsUrl = buildExternalDirectionsUrl(shop);
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/shop/${shop.slug}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${shop.name} — LOCALFIT`, url: shareUrl });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        pushToast(`Copied link to ${shop.name}`, 'success');
+        return;
+      }
+      pushToast(`Share URL: /shop/${shop.slug}`, 'neutral');
+    } catch {
+      // User dismissed native share dialog
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -27,16 +49,14 @@ export function ShopPreviewPanel({ shop }: { shop: Shop }) {
       </div>
 
       <div>
-        <div className="flex items-center gap-1.5 text-xs text-[#575752]">
+        <div className="flex items-center flex-wrap gap-1.5 text-xs text-[#575752]">
           <span className="font-medium text-[#111111]">{shop.categoryName}</span>
           <span aria-hidden="true">·</span>
           <span>{shop.district}</span>
-          {shop.isVerified && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-[#166534] font-medium">Verified</span>
-            </>
-          )}
+          <span aria-hidden="true">·</span>
+          <span className={openStatus.isOpen ? 'text-[#166534] font-medium' : 'text-[#787872]'}>
+            {openStatus.label}
+          </span>
         </div>
         <h3 className="mt-1 font-display text-xl font-bold text-[#111111]">{shop.name}</h3>
         <p className="mt-1.5 text-sm text-[#575752] leading-relaxed">{shop.tagline}</p>
@@ -49,11 +69,7 @@ export function ShopPreviewPanel({ shop }: { shop: Shop }) {
         </div>
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-[#111111] shrink-0" aria-hidden="true" />
-          <dd>
-            {todayHours?.isClosed
-              ? `Closed (${todayHours.dayLabel})`
-              : `${todayHours?.openTime ?? '10:00'} – ${todayHours?.closeTime ?? '21:00'} (${todayHours?.dayLabel ?? 'Daily'})`}
-          </dd>
+          <dd>Today (Saigon): {openStatus.todayHoursText}</dd>
         </div>
         <div className="flex items-center justify-between pt-1">
           <dt>Observed price band</dt>
@@ -80,6 +96,14 @@ export function ShopPreviewPanel({ shop }: { shop: Shop }) {
           Directions
           <ExternalLink className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
         </a>
+        <button
+          type="button"
+          onClick={handleShare}
+          aria-label={`Share ${shop.name}`}
+          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-[#D8D8D1] bg-white hover:bg-[#EFEFEB] cursor-pointer"
+        >
+          <Share2 className="h-4 w-4 text-[#111111]" aria-hidden="true" />
+        </button>
         <button
           type="button"
           onClick={() => {

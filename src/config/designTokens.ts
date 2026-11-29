@@ -2,7 +2,7 @@ export const DESIGN_TOKENS = {
   brand: {
     name: 'LOCALFIT',
     market: 'Ho Chi Minh City, Vietnam',
-    direction: 'Streetwear Editorial × Modern Map Interface',
+    direction: 'Streetwear Editorial × Urban Discovery × Modern Map',
   },
   colors: {
     canvas: '#F7F7F5',
@@ -59,5 +59,17 @@ export const DESIGN_TOKENS = {
     hairline: '0 0 0 1px rgba(17, 17, 17, 0.08)',
     elevated: '0 8px 24px -6px rgba(17, 17, 17, 0.12)',
     sheet: '0 -8px 30px rgba(17, 17, 17, 0.14)',
+  },
+  focusRing: '0 0 0 2px #F7F7F5, 0 0 0 4px #111111',
+  motion: {
+    editorialEase: [0.16, 1, 0.3, 1] as const,
+    fastMs: 150,
+    standardMs: 220,
+    sheetMs: 240,
+  },
+  touch: {
+    mobileMinPx: 44,
+    desktopMinPx: 40,
+    mobileStickyCapPercent: 15,
   },
 } as const;

@@ -1,6 +1,10 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react';
+import { DESIGN_TOKENS } from '../../config/designTokens';
 import { Button } from './Button';
+
+const EDITORIAL_EASE = DESIGN_TOKENS.motion.editorialEase;
 
 export function Card({
   className = '',
@@ -27,43 +31,183 @@ export function Modal({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    window.requestAnimationFrame(() => panelRef.current?.focus());
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocused?.focus?.();
+    };
   }, [open, onClose]);
 
-  if (!open) return null;
+  return (
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] overscroll-contain"
+          onClick={onClose}
+        >
+          <motion.div
+            ref={panelRef}
+            tabIndex={-1}
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
+            className="w-full max-w-lg rounded-xl bg-white border border-[#E3E3DD] shadow-xl overflow-hidden focus:outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E3E3DD]">
+              <h2 className="font-display text-lg font-semibold text-[#111111] truncate pr-2">
+                {title}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={`Close ${title}`}
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111] hover:bg-[#EFEFEB] cursor-pointer transition-colors shrink-0"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="p-5 max-h-[75vh] overflow-y-auto overscroll-contain">{children}</div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+export function LightboxModal({
+  open,
+  photos,
+  initialIndex = 0,
+  onClose,
+}: {
+  open: boolean;
+  photos: Array<{ id: string; url: string; alt: string; caption?: string }>;
+  initialIndex?: number;
+  onClose: () => void;
+}) {
+  const [index, setIndex] = useState(initialIndex);
+
+  useEffect(() => {
+    setIndex(initialIndex);
+  }, [initialIndex, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight' && photos.length > 1) {
+        setIndex((i) => (i + 1) % photos.length);
+      }
+      if (e.key === 'ArrowLeft' && photos.length > 1) {
+        setIndex((i) => (i - 1 + photos.length) % photos.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, photos.length, onClose]);
+
+  const current = photos[index] ?? photos[0];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg rounded-xl bg-white border border-[#E3E3DD] shadow-xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E3E3DD]">
-          <h2 className="font-display text-lg font-semibold text-[#111111]">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={`Close ${title}`}
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111] hover:bg-[#EFEFEB] cursor-pointer"
+    <AnimatePresence>
+      {open && current ? (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Storefront photography viewer"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4 overscroll-contain"
+          onClick={onClose}
+        >
+          <div
+            className="w-full max-w-4xl flex items-center justify-between text-[#F7F7F5] mb-3"
+            onClick={(e) => e.stopPropagation()}
           >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="p-5 max-h-[75vh] overflow-y-auto">{children}</div>
-      </div>
-    </div>
+            <span className="font-mono text-xs tabular-nums opacity-80">
+              {index + 1} / {photos.length}
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close photo viewer"
+              className="min-h-[44px] min-w-[44px] rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          <motion.div
+            key={current.id}
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
+            className="relative w-full max-w-4xl aspect-[16/10] rounded-lg overflow-hidden bg-[#1A1A18]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={current.url}
+              alt={current.alt}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              className="w-full h-full object-contain"
+            />
+            {photos.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIndex((i) => (i - 1 + photos.length) % photos.length)}
+                  aria-label="Previous photo"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/60 text-white hover:bg-black/85 flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIndex((i) => (i + 1) % photos.length)}
+                  aria-label="Next photo"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/60 text-white hover:bg-black/85 flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </>
+            ) : null}
+          </motion.div>
+
+          <p className="mt-3 text-xs text-white/80 text-center max-w-2xl">
+            {current.caption || current.alt}
+          </p>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
 
@@ -78,37 +222,84 @@ export function BottomSheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  if (!open) return null;
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setExpanded(false);
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 lg:hidden"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-h-[80vh] rounded-t-2xl bg-white border-t border-[#E3E3DD] shadow-2xl flex flex-col overflow-hidden pb-safe"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="pt-2.5 pb-1 flex justify-center">
-          <span className="h-1.5 w-10 rounded-full bg-[#D1D1CA]" aria-hidden="true" />
-        </div>
-        <div className="flex items-center justify-between px-5 py-2.5 border-b border-[#E3E3DD]">
-          <h3 className="font-display text-base font-semibold text-[#111111] truncate">{title}</h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={`Close ${title}`}
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111]"
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 lg:hidden overscroll-contain"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
+            className={`w-full ${
+              expanded ? 'max-h-[90vh]' : 'max-h-[72vh]'
+            } rounded-t-2xl bg-white border-t border-[#E3E3DD] shadow-2xl flex flex-col overflow-hidden pb-safe`}
+            onClick={(e) => e.stopPropagation()}
           >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
-      </div>
-    </div>
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              aria-label={expanded ? 'Collapse sheet' : 'Expand sheet'}
+              className="pt-2.5 pb-1 flex justify-center w-full cursor-pointer"
+            >
+              <span className="h-1.5 w-10 rounded-full bg-[#D1D1CA]" aria-hidden="true" />
+            </button>
+            <div className="flex items-center justify-between px-5 py-2 border-b border-[#E3E3DD]">
+              <h3 className="font-display text-base font-semibold text-[#111111] truncate pr-2">
+                {title}
+              </h3>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setExpanded((prev) => !prev)}
+                  aria-label={expanded ? 'Reduce sheet height' : 'Expand sheet height'}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111] cursor-pointer"
+                >
+                  {expanded ? (
+                    <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={`Close ${title}`}
+                  className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111] cursor-pointer"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="p-5 overflow-y-auto overscroll-contain">{children}</div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
 
@@ -133,7 +324,7 @@ export function FilterButtonGroup<T extends string>({
             type="button"
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
-            className={`min-h-[40px] px-3.5 py-2 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer border ${
+            className={`min-h-[44px] sm:min-h-[40px] px-3.5 py-2 text-xs font-medium rounded-md whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer border active:scale-[0.98] ${
               active
                 ? 'bg-[#111111] text-[#F7F7F5] border-[#111111]'
                 : 'bg-white text-[#575752] border-[#E3E3DD] hover:border-[#111111] hover:text-[#111111]'
@@ -153,7 +344,7 @@ export function SkeletonBlock({ className = 'h-4 w-full' }: { className?: string
 
 export function ShopGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Loading shops">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Loading stores…">
       {Array.from({ length: count }).map((_, idx) => (
         <div key={idx} className="bg-white border border-[#E3E3DD] rounded-lg overflow-hidden">
           <SkeletonBlock className="aspect-[4/3] w-full rounded-none" />
@@ -183,13 +374,13 @@ export function EmptyState({
     <div className="rounded-lg border border-[#E3E3DD] bg-white px-6 py-12 text-center">
       <h3 className="font-display text-lg font-semibold text-[#111111]">{title}</h3>
       <p className="mt-2 max-w-md mx-auto text-sm text-[#575752] leading-relaxed">{description}</p>
-      {actionLabel && onAction && (
+      {actionLabel && onAction ? (
         <div className="mt-5">
           <Button variant="secondary" onClick={onAction}>
             {actionLabel}
           </Button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -206,17 +397,18 @@ export function ErrorState({
   return (
     <div
       role="alert"
+      aria-live="polite"
       className="rounded-lg border border-[#F5C6C0] bg-[#FEF6F5] px-6 py-8 text-center"
     >
       <h3 className="font-display text-base font-semibold text-[#991B1B]">{title}</h3>
       <p className="mt-1.5 max-w-md mx-auto text-sm text-[#7F1D1D]">{message}</p>
-      {onRetry && (
+      {onRetry ? (
         <div className="mt-4">
           <Button variant="secondary" size="sm" onClick={onRetry}>
             Try again
           </Button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -226,11 +418,13 @@ export function ResilientImage({
   alt,
   className = '',
   fallbackTitle,
+  priority = false,
 }: {
   src?: string;
   alt: string;
   className?: string;
   fallbackTitle?: string;
+  priority?: boolean;
 }) {
   const [failed, setFailed] = React.useState(false);
 
@@ -254,6 +448,9 @@ export function ResilientImage({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      decoding="async"
       onError={() => setFailed(true)}
       className={className}
     />

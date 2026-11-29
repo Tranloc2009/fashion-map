@@ -39,7 +39,7 @@ export function PortalLayout({
                   to={item.to}
                   end={item.to === '/profile' || item.to === '/admin'}
                   className={({ isActive }) =>
-                    `min-h-[40px] px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap shrink-0 flex items-center transition-colors ${
+                    `min-h-[44px] lg:min-h-[40px] px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap shrink-0 flex items-center transition-[background-color,color] duration-150 ${
                       isActive
                         ? 'bg-[#111111] text-[#F7F7F5]'
                         : 'text-[#575752] hover:bg-[#EFEFEB] hover:text-[#111111]'

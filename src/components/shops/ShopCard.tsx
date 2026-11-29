@@ -1,17 +1,26 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, MapPin } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Bookmark, Eye, MapPin } from 'lucide-react';
 import type { Shop } from '../../types/domain';
-import { formatVndRange } from '../../lib/mapEngine';
+import { computeHcmcOpenStatus, formatVndRange } from '../../lib/mapEngine';
 import { useAppState } from '../../hooks/useAppState';
 import { useToast } from '../ui/Toast';
 import { ResilientImage } from '../ui/Primitives';
 
-export function ShopCard({ shop }: { shop: Shop }) {
-  const { savedShopSlugs, toggleSaveShop } = useAppState();
+export const ShopCard = React.memo(function ShopCard({
+  shop,
+  onQuickView,
+}: {
+  shop: Shop;
+  onQuickView?: (shop: Shop) => void;
+}) {
+  const { savedShopSet, toggleSaveShop } = useAppState();
   const { pushToast } = useToast();
-  const isSaved = savedShopSlugs.includes(shop.slug);
+  const isSaved = savedShopSet.has(shop.slug);
   const primaryPhoto = shop.photos.find((p) => p.isPrimary) ?? shop.photos[0];
+  const secondaryPhoto = shop.photos.find((p) => p.id !== primaryPhoto?.id);
+  const openStatus = computeHcmcOpenStatus(shop);
 
   const handleSave = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -24,7 +33,7 @@ export function ShopCard({ shop }: { shop: Shop }) {
   };
 
   return (
-    <article className="group bg-white border border-[#E3E3DD] rounded-lg overflow-hidden transition-transform duration-150 hover:-translate-y-0.5 hover:border-[#C5C5BC] flex flex-col">
+    <article className="group bg-white border border-[#E3E3DD] rounded-lg overflow-hidden transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[#C5C5BC] hover:shadow-[0_10px_24px_-12px_rgba(17,17,17,0.16)] flex flex-col">
       <div className="relative aspect-[4/3] bg-[#EAEAE4] overflow-hidden">
         <Link to={`/shop/${shop.slug}`} className="block w-full h-full">
           <ResilientImage
@@ -33,33 +42,59 @@ export function ShopCard({ shop }: { shop: Shop }) {
             fallbackTitle={shop.name}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
+          {secondaryPhoto && (
+            <ResilientImage
+              src={secondaryPhoto.url}
+              alt={secondaryPhoto.alt}
+              fallbackTitle={shop.name}
+              className="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            />
+          )}
         </Link>
-        <button
-          type="button"
-          onClick={handleSave}
-          aria-label={isSaved ? `Remove ${shop.name} from saved shops` : `Save ${shop.name}`}
-          aria-pressed={isSaved}
-          className="absolute top-3 right-3 min-h-[40px] min-w-[40px] rounded-md bg-white/92 backdrop-blur-sm border border-[#E3E3DD] flex items-center justify-center text-[#111111] hover:bg-white transition-colors cursor-pointer"
-        >
-          <Bookmark
-            className={`h-4 w-4 ${isSaved ? 'fill-[#C83E2B] text-[#C83E2B]' : 'text-[#111111]'}`}
-            aria-hidden="true"
-          />
-        </button>
+
+        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+          {onQuickView && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onQuickView(shop);
+              }}
+              aria-label={`Quick preview ${shop.name}`}
+              className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] rounded-md bg-white/92 backdrop-blur-sm border border-[#E3E3DD] flex items-center justify-center text-[#111111] hover:bg-white transition-colors cursor-pointer"
+            >
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.9 }}
+            onClick={handleSave}
+            aria-label={isSaved ? `Remove ${shop.name} from saved shops` : `Save ${shop.name}`}
+            aria-pressed={isSaved}
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] rounded-md bg-white/92 backdrop-blur-sm border border-[#E3E3DD] flex items-center justify-center text-[#111111] hover:bg-white transition-colors cursor-pointer"
+          >
+            <Bookmark
+              className={`h-4 w-4 transition-colors ${
+                isSaved ? 'fill-[#C83E2B] text-[#C83E2B]' : 'text-[#111111]'
+              }`}
+              aria-hidden="true"
+            />
+          </motion.button>
+        </div>
       </div>
 
       <div className="p-5 flex-1 flex flex-col">
-        {/* Zero-pill editorial metadata line */}
+        {/* Clean unboxed metadata with typographic separators */}
         <div className="flex items-center flex-wrap gap-1.5 text-xs text-[#575752]">
           <span className="font-medium text-[#111111]">{shop.categoryName}</span>
           <span aria-hidden="true">·</span>
           <span>{shop.district}</span>
-          {shop.isVerified && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-[#166534] font-medium">Verified</span>
-            </>
-          )}
+          <span aria-hidden="true">·</span>
+          <span className={openStatus.isOpen ? 'text-[#166534] font-medium' : 'text-[#787872]'}>
+            {openStatus.label}
+          </span>
         </div>
 
         <h3 className="mt-1.5 font-display text-lg font-semibold text-[#111111] leading-snug">
@@ -84,4 +119,4 @@ export function ShopCard({ shop }: { shop: Shop }) {
       </div>
     </article>
   );
-}
+});
