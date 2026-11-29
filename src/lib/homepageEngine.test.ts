@@ -33,10 +33,15 @@ test('buildGlobalSearchSuggestions returns popular discovery shortcuts when quer
 test('buildGlobalSearchSuggestions matches shops, categories, areas, and collections accurately', () => {
   const vintage = buildGlobalSearchSuggestions('vintage', catalog);
   assert.ok(vintage.some((s) => s.kind === 'shop' && s.href === '/shop/khu-14-vintage-archive'));
-  assert.ok(vintage.some((s) => s.kind === 'category' && s.href === '/category/vintage'));
+  assert.ok(vintage.some((s) => s.kind === 'category' && s.href === '/discover?category=vintage'));
 
   const thaoDien = buildGlobalSearchSuggestions('Thao Dien', catalog);
-  assert.ok(thaoDien.some((s) => s.kind === 'area' && s.href === '/area/thao-dien'));
+  assert.ok(thaoDien.some((s) => s.kind === 'area' && s.href === '/discover?area=thao-dien'));
+
+  const thaoDienAccented = buildGlobalSearchSuggestions('Thảo Điền', catalog);
+  assert.ok(
+    thaoDienAccented.some((s) => s.kind === 'area' && s.href === '/discover?area=thao-dien')
+  );
 
   const selvedge = buildGlobalSearchSuggestions('Selvedge', catalog);
   assert.ok(selvedge.some((s) => s.kind === 'collection'));

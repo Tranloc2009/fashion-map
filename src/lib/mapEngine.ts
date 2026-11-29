@@ -1,5 +1,10 @@
 import type { PriceTier, Shop, ShopCategorySlug } from '../types/domain';
 import { DESIGN_TOKENS } from '../config/designTokens';
+import {
+  isPriceFilterMatch,
+  matchesVietnameseQuery,
+  type PriceFilterValue,
+} from './searchEngine';
 
 export const HCMC_CENTER = {
   lng: 106.7009,
@@ -173,15 +178,17 @@ export interface ShopFilterCriteria {
   category?: ShopCategorySlug | 'all';
   style?: string | 'all';
   area?: string | 'all';
-  priceTier?: PriceTier | 'all';
+  priceTier?: PriceFilterValue;
   verifiedOnly?: boolean;
   openNowOnly?: boolean;
   bounds?: MapViewportBounds | null;
+  maxDistanceKm?: number | null;
+  userLocation?: { lat: number; lng: number } | null;
   referenceDate?: Date;
 }
 
 export function filterShops(shops: Shop[], criteria: ShopFilterCriteria): Shop[] {
-  const normalizedQuery = (criteria.query ?? '').trim().toLowerCase();
+  const rawQuery = (criteria.query ?? '').trim();
 
   return shops.filter((shop) => {
     if (criteria.category && criteria.category !== 'all' && shop.categorySlug !== criteria.category) {
@@ -193,7 +200,7 @@ export function filterShops(shops: Shop[], criteria: ShopFilterCriteria): Shop[]
     if (criteria.area && criteria.area !== 'all' && shop.areaSlug !== criteria.area) {
       return false;
     }
-    if (criteria.priceTier && criteria.priceTier !== 'all' && shop.priceTier !== criteria.priceTier) {
+    if (criteria.priceTier && criteria.priceTier !== 'all' && !isPriceFilterMatch(shop, criteria.priceTier)) {
       return false;
     }
     if (criteria.verifiedOnly && !shop.isVerified) {
@@ -205,18 +212,29 @@ export function filterShops(shops: Shop[], criteria: ShopFilterCriteria): Shop[]
     if (criteria.bounds && !isShopWithinBounds(shop, criteria.bounds)) {
       return false;
     }
-    if (normalizedQuery.length > 0) {
-      const haystack = [
+    if (
+      typeof criteria.maxDistanceKm === 'number' &&
+      Number.isFinite(criteria.maxDistanceKm) &&
+      criteria.maxDistanceKm > 0
+    ) {
+      const origin = criteria.userLocation ?? HCMC_CENTER;
+      if (haversineDistanceKm(origin, shop) > criteria.maxDistanceKm) {
+        return false;
+      }
+    }
+    if (rawQuery.length > 0) {
+      const matched = matchesVietnameseQuery(rawQuery, [
         shop.name,
         shop.tagline,
+        shop.description,
         shop.district,
+        shop.areaSlug.replace(/-/g, ' '),
         shop.address,
         shop.categoryName,
-        ...shop.styleSlugs,
-      ]
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(normalizedQuery)) {
+        shop.categorySlug.replace(/-/g, ' '),
+        ...shop.styleSlugs.map((slug) => slug.replace(/-/g, ' ')),
+      ]);
+      if (!matched) {
         return false;
       }
     }
@@ -322,9 +340,13 @@ export function formatVndRange(minVnd: number, maxVnd: number): string {
   return `${formatShort(minVnd)}–${formatShort(maxVnd)} VND`;
 }
 
-export type ShopSortKey = 'featured' | 'price-asc' | 'price-desc' | 'checkins' | 'rating';
+export type ShopSortKey = 'featured' | 'price-asc' | 'price-desc' | 'checkins' | 'rating' | 'distance';
 
-export function sortShops(shops: Shop[], sortKey: ShopSortKey): Shop[] {
+export function sortShops(
+  shops: Shop[],
+  sortKey: ShopSortKey,
+  origin: { lat: number; lng: number } = HCMC_CENTER
+): Shop[] {
   const list = [...shops];
   switch (sortKey) {
     case 'price-asc':
@@ -335,6 +357,8 @@ export function sortShops(shops: Shop[], sortKey: ShopSortKey): Shop[] {
       return list.sort((a, b) => b.checkinCount - a.checkinCount);
     case 'rating':
       return list.sort((a, b) => b.ratingAvg - a.ratingAvg || b.reviewCount - a.reviewCount);
+    case 'distance':
+      return list.sort((a, b) => haversineDistanceKm(origin, a) - haversineDistanceKm(origin, b));
     case 'featured':
     default:
       return list;

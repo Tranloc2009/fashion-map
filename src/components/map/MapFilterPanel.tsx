@@ -1,6 +1,7 @@
 import React from 'react';
-import type { Area, PriceTier, ShopCategorySlug, StyleTag } from '../../types/domain';
+import type { Area, ShopCategorySlug, StyleTag } from '../../types/domain';
 import type { ShopSortKey } from '../../lib/mapEngine';
+import type { PriceFilterValue } from '../../lib/searchEngine';
 
 interface MapFilterPanelProps {
   idPrefix: string;
@@ -8,7 +9,7 @@ interface MapFilterPanelProps {
   styles: StyleTag[];
   selectedArea: string;
   selectedStyle: string;
-  selectedPriceTier: PriceTier | 'all';
+  selectedPriceTier: PriceFilterValue;
   verifiedOnly: boolean;
   openNowOnly: boolean;
   sortKey: ShopSortKey;
@@ -16,7 +17,7 @@ interface MapFilterPanelProps {
   selectedCategory?: ShopCategorySlug | 'all';
   onAreaChange: (area: string) => void;
   onStyleChange: (style: string) => void;
-  onPriceTierChange: (tier: PriceTier | 'all') => void;
+  onPriceTierChange: (tier: PriceFilterValue) => void;
   onVerifiedOnlyChange: (checked: boolean) => void;
   onOpenNowOnlyChange: (checked: boolean) => void;
   onSortChange: (sort: ShopSortKey) => void;
@@ -24,12 +25,13 @@ interface MapFilterPanelProps {
   onApplyClose?: () => void;
 }
 
-const PRICE_OPTIONS: Array<{ value: PriceTier | 'all'; label: string }> = [
-  { value: 'all', label: 'Any' },
-  { value: 'budget', label: '$' },
-  { value: 'mid', label: '$$' },
-  { value: 'premium', label: '$$$' },
-  { value: 'luxury', label: '$$$$' },
+const PRICE_OPTIONS: Array<{ value: PriceFilterValue; label: string; title: string }> = [
+  { value: 'all', label: 'Any', title: 'Any price' },
+  { value: 'under-200k', label: '<200k', title: 'Under 200,000 VND' },
+  { value: 'budget', label: '$', title: 'Budget (Under 400k)' },
+  { value: 'mid', label: '$$', title: 'Mid-Range' },
+  { value: 'premium', label: '$$$', title: 'Premium' },
+  { value: 'luxury', label: '$$$$', title: 'Atelier / Archive' },
 ];
 
 export function MapFilterPanel({
@@ -91,6 +93,7 @@ export function MapFilterPanel({
             className="w-full min-h-[40px] px-2.5 rounded-md border border-[#D8D8D1] bg-white text-xs font-medium text-[#111111] focus-visible:border-[#111111]"
           >
             <option value="featured">Featured</option>
+            <option value="distance">Nearest first</option>
             <option value="price-asc">Price: Low–High</option>
             <option value="price-desc">Price: High–Low</option>
             <option value="checkins">Most Check-ins</option>
@@ -99,7 +102,7 @@ export function MapFilterPanel({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="space-y-2.5">
         <div>
           <label
             htmlFor={`${idPrefix}-style`}
@@ -127,7 +130,7 @@ export function MapFilterPanel({
           <div
             role="group"
             aria-label="Filter by price band"
-            className="grid grid-cols-5 gap-1 rounded-md border border-[#E3E3DD] bg-[#F7F7F5] p-0.5"
+            className="grid grid-cols-6 gap-1 rounded-md border border-[#E3E3DD] bg-[#F7F7F5] p-0.5"
           >
             {PRICE_OPTIONS.map((opt) => {
               const active = selectedPriceTier === opt.value;
@@ -135,9 +138,10 @@ export function MapFilterPanel({
                 <button
                   key={opt.value}
                   type="button"
+                  title={opt.title}
                   onClick={() => onPriceTierChange(opt.value)}
                   aria-pressed={active}
-                  className={`min-h-[34px] rounded text-xs font-mono font-medium cursor-pointer transition-colors ${
+                  className={`min-h-[34px] rounded text-[11px] font-mono font-medium cursor-pointer transition-colors ${
                     active
                       ? 'bg-[#111111] text-[#F7F7F5]'
                       : 'text-[#575752] hover:text-[#111111]'

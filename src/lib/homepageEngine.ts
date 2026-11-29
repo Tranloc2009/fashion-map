@@ -1,5 +1,6 @@
 import type { Area, Category, Collection, Shop } from '../types/domain';
 import { formatVndRange } from './mapEngine';
+import { matchesVietnameseQuery, normalizeVietnameseSearch } from './searchEngine';
 
 export type SearchSuggestionKind = 'shop' | 'category' | 'area' | 'collection';
 
@@ -19,15 +20,11 @@ export interface SearchCatalogData {
   collections?: Collection[];
 }
 
-function normalizeText(value: string): string {
-  return value.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 export function buildGlobalSearchSuggestions(
   rawQuery: string,
   catalog: SearchCatalogData
 ): SearchSuggestion[] {
-  const query = normalizeText(rawQuery);
+  const query = normalizeVietnameseSearch(rawQuery);
 
   if (!query) {
     const popularShops: SearchSuggestion[] = selectTrendingShops(catalog.shops, 3).map((shop) => ({
@@ -45,26 +42,25 @@ export function buildGlobalSearchSuggestions(
       label: cat.name,
       subtitle: 'Category directory',
       meta: `${cat.shopCount} shops`,
-      href: `/category/${cat.slug}`,
+      href: `/discover?category=${encodeURIComponent(cat.slug)}`,
     }));
 
     return [...popularShops, ...popularCategories];
   }
 
   const shopMatches: SearchSuggestion[] = catalog.shops
-    .filter((shop) => {
-      const haystack = [
+    .filter((shop) =>
+      matchesVietnameseQuery(rawQuery, [
         shop.name,
         shop.tagline,
         shop.categoryName,
+        shop.categorySlug.replace(/-/g, ' '),
         shop.district,
+        shop.areaSlug.replace(/-/g, ' '),
         shop.address,
-        ...shop.styleSlugs,
-      ]
-        .join(' ')
-        .toLowerCase();
-      return haystack.includes(query);
-    })
+        ...shop.styleSlugs.map((slug) => slug.replace(/-/g, ' ')),
+      ])
+    )
     .slice(0, 5)
     .map((shop) => ({
       id: `shop-${shop.slug}`,
@@ -76,12 +72,7 @@ export function buildGlobalSearchSuggestions(
     }));
 
   const categoryMatches: SearchSuggestion[] = catalog.categories
-    .filter(
-      (cat) =>
-        cat.name.toLowerCase().includes(query) ||
-        cat.slug.toLowerCase().includes(query) ||
-        cat.description.toLowerCase().includes(query)
-    )
+    .filter((cat) => matchesVietnameseQuery(rawQuery, [cat.name, cat.slug, cat.description]))
     .slice(0, 2)
     .map((cat) => ({
       id: `cat-${cat.slug}`,
@@ -89,15 +80,12 @@ export function buildGlobalSearchSuggestions(
       label: cat.name,
       subtitle: 'Category',
       meta: `${cat.shopCount} shops`,
-      href: `/category/${cat.slug}`,
+      href: `/discover?category=${encodeURIComponent(cat.slug)}`,
     }));
 
   const areaMatches: SearchSuggestion[] = catalog.areas
-    .filter(
-      (area) =>
-        area.name.toLowerCase().includes(query) ||
-        area.district.toLowerCase().includes(query) ||
-        area.description.toLowerCase().includes(query)
+    .filter((area) =>
+      matchesVietnameseQuery(rawQuery, [area.name, area.district, area.slug, area.description])
     )
     .slice(0, 2)
     .map((area) => ({
@@ -106,14 +94,11 @@ export function buildGlobalSearchSuggestions(
       label: area.name,
       subtitle: 'Saigon neighborhood',
       meta: `${area.shopCount} shops`,
-      href: `/area/${area.slug}`,
+      href: `/discover?area=${encodeURIComponent(area.slug)}`,
     }));
 
   const collectionMatches: SearchSuggestion[] = (catalog.collections ?? [])
-    .filter(
-      (col) =>
-        col.title.toLowerCase().includes(query) || col.description.toLowerCase().includes(query)
-    )
+    .filter((col) => matchesVietnameseQuery(rawQuery, [col.title, col.description]))
     .slice(0, 2)
     .map((col) => ({
       id: `col-${col.slug}`,

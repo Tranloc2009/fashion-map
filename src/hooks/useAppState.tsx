@@ -14,6 +14,7 @@ import type {
   Area,
   Category,
   Collection,
+  Deal,
   Shop,
   StyleTag,
   UserRoleName,
@@ -89,6 +90,22 @@ const INITIAL_USER_COLLECTIONS: Collection[] = [
   },
 ];
 
+const SAVED_SHOPS_STORAGE_KEY = 'localfit:saved-shops:v1';
+const DEFAULT_SAVED_SHOP_SLUGS = ['khu-14-vintage-archive', 'tinh-tram-studio'];
+
+function readPersistedSavedShops(): string[] {
+  if (typeof window === 'undefined') return DEFAULT_SAVED_SHOP_SLUGS;
+  try {
+    const raw = window.localStorage.getItem(SAVED_SHOPS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SAVED_SHOP_SLUGS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DEFAULT_SAVED_SHOP_SLUGS;
+    return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  } catch {
+    return DEFAULT_SAVED_SHOP_SLUGS;
+  }
+}
+
 interface AppStateContextValue {
   user: AppUser;
   demoSimulationAllowed: boolean;
@@ -97,6 +114,8 @@ interface AppStateContextValue {
   signOutDemo: () => void;
   shops: Shop[];
   shopBySlugMap: ReadonlyMap<string, Shop>;
+  deals: Deal[];
+  dealsByShopSlug: ReadonlyMap<string, Deal>;
   categories: Category[];
   styles: StyleTag[];
   areas: Area[];
@@ -124,15 +143,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const [user, setUser] = useState<AppUser>(ROLE_PRESETS.guest);
   const [shops, setShops] = useState<Shop[]>([]);
+  const [deals, setDeals] = useState<Deal[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [styles, setStyles] = useState<StyleTag[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [savedShopSlugs, setSavedShopSlugs] = useState<string[]>([
-    'khu-14-vintage-archive',
-    'tinh-tram-studio',
-  ]);
+  const [savedShopSlugs, setSavedShopSlugs] = useState<string[]>(() => readPersistedSavedShops());
   const [userCollections, setUserCollections] = useState<Collection[]>(INITIAL_USER_COLLECTIONS);
   const [likedCheckinIds, setLikedCheckinIds] = useState<string[]>([]);
   const [claimedTaskIds, setClaimedTaskIds] = useState<string[]>(['task-02']);
@@ -141,6 +158,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const shopBySlugMap = useMemo(
     () => new Map<string, Shop>(shops.map((shop) => [shop.slug, shop])),
     [shops]
+  );
+  const dealsByShopSlug = useMemo(
+    () => new Map<string, Deal>(deals.map((deal) => [deal.shopSlug, deal])),
+    [deals]
   );
   const savedShopSet = useMemo(() => new Set(savedShopSlugs), [savedShopSlugs]);
   const likedCheckinSet = useMemo(() => new Set(likedCheckinIds), [likedCheckinIds]);
@@ -157,8 +178,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setLoadingCatalog(true);
     setCatalogError(null);
     try {
-      const [shopsRes, taxRes] = await Promise.all([api.getShops(), api.getTaxonomy()]);
+      const [shopsRes, taxRes, dealsRes] = await Promise.all([
+        api.getShops(),
+        api.getTaxonomy(),
+        api.getDeals().catch(() => ({ deals: [] as Deal[] })),
+      ]);
       setShops(shopsRes.shops);
+      setDeals(dealsRes.deals);
       setCategories(taxRes.categories);
       setStyles(taxRes.styles);
       setAreas(taxRes.areas);
@@ -206,9 +232,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleSaveShop = useCallback((slug: string) => {
-    setSavedShopSlugs((prev) =>
-      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]
-    );
+    setSavedShopSlugs((prev) => {
+      const next = prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug];
+      try {
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(SAVED_SHOPS_STORAGE_KEY, JSON.stringify(next));
+        }
+      } catch {
+        // Ignore storage quota or private-mode errors
+      }
+      return next;
+    });
   }, []);
 
   const createUserCollection = useCallback(
@@ -271,6 +305,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       signOutDemo,
       shops,
       shopBySlugMap,
+      deals,
+      dealsByShopSlug,
       categories,
       styles,
       areas,
@@ -298,6 +334,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       signOutDemo,
       shops,
       shopBySlugMap,
+      deals,
+      dealsByShopSlug,
       categories,
       styles,
       areas,

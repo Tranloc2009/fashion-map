@@ -27,13 +27,14 @@ import {
   INITIAL_SUBMISSIONS,
 } from './server/data/hcmcSeed';
 import { filterShops, haversineDistanceKm } from './src/lib/mapEngine';
+import { matchesVietnameseQuery, type PriceFilterValue } from './src/lib/searchEngine';
 import {
   canReviewSubmission,
   checkinSchema,
   reviewSchema,
   shopSubmissionSchema,
 } from './src/lib/validators';
-import type { Checkin, GeocodeResult, PriceTier, Review, ShopCategorySlug, ShopSubmission } from './src/types/domain';
+import type { Checkin, GeocodeResult, Review, ShopCategorySlug, ShopSubmission } from './src/types/domain';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,7 +75,7 @@ async function createApp() {
     const category = typeof req.query.category === 'string' ? (req.query.category as ShopCategorySlug | 'all') : 'all';
     const style = typeof req.query.style === 'string' ? req.query.style : 'all';
     const area = typeof req.query.area === 'string' ? req.query.area : 'all';
-    const priceTier = typeof req.query.priceTier === 'string' ? (req.query.priceTier as PriceTier | 'all') : 'all';
+    const priceTier = typeof req.query.priceTier === 'string' ? (req.query.priceTier as PriceFilterValue) : 'all';
 
     const shops = filterShops(HCMC_SHOPS, {
       query: q,
@@ -330,15 +331,11 @@ async function createApp() {
       }
     }
 
-    const qLower = query.toLowerCase();
-    const localPlaces = HCMC_LOCAL_GEOCODE_PLACES.filter(
-      (p) => p.label.toLowerCase().includes(qLower) || p.district.toLowerCase().includes(qLower)
+    const localPlaces = HCMC_LOCAL_GEOCODE_PLACES.filter((p) =>
+      matchesVietnameseQuery(query, [p.label, p.district])
     );
-    const matchingShops: GeocodeResult[] = HCMC_SHOPS.filter(
-      (s) =>
-        s.name.toLowerCase().includes(qLower) ||
-        s.address.toLowerCase().includes(qLower) ||
-        s.district.toLowerCase().includes(qLower)
+    const matchingShops: GeocodeResult[] = HCMC_SHOPS.filter((s) =>
+      matchesVietnameseQuery(query, [s.name, s.address, s.district, s.areaSlug.replace(/-/g, ' ')])
     )
       .slice(0, 4)
       .map((s) => ({

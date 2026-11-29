@@ -600,12 +600,12 @@ function LocalfitMapInner({
       {/* Real MapLibre GL JS Canvas */}
       <div ref={containerRef} className="w-full h-full" />
 
-      {/* Subtle initial tile loading indicator */}
+      {/* Subtle initial tile loading indicator positioned clear of ShopPreviewPanel */}
       {mapStatus === 'loading' ? (
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-10 flex justify-center px-4"
+          className="pointer-events-none absolute inset-x-0 top-[136px] lg:top-5 z-10 flex justify-center px-4"
         >
           <div className="inline-flex items-center gap-2 rounded-md bg-white/95 border border-[#E3E3DD] px-3.5 py-2 text-xs font-medium text-[#111111] shadow-sm">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-[#111111]" aria-hidden="true" />

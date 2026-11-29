@@ -1,4 +1,5 @@
-import type { PriceTier, ShopCategorySlug } from '../types/domain';
+import type { ShopCategorySlug } from '../types/domain';
+import type { PriceFilterValue } from './searchEngine';
 import {
   HCMC_CENTER,
   clampMapZoom,
@@ -21,8 +22,9 @@ export const VALID_MAP_CATEGORIES: ReadonlyArray<ShopCategorySlug | 'all'> = [
   'avant-garde',
 ];
 
-const VALID_PRICE_TIERS: ReadonlyArray<PriceTier | 'all'> = [
+const VALID_PRICE_TIERS: ReadonlyArray<PriceFilterValue> = [
   'all',
+  'under-200k',
   'budget',
   'mid',
   'premium',
@@ -34,6 +36,7 @@ const VALID_SORT_KEYS: ReadonlyArray<ShopSortKey> = [
   'price-desc',
   'checkins',
   'rating',
+  'distance',
 ];
 
 export interface PersistedMapState {
@@ -43,7 +46,7 @@ export interface PersistedMapState {
   category: ShopCategorySlug | 'all';
   area: string;
   style: string;
-  priceTier: PriceTier | 'all';
+  priceTier: PriceFilterValue;
   verifiedOnly: boolean;
   openNowOnly: boolean;
   sortKey: ShopSortKey;
@@ -125,8 +128,8 @@ export function readPersistedMapState(
 
     const priceTier =
       typeof parsed.priceTier === 'string' &&
-      VALID_PRICE_TIERS.includes(parsed.priceTier as PriceTier | 'all')
-        ? (parsed.priceTier as PriceTier | 'all')
+      VALID_PRICE_TIERS.includes(parsed.priceTier as PriceFilterValue)
+        ? (parsed.priceTier as PriceFilterValue)
         : 'all';
 
     const sortKey =
@@ -196,7 +199,7 @@ export interface ResolvedInitialMapState {
 
 /**
  * Resolves initial /map state with deterministic precedence:
- * 1. Explicit URL query params (?category=, ?area=, ?shop=, ?route=, ?q=, ?style=, ?price=)
+ * 1. Explicit URL query params (?category=, ?area=, ?shop=, ?route=, ?q=, ?style=, ?price=, ?openNow=, ?verified=, ?sort=)
  * 2. Persisted session map state (restores camera center, zoom, filters, query, bounds, selected area)
  * 3. Default Ho Chi Minh City state
  */
@@ -211,10 +214,16 @@ export function resolveInitialMapState(
   const paramQuery = searchParams.get('q');
   const paramShop = searchParams.get('shop');
   const paramRoute = searchParams.get('route');
+  const paramOpenNow = searchParams.get('openNow');
+  const paramVerified = searchParams.get('verified');
+  const paramSort = searchParams.get('sort');
 
   const hasExplicitArea = Boolean(paramArea && paramArea.trim() && paramArea !== 'all');
   const hasExplicitShop = Boolean(paramShop && paramShop.trim());
   const hasExplicitRoute = Boolean(paramRoute && paramRoute.trim());
+  const hasExplicitFilterParams = Boolean(
+    paramCat || paramArea || paramStyle || paramPrice || paramQuery !== null || paramOpenNow || paramVerified
+  );
 
   const base = persisted ?? DEFAULT_MAP_STATE;
 
@@ -223,20 +232,33 @@ export function resolveInitialMapState(
       ? (paramCat as ShopCategorySlug | 'all')
       : base.category;
 
-  const priceTier: PriceTier | 'all' =
-    paramPrice && VALID_PRICE_TIERS.includes(paramPrice as PriceTier | 'all')
-      ? (paramPrice as PriceTier | 'all')
+  const priceTier: PriceFilterValue =
+    paramPrice && VALID_PRICE_TIERS.includes(paramPrice as PriceFilterValue)
+      ? (paramPrice as PriceFilterValue)
       : base.priceTier;
+
+  const sortKey: ShopSortKey =
+    paramSort && VALID_SORT_KEYS.includes(paramSort as ShopSortKey)
+      ? (paramSort as ShopSortKey)
+      : base.sortKey;
 
   const area = hasExplicitArea ? paramArea!.trim() : base.area;
   const style = paramStyle && paramStyle.trim() ? paramStyle.trim() : base.style;
   const query = paramQuery !== null ? paramQuery : base.query;
+  const openNowOnly = paramOpenNow !== null ? paramOpenNow === '1' || paramOpenNow === 'true' : base.openNowOnly;
+  const verifiedOnly = paramVerified !== null ? paramVerified === '1' || paramVerified === 'true' : base.verifiedOnly;
 
-  // If deep-linking directly to a specific area, shop, or route, clear any stale bounds box
+  // If deep-linking directly to a specific area, shop, route, or discovery filter handoff, clear any stale bounds box
   const boundsFilter =
-    hasExplicitArea || hasExplicitShop || hasExplicitRoute ? null : base.boundsFilter;
+    hasExplicitArea || hasExplicitShop || hasExplicitRoute || hasExplicitFilterParams
+      ? null
+      : base.boundsFilter;
 
-  const selectedShopSlug = hasExplicitShop ? paramShop!.trim() : base.selectedShopSlug;
+  const selectedShopSlug = hasExplicitShop
+    ? paramShop!.trim()
+    : hasExplicitFilterParams
+      ? null
+      : base.selectedShopSlug;
 
   return {
     state: {
@@ -247,9 +269,9 @@ export function resolveInitialMapState(
       area,
       style,
       priceTier,
-      verifiedOnly: base.verifiedOnly,
-      openNowOnly: base.openNowOnly,
-      sortKey: base.sortKey,
+      verifiedOnly,
+      openNowOnly,
+      sortKey,
       selectedShopSlug,
       boundsFilter,
     },
@@ -265,7 +287,7 @@ export function countActiveMapFilters(state: {
   category: ShopCategorySlug | 'all';
   area: string;
   style: string;
-  priceTier: PriceTier | 'all';
+  priceTier: PriceFilterValue;
   verifiedOnly: boolean;
   openNowOnly: boolean;
   boundsFilter: MapViewportBounds | null;

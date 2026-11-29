@@ -44,10 +44,10 @@ import {
   resolveInitialMapState,
   writePersistedMapState,
 } from '../../lib/mapState';
+import { matchesVietnameseQuery, type PriceFilterValue } from '../../lib/searchEngine';
 import { api } from '../../services/api';
 import type {
   GeocodeResult,
-  PriceTier,
   Shop,
   ShopCategorySlug,
   ShoppingRoute,
@@ -83,7 +83,7 @@ export function MapPage() {
   );
   const [selectedArea, setSelectedArea] = useState<string>(initial.state.area);
   const [selectedStyle, setSelectedStyle] = useState<string>(initial.state.style);
-  const [selectedPriceTier, setSelectedPriceTier] = useState<PriceTier | 'all'>(
+  const [selectedPriceTier, setSelectedPriceTier] = useState<PriceFilterValue>(
     initial.state.priceTier
   );
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(initial.state.verifiedOnly);
@@ -293,16 +293,16 @@ export function MapPage() {
     [shops, selectedShopSlug]
   );
 
-  // Combined live location suggestions (matching HCMC areas + shops + geocode index)
+  // Combined live location suggestions (matching HCMC areas + shops + geocode index with Vietnamese accent support)
   const searchSuggestions = useMemo<SearchSuggestion[]>(() => {
-    const trimmed = query.trim().toLowerCase();
+    const trimmed = query.trim();
     if (trimmed.length < 2) return [];
 
     const list: SearchSuggestion[] = [];
     const seen = new Set<string>();
 
     for (const area of areas) {
-      if (area.name.toLowerCase().includes(trimmed) || area.slug.includes(trimmed)) {
+      if (matchesVietnameseQuery(trimmed, [area.name, area.district, area.slug])) {
         const key = `area-${area.slug}`;
         if (!seen.has(key)) {
           seen.add(key);
@@ -322,8 +322,13 @@ export function MapPage() {
 
     for (const shop of shops) {
       if (
-        shop.name.toLowerCase().includes(trimmed) ||
-        shop.address.toLowerCase().includes(trimmed)
+        matchesVietnameseQuery(trimmed, [
+          shop.name,
+          shop.address,
+          shop.district,
+          shop.categoryName,
+          ...shop.styleSlugs,
+        ])
       ) {
         const key = `shop-${shop.slug}`;
         if (!seen.has(key) && list.length < 5) {
