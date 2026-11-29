@@ -160,5 +160,67 @@
 | `POST-SAVE` | Save button (`aria-pressed`) | `CheckinCard` | Persists saved post in `localStorage` (`localfit:saved-checkins:v1`) and surfaces under `/profile/checkins` `Saved Posts` | Verified |
 | `POST-REPORT` | Report button + dialog | `CheckinCard` | Opens validated report modal (`checkinReportSchema`) and submits via `POST /api/checkins/:id/report` | Verified |
 
+---
 
+## 8. Contributor Network (UI-07 — `/contributors`, `/contributors/invite/:token`, `/contributor/*`)
 
+| Control ID | Element / Label | Location | Action / Target | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `CONTRIB-APPLY-CTA` | `Apply to Contribute` | `/contributors` | Scrolls smoothly to `#contributor-apply` application form | Verified |
+| `CONTRIB-INVITE-LINK` | `Redeem Invitation Code` | `/contributors` | Navigates to `/contributors/invite` | Verified |
+| `CONTRIB-SUBMIT-APPLICATION` | `Submit Application` | `/contributors` | Validates via `contributorApplicationSchema` and submits via `POST /api/contributors/applications` | Verified |
+| `INVITE-CHECK-TOKEN` | `Verify Token` | `/contributors/invite` | Evaluates token via `GET /api/contributors/invitations/:token` (`Valid`, `Expired`, `Revoked`, `Usage Limit Reached`, `Not Found`) | Verified |
+| `INVITE-COMPLETE-REGISTRATION` | `Accept Invitation & Activate Contributor Portal` | `/contributors/invite/:token` | Validates via `invitationRegistrationSchema`, registers via `POST /api/contributors/invitations/:token/register`, activates Demo contributor preview without storing passwords | Verified |
+| `TASK-ACCEPT` | `Accept Task` | `/contributor/tasks` | Transitions `open` task to `accepted` via `POST /api/contributor/tasks/:id/action` | Verified |
+| `TASK-START` | `Start Task` | `/contributor/tasks` | Transitions `accepted` task to `in_progress` and unlocks field evidence composer | Verified |
+| `TASK-UPLOAD-EVIDENCE` | `Upload Evidence` | `/contributor/tasks` | Opens file picker (`JPEG`/`PNG`/`WebP`, ≤5 MB), strips EXIF via Canvas, attaches preview | Verified |
+| `TASK-SAVE-DRAFT` | `Save Draft` | `/contributor/tasks` | Persists field notes, stripped photos, and criteria checklist in `localStorage` (`localfit:contributor-task-drafts:v1`) | Verified |
+| `TASK-SUBMIT` | `Submit` | `/contributor/tasks` | Validates via `taskEvidenceSchema`, updates task to `submitted`, and appends `Pending · DEMO` monetary entry | Verified |
+| `TASK-EDIT` | `Edit` | `/contributor/tasks` | Reopens `needs_revision` or `submitted` tasks into `in_progress` for evidence updates | Verified |
+| `TASK-VIEW-FEEDBACK` | `View Feedback` / `Hide Feedback` | `/contributor/tasks` | Toggles structured moderator feedback & next-step guidance panel | Verified |
+
+---
+
+## 9. Admin Control Center (UI-08 — All 16 `/admin/*` Routes)
+
+| Control ID | Element / Label | Location | Action / Target | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `ADMIN-SHOP-CREATE` / `EDIT` / `VIEW` / `ARCHIVE` / `RESTORE` / `SEARCH` / `FILTER` | Shop Directory CRUD & status controls | `/admin/shops` | Creates/edits HCMC shops (`adminShopFormSchema`), opens `/shop/:slug`, archives with confirmation, restores, searches, filters by category/status/verification, supports `?edit=:slug` deep links | Verified |
+| `ADMIN-CONTRIB-APPROVE` / `REJECT` / `SUSPEND` / `REACTIVATE` / `VIEW-PROFILE` / `ASSIGN-CAMPAIGN` | Contributor governance controls | `/admin/contributors`, `/admin/applications` | Manages contributor standing, inspects full scout profile modal, and assigns target campaigns | Verified |
+| `ADMIN-INVITE-CREATE` / `COPY` / `EXPIRY` / `LIMIT` / `REVOKE` | Invitation token controls | `/admin/invitations` | Issues tokens (`adminInvitationCreateSchema`), copies invite URL, updates expiry/usage limit, revokes with confirmation | Verified |
+| `ADMIN-CAMPAIGN-CREATE` / `EDIT` / `PAUSE` / `RESUME` / `CLOSE` / `ASSIGN` | Campaign lifecycle & roster controls | `/admin/campaigns` | Full campaign CRUD (`adminCampaignFormSchema`), budget usage progress bars & >=75%/90%/100% warnings, contributor assignment modal | Verified |
+| `ADMIN-SUB-APPROVE` / `REJECT` / `REQUEST-CHANGES` / `VIEW-EVIDENCE` / `ADD-NOTE` | Submission review controls | `/admin/submissions` | Reviews submissions with evidence modal & reviewer notes; enforces strict anti-self-approval (`reviewer_id ≠ submitted_by`) | Verified |
+| `ADMIN-REWARD-ACTION` & `ADMIN-PAYOUT-SIMULATE` | Reward Approval, Dispute Management & Manual Payout Simulation (DEMO) | `/admin/rewards`, `/admin/payouts` | Enforces `FinancialConfirmationModal` (explicit checkbox + written audit reason >=10 chars via `adminFinancialActionSchema`); logs DEMO audit trail and simulated payout batches | Verified |
+| `ADMIN-DQ-LINKS` | 6-Category Data Quality toggles & `View Storefront` / `Fix in Shop Manager` links | `/admin/data-quality` | Covers all 6 categories (`Duplicate Shops`, `Missing Information`, `Stale Hours`, `Stale Prices`, `Invalid Coordinates`, `Missing Photos`), every issue linking to `/shop/:slug` and `/admin/shops?edit=:slug` | Verified |
+
+---
+
+## 10. Shop Owner Portal (UI-09 — `/business/claim`, `/business/dashboard`, `/business/profile`, `/business/deals`, `/business/analytics`)
+
+| Control ID | Element / Label | Location | Action / Target | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `BIZ-CLAIM-DRAFT` | `Save Draft` | `/business/claim` | Saves an in-progress ownership claim as `Draft` (`POST/PATCH /api/business/claims`) | Verified |
+| `BIZ-CLAIM-SUBMIT` | `Submit Claim` / `Resubmit Claim` | `/business/claim` | Validates via `ownerClaimSchema` and creates/resubmits claim (`Submitted` state) with optional proof attachment reference | Verified |
+| `BIZ-CLAIM-FILTER` | 6 Claim Status Tiles (`Draft`, `Submitted`, `Under Review`, `Approved`, `Rejected`, `Needs More Information`) | `/business/claim` | Filters tracker across all 6 lifecycle states; offers `Continue Draft` / `Provide Info & Resubmit` for editable states | Verified |
+| `BIZ-DASH-COMMUNITY` | `Reviews` / `Check-ins` feed toggle | `/business/dashboard` | Displays independent community reviews & check-ins (strictly read-only — zero review delete/hide buttons) | Verified |
+| `BIZ-PROF-HOURS` | 7-day Open/Closed toggles & `openTime`/`closeTime` pickers | `/business/profile` | Edits Ho Chi Minh City GMT+7 opening hours for the selected managed shop | Verified |
+| `BIZ-PROF-UPLOAD` | `Upload Photo`, `Set Primary`, `Remove` | `/business/profile` | Validates JPEG/PNG/WebP ≤5 MB (`validateUploadFile`) and strips EXIF/GPS metadata via Canvas (`stripImageMetadataViaCanvas`) | Verified |
+| `BIZ-PROF-PRICES` | `Add Price Observation`, item/min/max inputs, `Remove` | `/business/profile` | Updates realistic VND min–max price observations (`ownerProfileUpdateSchema`, blocks inverted ranges) | Verified |
+| `BIZ-PROF-PREVIEW` / `SAVE` | `Preview Changes` & `Save Profile Changes` | `/business/profile` | Opens live Storefront Preview modal before persisting via `PATCH /api/business/shops/:slug/profile` | Verified |
+| `BIZ-DEAL-COMPOSER` | `Upload Banner`, `Preview`, `Save Draft`, `Publish Demo` | `/business/deals` | Validates via `ownerDealSchema` (`endsAt >= startsAt`), strips banner EXIF, previews shopper deal card, saves draft or publishes `DEMO` deal | Verified |
+| `BIZ-DEAL-ACTIONS` | `Preview`, `Edit`, `Publish Demo`, `Pause`, `Expire` | `/business/deals` | Loads deal into editor or transitions status via `POST /api/business/deals/:id/status` (published DEMO deals sync to `/deals`) | Verified |
+
+---
+
+## 11. UI-10 Complete Repository Button Audit (All 51 Registered Routes + 3 Sub-Routes)
+
+- **Static Codebase Scan (JSX-aware across `src/`)**: **300** `<button>` / `<Button>` controls, **157** `<Link>` / `<NavLink>` / `<a>` links, and **30** `<form>` elements inspected.
+- **Rendered DOM Audit (Chromium across all 54 routes)**: **752** rendered button instances inspected — **0** unnamed buttons (every icon button carries an explicit `aria-label`), **0** `href="#"` / `to="#"` dead anchors, **0** empty `onClick={() => {}}` handlers, **0** forms without `onSubmit`, and **0** unimplemented tabs.
+- **Dead / Keyboard-Inaccessible Buttons Found & Fixed (6 -> 0)**:
+  1. `GlobalSearch.tsx`: `Clear all` recent searches — bound only to `onMouseDown`, unreachable via keyboard `Enter`/`Space`. Fixed by preserving `onMouseDown={(e) => e.preventDefault()}` and moving action to `onClick`.
+  2. `GlobalSearch.tsx`: Select recent search term button — same `onMouseDown`-only defect fixed via `onClick`.
+  3. `GlobalSearch.tsx`: `Remove recent search <term>` button — same `onMouseDown`-only defect fixed via `onClick`.
+  4. `DiscoverAndDirectoryPages.tsx`: `Clear all` recent searches — same `onMouseDown`-only defect fixed via `onClick`.
+  5. `DiscoverAndDirectoryPages.tsx`: Select recent search term button — same `onMouseDown`-only defect fixed via `onClick`.
+  6. `DiscoverAndDirectoryPages.tsx`: `Remove <term> from recent searches` button — same `onMouseDown`-only defect fixed via `onClick`.
+- **Post-Fix Verification**: Static JSX-aware scan confirmed `deadCount: 0` across all 300 buttons; Chromium keyboard `Tab` + `Enter` verification confirmed both header and `/discover` recent-search removal and clear-all actions execute cleanly.

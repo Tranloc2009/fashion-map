@@ -74,5 +74,39 @@
 4. **Public GPS Privacy Enforcement:** Both client (`CreateCheckinPage.tsx`) and Express server (`POST /api/checkins` + `sanitizePublicCheckin`) strictly drop any raw `lat`/`lng` fields so exact GPS coordinates are never exposed in public posts or `/api/checkins` responses.
 5. **Feed Sorting & 5 Post Actions:** All 6 feed tabs (`Latest`, `Popular`, `Nearby`, `Vintage`, `Streetwear`, `Local Brand`) filter and sort cleanly via `filterAndSortCheckins`. Each `CheckinCard` supports optimistic `Like`, inline validated `Comment` threads, `Share` URL copy, persisted `Save`, and validated `Report` dialogs.
 
+---
 
+## 8. Contributor Network Interactions (UI-07 — `/contributors`, `/contributors/invite/:token`, `/contributor/*`)
 
+1. **Public Application & Invitation Token State Machine (`src/lib/contributorEngine.ts`):** Recruitment applications validate through `contributorApplicationSchema` before submitting to `POST /api/contributors/applications`. Invitation tokens evaluate deterministically on both server and client (`evaluateInvitationToken`) across `Valid`, `Expired`, `Revoked`, `Usage Limit Reached`, and `Not Found`, allowing registration only when `canRegister === true` and never storing or echoing raw passwords.
+2. **Task Lifecycle & Local Evidence Drafts:** Selecting a task on `/contributor/tasks` updates URL state (`?task=<id>`) and enables valid transitions (`Accept Task` -> `Start Task` -> `Upload Evidence` with Canvas EXIF stripping -> `Save Draft` to `localfit:contributor-task-drafts:v1` -> `Submit`, plus `Edit` and `View Feedback` on `Needs Revision` or reviewed tasks).
+3. **Strict Dual-Ledger Separation & DEMO Labeling:** `summarizeDualLedgers` computes non-monetary Community Points separately from Monetary Reward Ledger states (`Pending`, `Approved`, `Payable`, `Paid`, `Rejected`, `Disputed`). Balances are never merged, and every prototype monetary figure displays `DEMO`.
+4. **Admin Review State Feedback & Revision Loop:** `/contributor/submissions` renders tailored moderator feedback and next-step guidance for every state (`Submitted`, `Under Review`, `Needs Revision`, `Approved`, `Rejected`), and allows contributors to submit inline revisions on `Needs Revision` entries while keeping server-side anti-self-approval (`canReviewSubmission`) enforced.
+
+---
+
+## 9. Admin Control Center Interactions (UI-08 — All 16 `/admin/*` Routes)
+
+1. **Clearly Identified Demo Operations Statistics:** `/admin` computes live in-memory metrics via `computeAdminDashboardMetrics` across all 8 required counters (`Total Shops`, `Verified Shops`, `Pending Submissions`, `Active Campaigns`, `Contributors`, `Check-ins`, `Reports`, `Reward Budget (DEMO)`) and labels them explicitly as Demo Mode statistics.
+2. **Shop Lifecycle & Data Quality Deep-Linking:** `/admin/shops` validates edits via `adminShopFormSchema`, prompts before archiving, reloads the public catalog on every mutation, and honors `?edit=<slug>` query parameters from `/admin/data-quality` so every data quality issue opens directly into its storefront profile or Shop Editor modal.
+3. **Strict Anti-Self-Approval (`canReviewSubmission`):** Both UI (`AdminSubmissionsView`) and Express (`POST /api/admin/submissions/:id/review`) enforce `reviewerId !== submittedBy` so no staff member or contributor can approve or decide their own submission.
+4. **Financial Confirmation & Audit Trail (DEMO Only):** Every monetary reward mutation (`/admin/rewards`) and manual payout batch simulation (`/admin/payouts`) requires explicit confirmation checkbox + written audit reason (>=10 chars) via `adminFinancialActionSchema` and logs an immutable `FinancialAuditEntry` tagged `DEMO` — zero real payments occur during the UI prototype phase.
+5. **Campaign Budget Governance:** `computeCampaignBudgetStatus` computes real-time utilization percentages and triggers explicit visual warnings at `>=75%` (Notice), `>=90%` (Critical), and `>=100%` (Exceeded) on both `/admin/campaigns` and the `/admin` dashboard.
+
+---
+
+## 10. Shop Owner Portal Interactions (UI-09 — All 5 `/business/*` Routes)
+
+1. **6-State Ownership Claim Lifecycle:** `/business/claim` supports saving partial claims as `Draft`, full Zod validation (`ownerClaimSchema`) when submitting (`Submitted`), status-tile filtering across all 6 required states (`Draft`, `Submitted`, `Under Review`, `Approved`, `Rejected`, `Needs More Information`), and loading editable claims back into the form to resubmit updated evidence.
+2. **Storefront Profile Editing & Live Preview:** `/business/profile` computes real-time completeness (`computeShopProfileCompleteness`), validates social links (blocking `javascript:` URLs via `sanitizeExternalUrl`) and VND ranges (`maxVnd >= minVnd`), strips EXIF/GPS metadata on uploaded photos (`stripImageMetadataViaCanvas`), renders a full Storefront Preview modal before commit, and updates the live Demo catalog via `PATCH /api/business/shops/:slug/profile`.
+3. **Deal Manager State Machine (DEMO):** `/business/deals` enforces date ordering (`endsAt >= startsAt`) via `ownerDealSchema`, supports banner uploads with EXIF stripping, inline editing, shopper preview modal, and one-click transitions (`Publish Demo`, `Pause`, `Expire`). Only `published_demo` deals appear in public `/deals`.
+4. **Independent Review Integrity & Explicit DEMO Analytics:** Shop owners have zero delete/hide controls or API endpoints for community reviews (`canOwnerRemoveCommunityReview` strictly returns `{ allowed: false }`). All storefront views, map impressions, saves, direction clicks, and community activity metrics on `/business/dashboard` and `/business/analytics` are tagged `isDemoMetrics: true` and explicitly labeled `DEMO`.
+
+---
+
+## 11. UI-10 Interaction & Accessibility Polish Standards
+
+1. **Keyboard-Accessible Recent Searches & Autocomplete (`GlobalSearch.tsx`, `DiscoverAndDirectoryPages.tsx`):** Every recent-search control (`Clear all`, select term, remove term) and autocomplete option keeps `onMouseDown={(e) => e.preventDefault()}` solely to avoid premature input blur on pointer click while binding its action to `onClick` so keyboard (`Tab` + `Enter`/`Space`) and screen-reader users get identical behavior.
+2. **Full Dialog Focus Management (`Primitives.tsx`):** `Modal`, `LightboxModal`, and `BottomSheet` enforce body scroll lock, initial focus entry, cyclic `Tab` / `Shift+Tab` focus trapping (`trapFocusInContainer`), `Escape` dismissal, and focus restoration to the triggering element on close.
+3. **Complete Form Validation & Error-Recovery Semantics:** Every form across `/login`, `/register`, `/checkin/create`, `/submit-shop`, `/contributors`, `/business/claim`, `/business/profile`, `/business/deals`, and `/admin/*` validates client-side with explicit inline error announcements (`aria-invalid`, `aria-describedby`, `role="alert"`), rejects invalid MIME types and >5 MB uploads, guards against duplicate submission via `loading`/disabled submit controls, and warns before discarding dirty drafts (`CHECKIN-CANCEL`).
+4. **Full Route Landmark & Reduced-Motion Compliance:** All 54 routes (51 registered routes + 3 sub-routes) expose `<header>`, `<main id="main-content">`, skip-to-main-content navigation, and a semantic `<h1>` (including `/map`). Both CSS (`@media (prefers-reduced-motion: reduce)`) and Framer Motion (`<MotionConfig reducedMotion="user">`) honor OS reduced-motion preferences.

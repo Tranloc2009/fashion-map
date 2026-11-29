@@ -38,8 +38,13 @@ const CollectionsPage = lazy(() =>
   import('./features/community/CommunityPages').then((m) => ({ default: m.CollectionsPage }))
 );
 const ContributorsPublicPage = lazy(() =>
-  import('./features/community/CommunityPages').then((m) => ({
-    default: m.ContributorsPublicPage,
+  import('./features/contributors/ContributorRecruitmentPage').then((m) => ({
+    default: m.ContributorRecruitmentPage,
+  }))
+);
+const ContributorInvitationPage = lazy(() =>
+  import('./features/contributors/ContributorInvitationPage').then((m) => ({
+    default: m.ContributorInvitationPage,
   }))
 );
 const DealsPage = lazy(() =>
@@ -152,6 +157,8 @@ export default function App() {
                 <Route path="/checkins" element={<CheckinsPage />} />
                 <Route path="/checkin/create" element={<CreateCheckinPage />} />
                 <Route path="/contributors" element={<ContributorsPublicPage />} />
+                <Route path="/contributors/invite" element={<ContributorInvitationPage />} />
+                <Route path="/contributors/invite/:token" element={<ContributorInvitationPage />} />
                 <Route path="/submit-shop" element={<SubmitShopPage />} />
                 <Route path="/about" element={<StaticEditorialPage type="about" />} />
                 <Route path="/privacy" element={<StaticEditorialPage type="privacy" />} />

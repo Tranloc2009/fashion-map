@@ -90,5 +90,46 @@ Redesigned into a decision-oriented editorial store profile with **13 structured
 3. **Profile Check-in History (`/profile/checkins`)**:
    - Displays `All Visible`, `My Visits`, and `Saved Posts` tabs using the unified `CheckinCard` with visibility labels (`Public`, `Friends only`, `Private`) and a direct `New Check-in` CTA.
 
+---
 
+## 7. Contributor Network (`/contributors`, `/contributors/invite/:token`, `/contributor/*`, UI-07 — `ContributorRecruitmentPage.tsx`, `ContributorInvitationPage.tsx`, `TaskDetailPanel.tsx`, `ContributorPages.tsx`, `contributorEngine.ts`)
+
+1. **Public Recruitment (`/contributors`)**:
+   - Presents `Mission`, `Field Responsibilities`, `Contributor Benefits`, `Reward Policy & Ledger Separation`, live `Open Saigon Campaigns`, quick Invitation Code lookup, and a Zod-validated `Application Form` (`POST /api/contributors/applications`).
+2. **Invitation Flow (`/contributors/invite` & `/contributors/invite/:token`)**:
+   - Handles all 6 states: `Invitation landing`, `Valid token`, `Expired token`, `Revoked token`, `Usage limit reached`, and validated `Registration` (`POST /api/contributors/invitations/:token/register`) activating a clearly labeled Demo Mode contributor preview session without storing passwords.
+3. **Contributor Dashboard (`/contributor/dashboard`)**:
+   - Displays all 7 operational & balance views: `Active tasks`, `Assigned campaigns`, `Completed tasks`, `Pending reviews`, `Approved submissions`, `Points` (non-monetary), and `Monetary rewards (DEMO)` — strictly separated and never merged.
+4. **Tasks & Task Detail (`/contributor/tasks`)**:
+   - Master-detail queue with status/campaign filtering. `TaskDetailPanel` displays `Task description`, `Assigned area`, `Required evidence`, `Deadline`, separate `Reward` (`+pts` vs. `VND · DEMO`), `Completion criteria`, and all 7 controls (`Accept Task`, `Start Task`, `Upload Evidence`, `Save Draft`, `Submit`, `Edit`, `View Feedback`).
+5. **Submissions & Admin Review States (`/contributor/submissions`)**:
+   - Supports and filters all 5 Admin Review States (`Submitted`, `Under Review`, `Needs Revision`, `Approved`, `Rejected`) with specific moderator feedback, next-step guidance, and an inline `Revise & Resubmit` flow for revisions.
+6. **Dual Reward Ledgers (`/contributor/rewards`) & Campaigns (`/contributor/campaigns`)**:
+   - Permanently separates **1. Points Ledger** (`contributor_points_ledger`, non-monetary) and **2. Monetary Reward Ledger** (`contributor_reward_ledger`, campaign payouts). Covers all 6 monetary states (`Pending`, `Approved`, `Payable`, `Paid`, `Rejected`, `Disputed`), with every prototype monetary amount explicitly tagged `DEMO`.
+
+---
+
+## 8. Admin Control Center (UI-08 — All 16 `/admin/*` Routes)
+
+Implemented via `src/features/admin/AdminPages.tsx`, `AdminShopManager.tsx`, `AdminContributorsAndInvites.tsx`, `AdminCampaignsAndTasks.tsx`, `AdminModerationViews.tsx`, `AdminRewardsAndQuality.tsx`, and `src/lib/adminEngine.ts`:
+
+1. **Dashboard (`/admin`)**: Displays all 8 clearly labeled **Demo Mode statistics** (`Total Shops`, `Verified Shops`, `Pending Submissions`, `Active Campaigns`, `Contributors`, `Check-ins`, `Reports`, `Reward Budget (DEMO)`) plus Campaign Budget Alerts and Data Quality Watchlist.
+2. **Shop Management (`/admin/shops`)**: Full Search, Category/Status/Verification filters, Create/Edit modals (`adminShopFormSchema`), View link, Archive (confirmed) & Restore, and `?edit=:slug` deep-link support.
+3. **Users, Contributors, Applications & Invitations (`/admin/users`, `/admin/contributors`, `/admin/applications`, `/admin/invitations`)**: Searchable user directory, contributor standing actions (`Approve`, `Reject`, `Suspend`, `Reactivate`, `View Profile`, `Assign Campaign`), application decisions, and invitation management (`Create`, `Copy link`, `Set expiry`, `Set usage limit`, `Revoke`).
+4. **Campaigns & Tasks (`/admin/campaigns`, `/admin/tasks`)**: Campaign CRUD, `Pause`/`Resume`/`Close`, `Assign Contributors`, live DEMO budget utilization bars & threshold warnings (`>=75%`, `>=90%`, `>=100%`), and task creation.
+5. **Moderation (`/admin/submissions`, `/admin/checkins`, `/admin/reviews`, `/admin/reports`)**: Submission review with `Approve`, `Reject`, `Request Changes`, `View Evidence`, `Add Reviewer Note`, and strict anti-self-approval (`reviewer_id ≠ submitted_by`); check-in/review visibility toggles; report resolution triage.
+6. **Rewards & Manual Payout Simulation (`/admin/rewards`, `/admin/payouts`)**: Separate `Points Ledger`, `Monetary Ledger (DEMO)`, `Approval Queue`, `Dispute Management`, and `Manual Payout Simulation (DEMO)` — every financial mutation requires explicit confirmation + written audit reason (`adminFinancialActionSchema`).
+7. **Data Quality & Settings (`/admin/data-quality`, `/admin/settings`)**: Audits all 6 categories (`Duplicate Shops`, `Missing Information`, `Stale Hours`, `Stale Prices`, `Invalid Coordinates`, `Missing Photos`) with every issue linking to `/shop/:slug` and `/admin/shops?edit=:slug`; integration & policy governance view on `/admin/settings`.
+
+---
+
+## 9. Shop Owner Portal (UI-09 — `/business/claim`, `/business/dashboard`, `/business/profile`, `/business/deals`, `/business/analytics`)
+
+Implemented via `src/features/business/BusinessPages.tsx`, `BusinessClaimView.tsx`, `BusinessDashboardAndAnalytics.tsx`, `BusinessProfileEditor.tsx`, `BusinessDealManager.tsx`, `src/lib/businessEngine.ts`, and `server/data/businessSeed.ts`:
+
+1. **Claim Shop (`/business/claim`)**: Collects `Shop selection`, `Owner name`, `Work email`, `Phone`, `Proof of ownership`, and optional proof attachment; supports `Save Draft` and `Submit Claim` plus a status tracker covering all 6 lifecycle states (`Draft`, `Submitted`, `Under Review`, `Approved`, `Rejected`, `Needs More Information`).
+2. **Dashboard (`/business/dashboard`)**: Displays `Managed shops`, live `Profile completeness` meters & checklists, `Recent activity`, `Check-ins`, read-only `Reviews` (with explicit Review Integrity policy — shop owners cannot remove legitimate community reviews), `Saves (DEMO)`, and `Direction clicks (DEMO)`.
+3. **Profile Editor (`/business/profile`)**: Enables owners to `Edit description` & tagline, `Update hours` (all 7 days), `Update social links` (Instagram, safe `http`/`https` website URL, phone), `Upload photos` (EXIF-stripped via Canvas), `Update price observations` (VND min–max), `Preview changes` in a live Storefront Preview modal, and save directly to the Demo catalog.
+4. **Deal Manager (`/business/deals`)**: Supports `Create deal`, `Edit deal`, `Upload banner` (EXIF-stripped), `Set start and end date`, `Preview` modal, `Publish demo`, `Pause`, and `Expire`. Published DEMO deals are synced to public `/deals` and clearly marked `DEMO`.
+5. **Analytics (`/business/analytics`)**: Displays all 5 clearly labeled `DEMO` prototype statistics (`Profile views`, `Map impressions`, `Saves`, `Directions clicks`, `Community activity`) with an aligned 5-card KPI bar, discovery funnel visualization, and per-shop breakdown table.
 

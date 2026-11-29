@@ -632,10 +632,8 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                     <span>Recent searches</span>
                     <button
                       type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setRecentSearches(clearRecentSearches());
-                      }}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setRecentSearches(clearRecentSearches())}
                       className="text-[#C83E2B] hover:underline font-medium cursor-pointer"
                     >
                       Clear all
@@ -649,8 +647,8 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                       >
                         <button
                           type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
                             setQuery(term);
                             setDropdownOpen(false);
                             syncUrlParams({ q: term });
@@ -663,10 +661,8 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                         <button
                           type="button"
                           aria-label={`Remove ${term} from recent searches`}
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            setRecentSearches(removeRecentSearch(term));
-                          }}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => setRecentSearches(removeRecentSearch(term))}
                           className="min-h-[32px] px-1.5 text-[#787872] hover:text-[#111111] cursor-pointer"
                         >
                           <X className="h-3 w-3" aria-hidden="true" />
@@ -706,10 +702,8 @@ function DiscoveryExplorer({ mode }: DiscoveryExplorerProps) {
                         role="option"
                         aria-selected={isSelected}
                         onMouseEnter={() => setActiveSuggestionIdx(idx)}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          handleSelectSuggestion(item);
-                        }}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleSelectSuggestion(item)}
                         className={`px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                           isSelected ? 'bg-[#F3F3EE]' : 'hover:bg-[#FAF9F7]'
                         }`}

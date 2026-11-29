@@ -22,10 +22,40 @@ import {
   HCMC_SHOPS,
   HCMC_STYLES,
   HCMC_TASKS,
+  INITIAL_INVITATIONS,
   INITIAL_POINTS_LEDGER,
   INITIAL_REWARD_LEDGER,
   INITIAL_SUBMISSIONS,
 } from './server/data/hcmcSeed';
+import {
+  INITIAL_ADMIN_USERS,
+  INITIAL_APPLICATIONS,
+  INITIAL_CONTRIBUTORS,
+  INITIAL_DATA_QUALITY_ISSUES,
+  INITIAL_FINANCIAL_AUDIT_LOG,
+  INITIAL_MODERATION_REPORTS,
+  INITIAL_PAYOUT_BATCHES,
+} from './server/data/adminSeed';
+import {
+  INITIAL_OWNER_ACTIVITY,
+  INITIAL_OWNER_DEALS,
+  INITIAL_SHOP_CLAIMS,
+} from './server/data/businessSeed';
+import {
+  adminCampaignFormSchema,
+  adminFinancialActionSchema,
+  adminInvitationCreateSchema,
+  adminShopFormSchema,
+  buildDataQualityAudit,
+  computeAdminDashboardMetrics,
+} from './src/lib/adminEngine';
+import {
+  computeOwnerAnalytics,
+  isDealVisiblePublicly,
+  ownerClaimSchema,
+  ownerDealSchema,
+  ownerProfileUpdateSchema,
+} from './src/lib/businessEngine';
 import { filterShops, haversineDistanceKm } from './src/lib/mapEngine';
 import { matchesVietnameseQuery, type PriceFilterValue } from './src/lib/searchEngine';
 import { selectSimilarShops } from './src/lib/shopDetailEngine';
@@ -36,13 +66,42 @@ import {
   sanitizePublicCheckin,
 } from './src/lib/checkinEngine';
 import {
+  contributorApplicationSchema,
+  evaluateInvitationToken,
+  invitationRegistrationSchema,
+  taskEvidenceSchema,
+} from './src/lib/contributorEngine';
+import {
   canReviewSubmission,
   reviewSchema,
   shopEditSuggestionSchema,
   shopReportSchema,
   shopSubmissionSchema,
 } from './src/lib/validators';
-import type { Checkin, CheckinComment, GeocodeResult, Review, ShopCategorySlug, ShopSubmission } from './src/types/domain';
+import type {
+  AdminUserRecord,
+  Campaign,
+  Checkin,
+  CheckinComment,
+  ContributorApplication,
+  ContributorInvitation,
+  ContributorProfile,
+  ContributorTask,
+  Deal,
+  DemoPayoutBatch,
+  FinancialAuditEntry,
+  GeocodeResult,
+  ModerationReport,
+  OwnerActivityItem,
+  OwnerDeal,
+  PointsLedgerEntry,
+  Review,
+  RewardLedgerEntry,
+  Shop,
+  ShopCategorySlug,
+  ShopClaimRecord,
+  ShopSubmission,
+} from './src/types/domain';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,28 +111,44 @@ async function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '4mb' }));
 
   // In-memory runtime stores for UI/UX preview while external Supabase is paused
+  const shopsStore: Shop[] = HCMC_SHOPS.map((s) => ({
+    ...s,
+    photos: [...s.photos],
+    openingHours: [...s.openingHours],
+    priceObservations: [...s.priceObservations],
+    styleSlugs: [...s.styleSlugs],
+  }));
+  const campaignsStore: Campaign[] = [
+    ...HCMC_CAMPAIGNS.map((c) => ({ ...c })),
+    {
+      id: 'camp-03',
+      code: 'HCMC-D3-VINTAGE',
+      title: 'District 3 Vintage & Alleyway Denim Sprint',
+      district: 'District 3',
+      description:
+        'Audit Vo Van Tan and Le Van Sy vintage boutiques nearing Q4 budget cap for winter rack updates.',
+      status: 'active',
+      pointsPerApprovedTask: 45,
+      rewardVndPerApprovedTask: 55_000,
+      budgetCapVnd: 1_500_000,
+      committedVnd: 1_265_000, // 84% -> triggers Budget Warning cleanly!
+      targetSubmissions: 25,
+      approvedSubmissions: 23,
+      startsAt: '2026-10-15',
+      endsAt: '2026-12-20',
+    },
+  ];
   const submissionsStore: ShopSubmission[] = [...INITIAL_SUBMISSIONS];
-  const checkinsStore: Checkin[] = HCMC_CHECKINS.map((c) => sanitizePublicCheckin(c as Checkin & Record<string, unknown>));
-  const checkinReportsStore: Array<{
-    id: string;
-    checkinId: string;
-    reason: string;
-    details: string;
-    reportedBy: string;
-    createdAt: string;
-  }> = [];
+  const checkinsStore: Checkin[] = HCMC_CHECKINS.map((c) =>
+    sanitizePublicCheckin(c as Checkin & Record<string, unknown>)
+  );
+  const hiddenCheckinIds = new Set<string>();
+  const hiddenReviewIds = new Set<string>();
   const reviewsStore: Review[] = [...HCMC_REVIEWS];
-  const reportsStore: Array<{
-    id: string;
-    shopSlug: string;
-    reason: string;
-    details: string;
-    reportedBy: string;
-    createdAt: string;
-  }> = [];
+  const reportsStore: ModerationReport[] = INITIAL_MODERATION_REPORTS.map((r) => ({ ...r }));
   const editSuggestionsStore: Array<{
     id: string;
     shopSlug: string;
@@ -83,13 +158,78 @@ async function createApp() {
     submittedBy: string;
     createdAt: string;
   }> = [];
+  const tasksStore: ContributorTask[] = HCMC_TASKS.map((t) => ({
+    ...t,
+    requiredEvidence: [...t.requiredEvidence],
+    completionCriteria: [...t.completionCriteria],
+    evidencePhotos: t.evidencePhotos ? [...t.evidencePhotos] : [],
+  }));
+  const invitationsStore: ContributorInvitation[] = INITIAL_INVITATIONS.map((inv) => ({ ...inv }));
+  const applicationsStore: ContributorApplication[] = INITIAL_APPLICATIONS.map((a) => ({
+    ...a,
+    districts: [...a.districts],
+  }));
+  const usersStore: AdminUserRecord[] = INITIAL_ADMIN_USERS.map((u) => ({ ...u }));
+  const contributorsStore: ContributorProfile[] = INITIAL_CONTRIBUTORS.map((c) => ({
+    ...c,
+    districts: [...c.districts],
+    assignedCampaignIds: [...c.assignedCampaignIds],
+  }));
+  const pointsLedgerStore: PointsLedgerEntry[] = [...INITIAL_POINTS_LEDGER];
+  const rewardLedgerStore: RewardLedgerEntry[] = [...INITIAL_REWARD_LEDGER];
+  const payoutBatchesStore: DemoPayoutBatch[] = INITIAL_PAYOUT_BATCHES.map((b) => ({
+    ...b,
+    entryIds: [...b.entryIds],
+  }));
+  const financialAuditStore: FinancialAuditEntry[] = INITIAL_FINANCIAL_AUDIT_LOG.map((e) => ({
+    ...e,
+  }));
+  const shopClaimsStore: ShopClaimRecord[] = INITIAL_SHOP_CLAIMS.map((c) => ({ ...c }));
+  const ownerDealsStore: OwnerDeal[] = INITIAL_OWNER_DEALS.map((d) => ({ ...d }));
+  const ownerActivityStore: OwnerActivityItem[] = INITIAL_OWNER_ACTIVITY.map((a) => ({ ...a }));
+
+  function assertAdminWrite(req: express.Request, res: express.Response): boolean {
+    if (!isServerDemoAdminAllowed(env) && !req.headers.authorization?.startsWith('Bearer ')) {
+      res.status(403).json({
+        error:
+          'Demo admin simulation is disabled in production. Authenticated staff credentials are required.',
+      });
+      return false;
+    }
+    const actorRole = typeof req.body?.actorRole === 'string' ? req.body.actorRole : '';
+    if (actorRole && actorRole !== 'admin' && actorRole !== 'moderator') {
+      res.status(403).json({
+        error: 'Only Admin or Moderator roles may perform this control center action.',
+      });
+      return false;
+    }
+    return true;
+  }
+
+  function assertBusinessWrite(req: express.Request, res: express.Response): boolean {
+    if (!isServerDemoAdminAllowed(env) && !req.headers.authorization?.startsWith('Bearer ')) {
+      res.status(403).json({
+        error:
+          'Demo owner simulation is disabled in production. Verified shop owner credentials are required.',
+      });
+      return false;
+    }
+    const actorRole = typeof req.body?.actorRole === 'string' ? req.body.actorRole : '';
+    if (actorRole && actorRole !== 'shop_owner' && actorRole !== 'admin') {
+      res.status(403).json({
+        error: 'Switch to Shop Owner (or Admin) role to edit verified storefront profiles or deals.',
+      });
+      return false;
+    }
+    return true;
+  }
 
   // Health & safe config status (never returns keys)
   app.get('/api/health', (_req, res) => {
     res.json({
       status: 'ok',
       ...getSafePublicConfig(env),
-      shopCount: HCMC_SHOPS.length,
+      shopCount: shopsStore.filter((s) => s.status !== 'archived').length,
     });
   });
 
@@ -102,15 +242,18 @@ async function createApp() {
     });
   });
 
-  // Public shop directory & spatial filter
+  // Public shop directory & spatial filter (excludes archived shops)
   app.get('/api/shops', (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q : '';
-    const category = typeof req.query.category === 'string' ? (req.query.category as ShopCategorySlug | 'all') : 'all';
+    const category =
+      typeof req.query.category === 'string' ? (req.query.category as ShopCategorySlug | 'all') : 'all';
     const style = typeof req.query.style === 'string' ? req.query.style : 'all';
     const area = typeof req.query.area === 'string' ? req.query.area : 'all';
-    const priceTier = typeof req.query.priceTier === 'string' ? (req.query.priceTier as PriceFilterValue) : 'all';
+    const priceTier =
+      typeof req.query.priceTier === 'string' ? (req.query.priceTier as PriceFilterValue) : 'all';
 
-    const shops = filterShops(HCMC_SHOPS, {
+    const publishedShops = shopsStore.filter((s) => s.status !== 'archived');
+    const shops = filterShops(publishedShops, {
       query: q,
       category,
       style,
@@ -123,16 +266,36 @@ async function createApp() {
 
   app.get('/api/shops/:slug', (req, res) => {
     const slug = req.params.slug;
-    const shop = HCMC_SHOPS.find((item) => item.slug === slug);
+    const shop = shopsStore.find((item) => item.slug === slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
       return;
     }
 
-    const reviews = reviewsStore.filter((r) => r.shopSlug === shop.slug);
-    const checkins = checkinsStore.filter((c) => c.shopSlug === shop.slug);
-    const relatedShops = selectSimilarShops(shop, HCMC_SHOPS, 3).map((item) => item.shop);
-    const activeDeal = HCMC_DEALS.find((d) => d.shopSlug === shop.slug) ?? null;
+    const reviews = reviewsStore.filter((r) => r.shopSlug === shop.slug && !hiddenReviewIds.has(r.id));
+    const checkins = checkinsStore.filter(
+      (c) => c.shopSlug === shop.slug && !hiddenCheckinIds.has(c.id)
+    );
+    const relatedShops = selectSimilarShops(
+      shop,
+      shopsStore.filter((s) => s.status !== 'archived'),
+      3
+    ).map((item) => item.shop);
+    const ownerActiveDeal = ownerDealsStore.find(
+      (d) => d.shopSlug === shop.slug && isDealVisiblePublicly(d)
+    );
+    const activeDeal: Deal | null = ownerActiveDeal
+      ? {
+          id: ownerActiveDeal.id,
+          shopSlug: ownerActiveDeal.shopSlug,
+          shopName: ownerActiveDeal.shopName,
+          district: ownerActiveDeal.district,
+          title: `${ownerActiveDeal.title} (DEMO)`,
+          summary: ownerActiveDeal.summary,
+          validUntil: ownerActiveDeal.endsAt,
+          terms: ownerActiveDeal.terms,
+        }
+      : (HCMC_DEALS.find((d) => d.shopSlug === shop.slug) ?? null);
 
     res.json({ shop, reviews, checkins, relatedShops, activeDeal });
   });
@@ -156,12 +319,16 @@ async function createApp() {
         ? req.body.reportedBy.trim().slice(0, 60)
         : 'Saigon Explorer';
 
-    const report = {
+    const report: ModerationReport = {
       id: `rep-${Date.now()}`,
-      shopSlug: slug,
+      targetType: 'shop',
+      targetId: shop.slug,
+      targetLabel: shop.name,
+      shopSlug: shop.slug,
       reason: parsed.data.reason,
       details: parsed.data.details,
       reportedBy,
+      status: 'open',
       createdAt: new Date().toISOString(),
     };
     reportsStore.unshift(report);
@@ -211,7 +378,19 @@ async function createApp() {
   });
 
   app.get('/api/deals', (_req, res) => {
-    res.json({ deals: HCMC_DEALS });
+    const publishedOwnerDeals: Deal[] = ownerDealsStore
+      .filter(isDealVisiblePublicly)
+      .map((d) => ({
+        id: d.id,
+        shopSlug: d.shopSlug,
+        shopName: d.shopName,
+        district: d.district,
+        title: `${d.title} (DEMO)`,
+        summary: d.summary,
+        validUntil: d.endsAt,
+        terms: d.terms,
+      }));
+    res.json({ deals: [...publishedOwnerDeals, ...HCMC_DEALS] });
   });
 
   app.get('/api/checkins', (_req, res) => {
@@ -328,15 +507,19 @@ async function createApp() {
         ? req.body.reportedBy.trim().slice(0, 60)
         : 'Saigon Explorer';
 
-    const report = {
+    const report: ModerationReport = {
       id: `chkrep-${Date.now()}`,
-      checkinId: checkin.id,
+      targetType: 'checkin',
+      targetId: checkin.id,
+      targetLabel: `Check-in at ${checkin.shopName}`,
+      shopSlug: checkin.shopSlug,
       reason: parsed.data.reason,
       details: parsed.data.details,
       reportedBy,
+      status: 'open',
       createdAt: new Date().toISOString(),
     };
-    checkinReportsStore.unshift(report);
+    reportsStore.unshift(report);
     res.status(201).json({ report });
   });
 
@@ -583,53 +766,1142 @@ async function createApp() {
     });
   });
 
+  // Contributor recruitment, invitation flow, and task lifecycle endpoints
+  app.post('/api/contributors/applications', (req, res) => {
+    const parsed = contributorApplicationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res
+        .status(400)
+        .json({ error: parsed.error.issues[0]?.message ?? 'Invalid contributor application.' });
+      return;
+    }
+
+    const application: ContributorApplication = {
+      id: `app-${Date.now()}`,
+      fullName: parsed.data.fullName,
+      email: parsed.data.email,
+      phone: parsed.data.phone || undefined,
+      districts: parsed.data.districts,
+      fashionFocus: parsed.data.fashionFocus,
+      portfolioOrInstagram: parsed.data.portfolioOrInstagram || undefined,
+      motivation: parsed.data.motivation,
+      acceptedPolicy: true,
+      status: 'received',
+      createdAt: new Date().toISOString(),
+    };
+    applicationsStore.unshift(application);
+    res.status(201).json({ application });
+  });
+
+  app.get('/api/contributors/invitations/:token', (req, res) => {
+    const normalized = req.params.token.trim().toUpperCase();
+    const invitation =
+      invitationsStore.find((item) => item.token.toUpperCase() === normalized) ?? null;
+    const evaluation = evaluateInvitationToken(invitation);
+    res.json({ invitation, evaluation });
+  });
+
+  app.post('/api/contributors/invitations/:token/register', (req, res) => {
+    const normalized = req.params.token.trim().toUpperCase();
+    const invitation =
+      invitationsStore.find((item) => item.token.toUpperCase() === normalized) ?? null;
+    const evaluation = evaluateInvitationToken(invitation);
+
+    if (!invitation || !evaluation.canRegister) {
+      res.status(400).json({
+        error: evaluation.headline,
+        evaluation,
+      });
+      return;
+    }
+
+    const parsed = invitationRegistrationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Invalid invitation registration.',
+      });
+      return;
+    }
+
+    // Increment seat usage; NEVER store or echo raw password
+    invitation.usedCount += 1;
+    if (invitation.usedCount >= invitation.maxUses) {
+      invitation.status = 'limit_reached';
+    }
+
+    res.status(201).json({
+      registered: {
+        displayName: parsed.data.displayName,
+        username: parsed.data.username.toLowerCase(),
+        email: parsed.data.email,
+        campaignTitle: invitation.campaignTitle,
+        districtFocus: invitation.districtFocus,
+        isDemoOnboarding: true,
+      },
+      invitation,
+      evaluation: evaluateInvitationToken(invitation),
+    });
+  });
+
+  app.post('/api/contributor/tasks/:id/action', (req, res) => {
+    const task = tasksStore.find((item) => item.id === req.params.id);
+    if (!task) {
+      res.status(404).json({ error: 'Contributor task not found.' });
+      return;
+    }
+
+    const action = req.body?.action;
+    if (!['accept', 'start', 'submit', 'edit'].includes(action)) {
+      res.status(400).json({ error: 'Unsupported task action.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+
+    if (action === 'accept') {
+      if (task.status !== 'open') {
+        res.status(400).json({ error: 'Only open tasks can be accepted.' });
+        return;
+      }
+      task.status = 'accepted';
+      task.updatedAt = nowIso;
+      res.json({ task });
+      return;
+    }
+
+    if (action === 'start') {
+      if (task.status !== 'accepted' && task.status !== 'open') {
+        res.status(400).json({ error: 'Task must be accepted before starting.' });
+        return;
+      }
+      task.status = 'in_progress';
+      task.updatedAt = nowIso;
+      res.json({ task });
+      return;
+    }
+
+    if (action === 'edit') {
+      if (
+        task.status !== 'needs_revision' &&
+        task.status !== 'submitted' &&
+        task.status !== 'in_progress'
+      ) {
+        res.status(400).json({ error: 'This task cannot be edited in its current state.' });
+        return;
+      }
+      task.status = 'in_progress';
+      task.updatedAt = nowIso;
+      res.json({ task });
+      return;
+    }
+
+    // action === 'submit'
+    const parsedEvidence = taskEvidenceSchema.safeParse({
+      evidenceNote: req.body?.evidenceNote,
+      evidencePhotos: Array.isArray(req.body?.evidencePhotos) ? req.body.evidencePhotos : [],
+    });
+    if (!parsedEvidence.success) {
+      res.status(400).json({
+        error: parsedEvidence.error.issues[0]?.message ?? 'Invalid task evidence submission.',
+      });
+      return;
+    }
+
+    task.evidenceNote = parsedEvidence.data.evidenceNote;
+    task.evidencePhotos = parsedEvidence.data.evidencePhotos;
+    task.status = 'submitted';
+    task.reviewerFeedback =
+      'Submitted for independent review. A moderator will inspect your notes and evidence photos within 24–48 hours.';
+    task.updatedAt = nowIso;
+
+    // Record a pending DEMO monetary ledger entry if this task does not already have one
+    const existingReward = rewardLedgerStore.find((r) => r.id === `rwd-task-${task.id}`);
+    if (!existingReward && task.monetaryRewardVnd > 0) {
+      const campaign = HCMC_CAMPAIGNS.find((c) => c.id === task.campaignId);
+      rewardLedgerStore.unshift({
+        id: `rwd-task-${task.id}`,
+        contributorId: 'user-contributor-01',
+        campaignId: task.campaignId,
+        campaignCode: campaign?.code,
+        amountVnd: task.monetaryRewardVnd,
+        status: 'pending',
+        isDemoPayout: true,
+        note: `DEMO — Pending moderation review for task "${task.title}".`,
+        createdAt: nowIso,
+      });
+    }
+
+    res.json({ task, rewardLedger: rewardLedgerStore });
+  });
+
   // Contributor & Admin overview endpoints
   app.get('/api/contributor/overview', (_req, res) => {
     res.json({
-      campaigns: HCMC_CAMPAIGNS,
-      tasks: HCMC_TASKS,
+      campaigns: campaignsStore,
+      tasks: tasksStore,
       submissions: submissionsStore,
-      pointsLedger: INITIAL_POINTS_LEDGER,
-      rewardLedger: INITIAL_REWARD_LEDGER,
+      pointsLedger: pointsLedgerStore,
+      rewardLedger: rewardLedgerStore,
+      applicationsCount: applicationsStore.length,
     });
   });
 
   app.get('/api/admin/overview', (_req, res) => {
-    const pendingSubmissions = submissionsStore.filter(
-      (s) => s.status === 'pending' || s.status === 'in_review'
-    ).length;
+    const metrics = computeAdminDashboardMetrics({
+      shops: shopsStore,
+      submissions: submissionsStore,
+      campaigns: campaignsStore,
+      contributors: contributorsStore,
+      checkinsCount: checkinsStore.length,
+      reports: reportsStore,
+    });
+
+    const dataQualityIssues = buildDataQualityAudit(shopsStore, INITIAL_DATA_QUALITY_ISSUES);
 
     res.json({
-      metrics: {
-        totalShops: HCMC_SHOPS.length,
-        verifiedShops: HCMC_SHOPS.filter((s) => s.isVerified).length,
-        pendingSubmissions,
-        activeCampaigns: HCMC_CAMPAIGNS.filter((c) => c.status === 'active').length,
-        totalCheckins: checkinsStore.length,
-      },
+      metrics,
+      shops: shopsStore,
+      users: usersStore,
+      contributors: contributorsStore,
+      applications: applicationsStore,
+      invitations: invitationsStore,
+      campaigns: campaignsStore,
+      tasks: tasksStore,
       submissions: submissionsStore,
-      campaigns: HCMC_CAMPAIGNS,
-      dataQualityIssues: [
+      checkins: checkinsStore.map((c) => ({ ...c, isHidden: hiddenCheckinIds.has(c.id) })),
+      reviews: reviewsStore.map((r) => ({ ...r, isHidden: hiddenReviewIds.has(r.id) })),
+      reports: reportsStore,
+      dataQualityIssues,
+      pointsLedger: pointsLedgerStore,
+      rewardLedger: rewardLedgerStore,
+      payoutBatches: payoutBatchesStore,
+      financialAuditLog: financialAuditStore,
+    });
+  });
+
+  // ADMIN SHOP MANAGEMENT (Create, Edit, Archive, Restore)
+  app.post('/api/admin/shops', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const parsed = adminShopFormSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid shop payload.' });
+      return;
+    }
+
+    const baseSlug = parsed.data.name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    const slug = shopsStore.some((s) => s.slug === baseSlug)
+      ? `${baseSlug}-${Date.now().toString(36).slice(-4)}`
+      : baseSlug;
+
+    const categoryObj = HCMC_CATEGORIES.find((c) => c.slug === parsed.data.categorySlug);
+    const nowIso = new Date().toISOString().slice(0, 10);
+    const priceTier =
+      parsed.data.priceMaxVnd <= 300_000
+        ? 'budget'
+        : parsed.data.priceMaxVnd <= 1_200_000
+          ? 'mid'
+          : parsed.data.priceMaxVnd <= 3_000_000
+            ? 'premium'
+            : 'luxury';
+
+    const newShop: Shop = {
+      id: `shop-${Date.now()}`,
+      slug,
+      name: parsed.data.name,
+      tagline: parsed.data.tagline,
+      description: parsed.data.description,
+      categorySlug: parsed.data.categorySlug,
+      categoryName: categoryObj?.name ?? parsed.data.categorySlug,
+      styleSlugs: ['minimalist'],
+      areaSlug: parsed.data.areaSlug,
+      district: parsed.data.district,
+      city: 'Ho Chi Minh City',
+      address: parsed.data.address,
+      lat: parsed.data.lat,
+      lng: parsed.data.lng,
+      priceTier,
+      priceMinVnd: parsed.data.priceMinVnd,
+      priceMaxVnd: parsed.data.priceMaxVnd,
+      instagramHandle: parsed.data.instagramHandle || undefined,
+      isVerified: parsed.data.isVerified,
+      isClaimed: false,
+      status: 'published',
+      ratingAvg: 0,
+      reviewCount: 0,
+      checkinCount: 0,
+      saveCount: 0,
+      photos: [
         {
-          id: 'dq-01',
-          shopSlug: 'phan-xich-long-thrift-club',
-          shopName: 'PXL Thrift Club',
-          severity: 'medium',
-          issue: 'Unverified listing: missing storefront GPS photo confirmation and price audit older than 30 days.',
-          lastChecked: '2026-11-27',
-        },
-        {
-          id: 'dq-02',
-          shopSlug: 'hem-vo-van-tan-resale',
-          shopName: 'Hem 214 Archive Resale',
-          severity: 'low',
-          issue: 'Alley entrance cue missing Vietnamese/English stair access note.',
-          lastChecked: '2026-11-25',
+          id: `ph-${Date.now()}`,
+          url: '/src/assets/images/shop_local_brand_studio_1795928916221.jpg',
+          alt: `${parsed.data.name} storefront`,
+          isPrimary: true,
         },
       ],
-      pointsLedger: INITIAL_POINTS_LEDGER,
-      rewardLedger: INITIAL_REWARD_LEDGER,
+      openingHours: HCMC_SHOPS[0]?.openingHours ?? [],
+      priceObservations: [
+        {
+          id: `po-${Date.now()}`,
+          itemType: 'Observed store range',
+          minVnd: parsed.data.priceMinVnd,
+          maxVnd: parsed.data.priceMaxVnd,
+          observedAt: nowIso,
+          source: 'contributor',
+        },
+      ],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    shopsStore.unshift(newShop);
+    res.status(201).json({ shop: newShop });
+  });
+
+  app.patch('/api/admin/shops/:slug', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const shop = shopsStore.find((s) => s.slug === req.params.slug);
+    if (!shop) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+    const parsed = adminShopFormSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid shop update.' });
+      return;
+    }
+    const categoryObj = HCMC_CATEGORIES.find((c) => c.slug === parsed.data.categorySlug);
+    shop.name = parsed.data.name;
+    shop.tagline = parsed.data.tagline;
+    shop.description = parsed.data.description;
+    shop.categorySlug = parsed.data.categorySlug;
+    shop.categoryName = categoryObj?.name ?? parsed.data.categorySlug;
+    shop.areaSlug = parsed.data.areaSlug;
+    shop.district = parsed.data.district;
+    shop.address = parsed.data.address;
+    shop.lat = parsed.data.lat;
+    shop.lng = parsed.data.lng;
+    shop.priceMinVnd = parsed.data.priceMinVnd;
+    shop.priceMaxVnd = parsed.data.priceMaxVnd;
+    shop.instagramHandle = parsed.data.instagramHandle || undefined;
+    shop.isVerified = parsed.data.isVerified;
+    shop.updatedAt = new Date().toISOString().slice(0, 10);
+
+    res.json({ shop });
+  });
+
+  app.post('/api/admin/shops/:slug/status', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const shop = shopsStore.find((s) => s.slug === req.params.slug);
+    if (!shop) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+    const nextStatus = req.body?.status;
+    if (!['published', 'archived'].includes(nextStatus)) {
+      res.status(400).json({ error: 'Status must be published or archived.' });
+      return;
+    }
+    shop.status = nextStatus;
+    shop.updatedAt = new Date().toISOString().slice(0, 10);
+    res.json({ shop });
+  });
+
+  // ADMIN CONTRIBUTOR & APPLICATION MANAGEMENT
+  app.post('/api/admin/contributors/:id/action', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const contributor = contributorsStore.find((c) => c.id === req.params.id);
+    if (!contributor) {
+      res.status(404).json({ error: 'Contributor not found.' });
+      return;
+    }
+    const action = req.body?.action;
+    if (action === 'approve' || action === 'reactivate') {
+      contributor.standing = 'active';
+    } else if (action === 'reject') {
+      contributor.standing = 'rejected';
+    } else if (action === 'suspend') {
+      contributor.standing = 'suspended';
+    } else if (action === 'assign_campaign') {
+      const campaignId = typeof req.body?.campaignId === 'string' ? req.body.campaignId : '';
+      if (!campaignsStore.some((c) => c.id === campaignId)) {
+        res.status(404).json({ error: 'Target campaign not found.' });
+        return;
+      }
+      if (!contributor.assignedCampaignIds.includes(campaignId)) {
+        contributor.assignedCampaignIds.push(campaignId);
+      }
+    } else {
+      res.status(400).json({ error: 'Unsupported contributor action.' });
+      return;
+    }
+    res.json({ contributor });
+  });
+
+  app.post('/api/admin/applications/:id/decision', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const idx = applicationsStore.findIndex((a) => a.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Application not found.' });
+      return;
+    }
+    const decision = req.body?.decision;
+    if (!['approve', 'reject'].includes(decision)) {
+      res.status(400).json({ error: 'Decision must be approve or reject.' });
+      return;
+    }
+    const [appRecord] = applicationsStore.splice(idx, 1);
+    let createdContributor: ContributorProfile | null = null;
+    if (decision === 'approve') {
+      createdContributor = {
+        id: `user-contributor-${Date.now().toString(36)}`,
+        displayName: appRecord.fullName,
+        handle: appRecord.email.split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, ''),
+        email: appRecord.email,
+        districts: appRecord.districts,
+        standing: 'active',
+        assignedCampaignIds: ['camp-01'],
+        completedTasks: 0,
+        approvedSubmissions: 0,
+        accuracyRatePct: 100,
+        pointsBalance: 0,
+        monetaryActiveVnd: 0,
+        joinedAt: new Date().toISOString().slice(0, 10),
+        notes: `Approved from application ${appRecord.id} (${appRecord.fashionFocus}).`,
+      };
+      contributorsStore.unshift(createdContributor);
+    }
+    res.json({ decision, application: appRecord, contributor: createdContributor });
+  });
+
+  // ADMIN INVITATIONS (Create, Set expiry, Set usage limit, Revoke)
+  app.post('/api/admin/invitations', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const parsed = adminInvitationCreateSchema.safeParse({
+      ...req.body,
+      token: typeof req.body?.token === 'string' ? req.body.token.trim().toUpperCase() : '',
     });
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid invitation.' });
+      return;
+    }
+    if (invitationsStore.some((i) => i.token.toUpperCase() === parsed.data.token)) {
+      res.status(409).json({ error: 'An invitation with this token code already exists.' });
+      return;
+    }
+    const created: ContributorInvitation = {
+      token: parsed.data.token,
+      status: 'valid',
+      invitedBy:
+        typeof req.body?.actorName === 'string' && req.body.actorName.trim()
+          ? req.body.actorName.trim()
+          : 'Operations Admin',
+      districtFocus: parsed.data.districtFocus,
+      campaignTitle: parsed.data.campaignTitle,
+      expiresAt: `${parsed.data.expiresAt.slice(0, 10)}T23:59:59Z`,
+      maxUses: parsed.data.maxUses,
+      usedCount: 0,
+      note: parsed.data.note || 'Created via Admin Control Center.',
+    };
+    invitationsStore.unshift(created);
+    res.status(201).json({ invitation: created });
+  });
+
+  app.patch('/api/admin/invitations/:token', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const inv = invitationsStore.find(
+      (i) => i.token.toUpperCase() === req.params.token.trim().toUpperCase()
+    );
+    if (!inv) {
+      res.status(404).json({ error: 'Invitation not found.' });
+      return;
+    }
+    if (typeof req.body?.expiresAt === 'string' && req.body.expiresAt.trim().length >= 8) {
+      inv.expiresAt = `${req.body.expiresAt.trim().slice(0, 10)}T23:59:59Z`;
+      if (inv.status === 'expired' && Date.parse(inv.expiresAt) > Date.now()) {
+        inv.status = inv.usedCount >= inv.maxUses ? 'limit_reached' : 'valid';
+      }
+    }
+    if (req.body?.maxUses !== undefined) {
+      const nextMax = Number(req.body.maxUses);
+      if (!Number.isInteger(nextMax) || nextMax < 1 || nextMax > 200) {
+        res.status(400).json({ error: 'Usage limit must be an integer between 1 and 200.' });
+        return;
+      }
+      inv.maxUses = nextMax;
+      if (inv.status !== 'revoked') {
+        inv.status = inv.usedCount >= inv.maxUses ? 'limit_reached' : 'valid';
+      }
+    }
+    res.json({ invitation: inv });
+  });
+
+  app.post('/api/admin/invitations/:token/revoke', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const inv = invitationsStore.find(
+      (i) => i.token.toUpperCase() === req.params.token.trim().toUpperCase()
+    );
+    if (!inv) {
+      res.status(404).json({ error: 'Invitation not found.' });
+      return;
+    }
+    inv.status = 'revoked';
+    res.json({ invitation: inv });
+  });
+
+  // ADMIN CAMPAIGNS (Create, Edit, Pause, Resume, Close, Assign Contributors)
+  app.post('/api/admin/campaigns', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const parsed = adminCampaignFormSchema.safeParse({
+      ...req.body,
+      code: typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '',
+    });
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid campaign.' });
+      return;
+    }
+    const created: Campaign = {
+      id: `camp-${Date.now()}`,
+      ...parsed.data,
+      status: 'active',
+      committedVnd: 0,
+      approvedSubmissions: 0,
+    };
+    campaignsStore.unshift(created);
+    res.status(201).json({ campaign: created });
+  });
+
+  app.patch('/api/admin/campaigns/:id', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const camp = campaignsStore.find((c) => c.id === req.params.id);
+    if (!camp) {
+      res.status(404).json({ error: 'Campaign not found.' });
+      return;
+    }
+    const parsed = adminCampaignFormSchema.safeParse({
+      ...req.body,
+      code: typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : camp.code,
+    });
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid campaign update.' });
+      return;
+    }
+    Object.assign(camp, parsed.data);
+    res.json({ campaign: camp });
+  });
+
+  app.post('/api/admin/campaigns/:id/status', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const camp = campaignsStore.find((c) => c.id === req.params.id);
+    if (!camp) {
+      res.status(404).json({ error: 'Campaign not found.' });
+      return;
+    }
+    const action = req.body?.action;
+    if (action === 'pause') camp.status = 'paused';
+    else if (action === 'resume') camp.status = 'active';
+    else if (action === 'close') camp.status = 'completed';
+    else {
+      res.status(400).json({ error: 'Action must be pause, resume, or close.' });
+      return;
+    }
+    res.json({ campaign: camp });
+  });
+
+  app.post('/api/admin/campaigns/:id/assign', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const camp = campaignsStore.find((c) => c.id === req.params.id);
+    if (!camp) {
+      res.status(404).json({ error: 'Campaign not found.' });
+      return;
+    }
+    const contributorIds = Array.isArray(req.body?.contributorIds)
+      ? req.body.contributorIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [];
+    for (const c of contributorsStore) {
+      const shouldHave = contributorIds.includes(c.id);
+      if (shouldHave && !c.assignedCampaignIds.includes(camp.id)) {
+        c.assignedCampaignIds.push(camp.id);
+      } else if (!shouldHave) {
+        c.assignedCampaignIds = c.assignedCampaignIds.filter((id) => id !== camp.id);
+      }
+    }
+    res.json({ campaign: camp, contributors: contributorsStore });
+  });
+
+  // ADMIN TASKS CREATE
+  app.post('/api/admin/tasks', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const campaign = campaignsStore.find((c) => c.id === req.body?.campaignId);
+    if (!campaign) {
+      res.status(404).json({ error: 'Target campaign not found.' });
+      return;
+    }
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    const assignedArea =
+      typeof req.body?.assignedArea === 'string' ? req.body.assignedArea.trim() : '';
+    const dueDate = typeof req.body?.dueDate === 'string' ? req.body.dueDate.trim() : '2026-12-31';
+    if (title.length < 6 || assignedArea.length < 3) {
+      res.status(400).json({ error: 'Provide a clear task title and assigned Saigon area.' });
+      return;
+    }
+    const created: ContributorTask = {
+      id: `task-${Date.now().toString(36)}`,
+      campaignId: campaign.id,
+      campaignTitle: campaign.title,
+      title,
+      description:
+        typeof req.body?.description === 'string' && req.body.description.trim().length >= 10
+          ? req.body.description.trim()
+          : `Field verification task under ${campaign.title}.`,
+      district: campaign.district,
+      assignedArea,
+      taskType: ['new_shop', 'verify_hours', 'price_audit', 'photo_update'].includes(
+        req.body?.taskType
+      )
+        ? req.body.taskType
+        : 'verify_hours',
+      status: 'open',
+      pointsReward: campaign.pointsPerApprovedTask,
+      monetaryRewardVnd: campaign.rewardVndPerApprovedTask,
+      dueDate,
+      requiredEvidence: [
+        'Daylight exterior storefront signage photo',
+        'Confirmed weekday & weekend opening hours',
+      ],
+      completionCriteria: [
+        'Log clear wayfinding cue',
+        'Verify realistic VND min–max price range',
+      ],
+      updatedAt: new Date().toISOString(),
+    };
+    tasksStore.unshift(created);
+    res.status(201).json({ task: created });
+  });
+
+  // ADMIN MODERATION (Reports, Check-ins, Reviews)
+  app.post('/api/admin/reports/:id/action', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const report = reportsStore.find((r) => r.id === req.params.id);
+    if (!report) {
+      res.status(404).json({ error: 'Report not found.' });
+      return;
+    }
+    const status = req.body?.status;
+    if (!['resolved', 'dismissed', 'open'].includes(status)) {
+      res.status(400).json({ error: 'Invalid report status.' });
+      return;
+    }
+    report.status = status;
+    report.resolutionNote =
+      typeof req.body?.resolutionNote === 'string' ? req.body.resolutionNote.trim().slice(0, 300) : '';
+    res.json({ report });
+  });
+
+  app.post('/api/admin/moderation/toggle', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const targetType = req.body?.targetType;
+    const id = typeof req.body?.id === 'string' ? req.body.id : '';
+    const hide = Boolean(req.body?.hide);
+    if (targetType === 'checkin') {
+      if (hide) hiddenCheckinIds.add(id);
+      else hiddenCheckinIds.delete(id);
+      res.json({ id, isHidden: hide });
+      return;
+    }
+    if (targetType === 'review') {
+      if (hide) hiddenReviewIds.add(id);
+      else hiddenReviewIds.delete(id);
+      res.json({ id, isHidden: hide });
+      return;
+    }
+    res.status(400).json({ error: 'Unsupported moderation target.' });
+  });
+
+  // ADMIN FINANCIAL REWARDS & DEMO PAYOUT SIMULATION (Confirmation + Audit Reason Required)
+  app.post('/api/admin/rewards/:id/action', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const entry = rewardLedgerStore.find((r) => r.id === req.params.id);
+    if (!entry) {
+      res.status(404).json({ error: 'Reward ledger entry not found.' });
+      return;
+    }
+    const parsed = adminFinancialActionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Confirmation and audit reason are required.',
+      });
+      return;
+    }
+
+    const actorName =
+      typeof req.body?.actorName === 'string' && req.body.actorName.trim()
+        ? req.body.actorName.trim()
+        : 'Operations Admin';
+
+    switch (parsed.data.action) {
+      case 'approve':
+        entry.status = 'approved';
+        break;
+      case 'mark_payable':
+        entry.status = 'payable';
+        break;
+      case 'reject':
+      case 'resolve_dispute_reject':
+        entry.status = 'rejected';
+        break;
+      case 'open_dispute':
+        entry.status = 'disputed';
+        break;
+      case 'resolve_dispute_approve':
+        entry.status = 'payable';
+        break;
+      default:
+        res.status(400).json({ error: 'Unsupported reward entry action.' });
+        return;
+    }
+
+    entry.isDemoPayout = true;
+    entry.note = `DEMO — [${parsed.data.action}] ${parsed.data.reason}`;
+
+    const auditRecord: FinancialAuditEntry = {
+      id: `faudit-${Date.now()}`,
+      targetType: 'reward_entry',
+      targetId: entry.id,
+      action: parsed.data.action,
+      amountVnd: entry.amountVnd,
+      reason: parsed.data.reason,
+      actorName,
+      isDemoPayout: true,
+      createdAt: new Date().toISOString(),
+    };
+    financialAuditStore.unshift(auditRecord);
+
+    res.json({ entry, auditRecord });
+  });
+
+  app.post('/api/admin/payouts/simulate', (req, res) => {
+    if (!assertAdminWrite(req, res)) return;
+    const parsed = adminFinancialActionSchema.safeParse({
+      action: 'simulate_payout',
+      confirmed: req.body?.confirmed,
+      reason: req.body?.reason,
+    });
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Confirmation and audit reason are required.',
+      });
+      return;
+    }
+
+    const entryIds: string[] = Array.isArray(req.body?.entryIds)
+      ? req.body.entryIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [];
+    const targetEntries = rewardLedgerStore.filter(
+      (r) => entryIds.includes(r.id) && r.status === 'payable'
+    );
+    if (targetEntries.length === 0) {
+      res.status(400).json({ error: 'Select at least one Payable (DEMO) entry to simulate.' });
+      return;
+    }
+
+    const actorName =
+      typeof req.body?.actorName === 'string' && req.body.actorName.trim()
+        ? req.body.actorName.trim()
+        : 'Operations Admin';
+    const nowIso = new Date().toISOString();
+    const totalAmountVnd = targetEntries.reduce((sum, e) => sum + e.amountVnd, 0);
+    const recipientCount = new Set(targetEntries.map((e) => e.contributorId)).size;
+
+    for (const entry of targetEntries) {
+      entry.status = 'paid';
+      entry.isDemoPayout = true;
+      entry.note = `DEMO — Simulated payout settled (${parsed.data.reason}). No real funds transferred.`;
+    }
+
+    const batch: DemoPayoutBatch = {
+      id: `batch-demo-${Date.now()}`,
+      referenceCode: `DEMO-BATCH-${nowIso.slice(0, 10)}-${Math.floor(100 + Math.random() * 900)}`,
+      entryIds: targetEntries.map((e) => e.id),
+      totalAmountVnd,
+      recipientCount,
+      status: 'simulated_paid',
+      isDemoPayout: true,
+      reason: parsed.data.reason,
+      executedBy: actorName,
+      createdAt: nowIso,
+    };
+    payoutBatchesStore.unshift(batch);
+
+    const auditRecord: FinancialAuditEntry = {
+      id: `faudit-${Date.now()}`,
+      targetType: 'payout_batch',
+      targetId: batch.id,
+      action: 'simulate_payout',
+      amountVnd: totalAmountVnd,
+      reason: parsed.data.reason,
+      actorName,
+      isDemoPayout: true,
+      createdAt: nowIso,
+    };
+    financialAuditStore.unshift(auditRecord);
+
+    res.status(201).json({ batch, auditRecord, rewardLedger: rewardLedgerStore });
+  });
+
+  // SHOP OWNER PORTAL (UI-09): Claims, Managed Profile Editor, Deal Manager & DEMO Analytics
+  // Strictly NO review removal endpoint for shop owners — community reviews remain independent.
+  app.get('/api/business/overview', (_req, res) => {
+    const publishedShops = shopsStore.filter((s) => s.status !== 'archived');
+    const managedShops = publishedShops.filter((s) => s.isClaimed);
+    const managedSlugs = new Set(managedShops.map((s) => s.slug));
+
+    const managedCheckins = checkinsStore
+      .filter((c) => managedSlugs.has(c.shopSlug) && !hiddenCheckinIds.has(c.id))
+      .map((c) => sanitizePublicCheckin(c as Checkin & Record<string, unknown>));
+    const managedReviews = reviewsStore.filter(
+      (r) => managedSlugs.has(r.shopSlug) && !hiddenReviewIds.has(r.id)
+    );
+
+    const analytics = computeOwnerAnalytics(managedShops, managedCheckins, managedReviews);
+
+    // Combine live check-ins and reviews with recent owner/demo activity
+    const dynamicActivity: OwnerActivityItem[] = [
+      ...managedCheckins.slice(0, 3).map((c) => ({
+        id: `act-chk-${c.id}`,
+        type: 'checkin' as const,
+        shopSlug: c.shopSlug,
+        shopName: c.shopName,
+        summary: `${c.userName} checked in: "${c.note.slice(0, 90)}${c.note.length > 90 ? '…' : ''}"`,
+        actor: c.userName,
+        createdAt: c.createdAt.slice(0, 10),
+      })),
+      ...managedReviews.slice(0, 3).map((r) => ({
+        id: `act-rev-${r.id}`,
+        type: 'review' as const,
+        shopSlug: r.shopSlug,
+        shopName:
+          managedShops.find((s) => s.slug === r.shopSlug)?.name ?? r.shopSlug,
+        summary: `${r.userName} left a ${r.rating}/5 review: "${r.title}"`,
+        actor: r.userName,
+        createdAt: r.createdAt.slice(0, 10),
+      })),
+    ];
+
+    const recentActivity = [...ownerActivityStore, ...dynamicActivity]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 12);
+
+    res.json({
+      managedShops,
+      allShops: publishedShops,
+      claims: shopClaimsStore,
+      deals: ownerDealsStore,
+      checkins: managedCheckins,
+      reviews: managedReviews,
+      recentActivity,
+      analytics,
+    });
+  });
+
+  app.post('/api/business/claims', (req, res) => {
+    const saveAsDraft = Boolean(req.body?.saveAsDraft);
+    const targetShop = shopsStore.find((s) => s.slug === req.body?.shopSlug);
+    if (!targetShop) {
+      res.status(404).json({ error: 'Selected shop was not found in the Ho Chi Minh City catalog.' });
+      return;
+    }
+
+    const nowDate = new Date().toISOString().slice(0, 10);
+
+    if (saveAsDraft) {
+      const ownerName =
+        typeof req.body?.ownerName === 'string' && req.body.ownerName.trim()
+          ? req.body.ownerName.trim().slice(0, 100)
+          : 'Store Manager (Draft)';
+      const workEmail =
+        typeof req.body?.workEmail === 'string' ? req.body.workEmail.trim().slice(0, 120) : '';
+      const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim().slice(0, 24) : '';
+      const proofOfOwnership =
+        typeof req.body?.proofOfOwnership === 'string'
+          ? req.body.proofOfOwnership.trim().slice(0, 600)
+          : '';
+      const proofFileName =
+        typeof req.body?.proofFileName === 'string' && req.body.proofFileName.trim()
+          ? req.body.proofFileName.trim().slice(0, 160)
+          : undefined;
+
+      const draftClaim: ShopClaimRecord = {
+        id: `claim-${Date.now()}`,
+        shopSlug: targetShop.slug,
+        shopName: targetShop.name,
+        district: targetShop.district,
+        ownerName,
+        workEmail,
+        phone,
+        proofOfOwnership: proofOfOwnership || 'Draft saved — finish ownership proof before submitting.',
+        proofFileName,
+        status: 'draft',
+        createdAt: nowDate,
+        updatedAt: nowDate,
+      };
+      shopClaimsStore.unshift(draftClaim);
+      res.status(201).json({ claim: draftClaim });
+      return;
+    }
+
+    const parsed = ownerClaimSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid shop claim payload.' });
+      return;
+    }
+
+    const claim: ShopClaimRecord = {
+      id: `claim-${Date.now()}`,
+      shopSlug: targetShop.slug,
+      shopName: targetShop.name,
+      district: targetShop.district,
+      ownerName: parsed.data.ownerName,
+      workEmail: parsed.data.workEmail,
+      phone: parsed.data.phone,
+      proofOfOwnership: parsed.data.proofOfOwnership,
+      proofFileName: parsed.data.proofFileName || undefined,
+      status: 'submitted',
+      reviewerNote: 'Received and queued for Ho Chi Minh City operations review.',
+      createdAt: nowDate,
+      updatedAt: nowDate,
+    };
+    shopClaimsStore.unshift(claim);
+    ownerActivityStore.unshift({
+      id: `oact-${Date.now()}`,
+      type: 'claim',
+      shopSlug: targetShop.slug,
+      shopName: targetShop.name,
+      summary: `Submitted ownership claim for ${targetShop.name}.`,
+      actor: parsed.data.ownerName,
+      createdAt: nowDate,
+    });
+    res.status(201).json({ claim });
+  });
+
+  app.patch('/api/business/claims/:id', (req, res) => {
+    const claim = shopClaimsStore.find((c) => c.id === req.params.id);
+    if (!claim) {
+      res.status(404).json({ error: 'Shop claim not found.' });
+      return;
+    }
+    if (!['draft', 'needs_more_info', 'rejected'].includes(claim.status)) {
+      res.status(400).json({ error: 'Only Draft, Rejected, or Needs More Information claims can be edited.' });
+      return;
+    }
+
+    const saveAsDraft = Boolean(req.body?.saveAsDraft);
+    const nowDate = new Date().toISOString().slice(0, 10);
+
+    if (saveAsDraft) {
+      if (typeof req.body?.ownerName === 'string' && req.body.ownerName.trim()) {
+        claim.ownerName = req.body.ownerName.trim().slice(0, 100);
+      }
+      if (typeof req.body?.workEmail === 'string') {
+        claim.workEmail = req.body.workEmail.trim().slice(0, 120);
+      }
+      if (typeof req.body?.phone === 'string') {
+        claim.phone = req.body.phone.trim().slice(0, 24);
+      }
+      if (typeof req.body?.proofOfOwnership === 'string') {
+        claim.proofOfOwnership = req.body.proofOfOwnership.trim().slice(0, 600);
+      }
+      if (typeof req.body?.proofFileName === 'string') {
+        claim.proofFileName = req.body.proofFileName.trim().slice(0, 160) || undefined;
+      }
+      claim.status = 'draft';
+      claim.updatedAt = nowDate;
+      res.json({ claim });
+      return;
+    }
+
+    const parsed = ownerClaimSchema.safeParse({ ...req.body, shopSlug: claim.shopSlug });
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid claim update.' });
+      return;
+    }
+
+    claim.ownerName = parsed.data.ownerName;
+    claim.workEmail = parsed.data.workEmail;
+    claim.phone = parsed.data.phone;
+    claim.proofOfOwnership = parsed.data.proofOfOwnership;
+    claim.proofFileName = parsed.data.proofFileName || claim.proofFileName;
+    claim.status = 'submitted';
+    claim.reviewerNote = 'Updated ownership proof received and re-queued for verification.';
+    claim.updatedAt = nowDate;
+    res.json({ claim });
+  });
+
+  app.patch('/api/business/shops/:slug/profile', (req, res) => {
+    if (!assertBusinessWrite(req, res)) return;
+    const shop = shopsStore.find((s) => s.slug === req.params.slug);
+    if (!shop) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+    const actorRole = typeof req.body?.actorRole === 'string' ? req.body.actorRole : '';
+    if (!shop.isClaimed && actorRole !== 'admin') {
+      res.status(403).json({
+        error: 'This shop has not been claimed yet. Submit an ownership claim first.',
+      });
+      return;
+    }
+
+    const parsed = ownerProfileUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Invalid storefront profile update.',
+      });
+      return;
+    }
+
+    const nowDate = new Date().toISOString().slice(0, 10);
+    shop.description = parsed.data.description;
+    shop.tagline = parsed.data.tagline;
+    shop.instagramHandle = parsed.data.instagramHandle || undefined;
+    shop.websiteUrl = parsed.data.websiteUrl || undefined;
+    shop.phone = parsed.data.phone || undefined;
+    shop.openingHours = parsed.data.openingHours;
+    shop.photos = parsed.data.photos;
+    shop.priceObservations = parsed.data.priceObservations.map((po) => ({
+      ...po,
+      observedAt: po.observedAt || nowDate,
+    }));
+
+    // Recompute summary VND range from price observations cleanly
+    const mins = shop.priceObservations.map((p) => p.minVnd);
+    const maxes = shop.priceObservations.map((p) => p.maxVnd);
+    if (mins.length > 0 && maxes.length > 0) {
+      shop.priceMinVnd = Math.min(...mins);
+      shop.priceMaxVnd = Math.max(...maxes);
+    }
+    shop.updatedAt = nowDate;
+
+    ownerActivityStore.unshift({
+      id: `oact-${Date.now()}`,
+      type: 'profile_update',
+      shopSlug: shop.slug,
+      shopName: shop.name,
+      summary: `Updated storefront description, opening hours, and ${shop.priceObservations.length} VND price observation(s).`,
+      actor: typeof req.body?.actorName === 'string' && req.body.actorName.trim()
+        ? req.body.actorName.trim()
+        : shop.name,
+      createdAt: nowDate,
+    });
+
+    res.json({ shop });
+  });
+
+  app.post('/api/business/deals', (req, res) => {
+    if (!assertBusinessWrite(req, res)) return;
+    const parsed = ownerDealSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid deal payload.' });
+      return;
+    }
+    const shop = shopsStore.find((s) => s.slug === parsed.data.shopSlug);
+    if (!shop) {
+      res.status(404).json({ error: 'Managed shop not found.' });
+      return;
+    }
+    const publishNow = Boolean(req.body?.publishNow);
+    const nowDate = new Date().toISOString().slice(0, 10);
+    const created: OwnerDeal = {
+      id: `odeal-${Date.now()}`,
+      shopSlug: shop.slug,
+      shopName: shop.name,
+      district: shop.district,
+      title: parsed.data.title,
+      summary: parsed.data.summary,
+      terms: parsed.data.terms,
+      bannerUrl: parsed.data.bannerUrl || undefined,
+      startsAt: parsed.data.startsAt,
+      endsAt: parsed.data.endsAt,
+      status: publishNow ? 'published_demo' : 'draft',
+      isDemoDeal: true,
+      updatedAt: nowDate,
+    };
+    ownerDealsStore.unshift(created);
+    ownerActivityStore.unshift({
+      id: `oact-${Date.now()}`,
+      type: 'deal',
+      shopSlug: shop.slug,
+      shopName: shop.name,
+      summary: publishNow
+        ? `Published DEMO deal "${created.title}".`
+        : `Saved draft deal "${created.title}".`,
+      actor: shop.name,
+      createdAt: nowDate,
+    });
+    res.status(201).json({ deal: created });
+  });
+
+  app.patch('/api/business/deals/:id', (req, res) => {
+    if (!assertBusinessWrite(req, res)) return;
+    const deal = ownerDealsStore.find((d) => d.id === req.params.id);
+    if (!deal) {
+      res.status(404).json({ error: 'Deal not found.' });
+      return;
+    }
+    const parsed = ownerDealSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid deal update.' });
+      return;
+    }
+    const shop = shopsStore.find((s) => s.slug === parsed.data.shopSlug);
+    if (!shop) {
+      res.status(404).json({ error: 'Managed shop not found.' });
+      return;
+    }
+    deal.shopSlug = shop.slug;
+    deal.shopName = shop.name;
+    deal.district = shop.district;
+    deal.title = parsed.data.title;
+    deal.summary = parsed.data.summary;
+    deal.terms = parsed.data.terms;
+    deal.bannerUrl = parsed.data.bannerUrl || undefined;
+    deal.startsAt = parsed.data.startsAt;
+    deal.endsAt = parsed.data.endsAt;
+    deal.updatedAt = new Date().toISOString().slice(0, 10);
+    res.json({ deal });
+  });
+
+  app.post('/api/business/deals/:id/status', (req, res) => {
+    if (!assertBusinessWrite(req, res)) return;
+    const deal = ownerDealsStore.find((d) => d.id === req.params.id);
+    if (!deal) {
+      res.status(404).json({ error: 'Deal not found.' });
+      return;
+    }
+    const action = req.body?.action;
+    if (action === 'publish_demo') deal.status = 'published_demo';
+    else if (action === 'pause') deal.status = 'paused';
+    else if (action === 'expire') deal.status = 'expired';
+    else if (action === 'draft') deal.status = 'draft';
+    else {
+      res.status(400).json({ error: 'Action must be publish_demo, pause, expire, or draft.' });
+      return;
+    }
+    deal.updatedAt = new Date().toISOString().slice(0, 10);
+    ownerActivityStore.unshift({
+      id: `oact-${Date.now()}`,
+      type: 'deal',
+      shopSlug: deal.shopSlug,
+      shopName: deal.shopName,
+      summary: `Updated deal "${deal.title}" status to ${deal.status.replace('_', ' ').toUpperCase()}.`,
+      actor: deal.shopName,
+      createdAt: deal.updatedAt,
+    });
+    res.json({ deal });
   });
 
   // Mount Vite middleware in dev or serve static production build

@@ -150,7 +150,7 @@ export function CheckinsFeedPage() {
           <div
             role="tablist"
             aria-label="Check-in feed views"
-            className="flex items-center gap-1 p-1 rounded-lg bg-[#EFEFEB] overflow-x-auto"
+            className="flex items-center gap-1 p-1 rounded-lg bg-[#EFEFEB] overflow-x-auto max-w-full"
           >
             {FEED_TABS.map((tab) => {
               const isSelected = activeTab === tab.id;
@@ -162,7 +162,7 @@ export function CheckinsFeedPage() {
                   aria-selected={isSelected}
                   data-feed-tab={tab.id}
                   onClick={() => handleSelectTab(tab.id)}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`min-h-[40px] sm:min-h-[38px] px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-[#111111] text-[#F7F7F5]'
                       : 'text-[#575752] hover:text-[#111111]'
@@ -177,7 +177,7 @@ export function CheckinsFeedPage() {
           <div
             role="group"
             aria-label="Filter check-ins by method"
-            className="flex items-center gap-1 text-xs"
+            className="flex flex-wrap items-center gap-1.5 text-xs"
           >
             {(
               [
@@ -191,7 +191,7 @@ export function CheckinsFeedPage() {
                 type="button"
                 aria-pressed={methodFilter === opt.value}
                 onClick={() => setMethodFilter(opt.value)}
-                className={`min-h-[36px] px-3 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`min-h-[40px] sm:min-h-[36px] px-3 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   methodFilter === opt.value
                     ? 'bg-white border border-[#111111] text-[#111111]'
                     : 'text-[#575752] border border-transparent hover:bg-[#EFEFEB]'

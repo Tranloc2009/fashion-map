@@ -252,6 +252,7 @@ interface AppStateContextValue {
     username: string;
     email: string;
     rememberSession?: boolean;
+    role?: 'user' | 'contributor';
   }) => void;
   updateProfileInfo: (patch: {
     displayName: string;
@@ -407,16 +408,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       username: string;
       email: string;
       rememberSession?: boolean;
+      role?: 'user' | 'contributor';
     }) => {
+      const targetRole: UserRoleName =
+        params.role === 'contributor' && demoSimulationAllowed ? 'contributor' : 'user';
       const nextUser: AppUser = {
-        id: `demo-user-${Date.now().toString(36)}`,
+        id: `demo-${targetRole}-${Date.now().toString(36)}`,
         email: params.email.trim(),
         displayName: params.displayName.trim(),
         handle: params.username.trim().toLowerCase(),
-        bio: 'Exploring independent vintage, thrift, and local brand storefronts across Ho Chi Minh City.',
-        role: 'user',
+        bio:
+          targetRole === 'contributor'
+            ? 'Saigon field contributor documenting hidden alleyway boutiques, real rack prices, and verified storefront hours.'
+            : 'Exploring independent vintage, thrift, and local brand storefronts across Ho Chi Minh City.',
+        role: targetRole,
         city: 'Ho Chi Minh City',
-        avatarColor: '#111111',
+        avatarColor: targetRole === 'contributor' ? '#C83E2B' : '#111111',
         joinedAt: new Date().toISOString().slice(0, 10),
         rememberSession: Boolean(params.rememberSession),
         isDemoSession: true,
@@ -424,7 +431,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setUser(nextUser);
       persistDemoProfile(nextUser);
     },
-    []
+    [demoSimulationAllowed]
   );
 
   const updateProfileInfo = useCallback(

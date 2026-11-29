@@ -692,6 +692,7 @@ export function MapPage() {
 
   return (
     <AppShell fullBleed>
+      <h1 className="sr-only">Interactive Ho Chi Minh City Fashion Map</h1>
       <div className="flex h-[calc(100dvh-52px-60px)] lg:h-[calc(100vh-64px)] relative overflow-hidden">
         {/* DESKTOP LEFT PANEL: Search, Filters, Results Count, Shop List */}
         <aside

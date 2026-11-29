@@ -40,7 +40,7 @@ export function PortalLayout({
             <nav
               ref={navRef}
               aria-label={`${portalTitle} navigation`}
-              className="mt-4 flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0"
+              className="mt-4 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto lg:pr-1 pb-2 lg:pb-0"
             >
               {navItems.map((item) => (
                 <NavLink

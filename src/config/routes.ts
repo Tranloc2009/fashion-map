@@ -37,9 +37,9 @@ export const ROUTE_REGISTRY: RouteSpec[] = [
   { path: '/profile', label: 'Profile Overview', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'functional', description: 'User fashion profile, saved summary, and check-in history.' },
   { path: '/profile/saved', label: 'Saved Shops', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'functional', description: 'User saved boutiques with quick map jump.' },
   { path: '/profile/checkins', label: 'My Check-ins', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'functional', description: 'Personal visit log and check-in notes.' },
-  { path: '/profile/collections', label: 'My Collections', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'foundation_scaffold', description: 'Custom curated shop lists managed by the user.' },
-  { path: '/profile/badges', label: 'Badges', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'foundation_scaffold', description: 'District explorer and verified contributor milestones.' },
-  { path: '/profile/settings', label: 'Settings', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'foundation_scaffold', description: 'Account preferences, notification controls, and privacy settings.' },
+  { path: '/profile/collections', label: 'My Collections', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'functional', description: 'Custom curated shop lists managed by the user.' },
+  { path: '/profile/badges', label: 'Badges', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'functional', description: 'District explorer and verified contributor milestones.' },
+  { path: '/profile/settings', label: 'Settings', portal: 'user', requiredRoles: ['user', 'contributor', 'shop_owner', 'moderator', 'admin'], implementedStatus: 'functional', description: 'Account preferences, notification controls, and privacy settings.' },
 
   // CONTRIBUTOR (5)
   { path: '/contributor/dashboard', label: 'Contributor Dashboard', portal: 'contributor', requiredRoles: ['contributor', 'admin'], implementedStatus: 'functional', description: 'Contributor overview separating points ledger from campaign monetary rewards.' },
@@ -51,27 +51,27 @@ export const ROUTE_REGISTRY: RouteSpec[] = [
   // ADMIN (16)
   { path: '/admin', label: 'Admin Overview', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Operations control center across shops, contributors, and moderation queues.' },
   { path: '/admin/shops', label: 'Shops', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Published, draft, and archived Ho Chi Minh City shop inventory.' },
-  { path: '/admin/users', label: 'Users', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'foundation_scaffold', description: 'Registered accounts and user_roles assignment audit.' },
-  { path: '/admin/contributors', label: 'Contributors', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'foundation_scaffold', description: 'Active field contributors, accuracy tiers, and standing.' },
-  { path: '/admin/applications', label: 'Applications', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'foundation_scaffold', description: 'Incoming contributor network applications awaiting review.' },
-  { path: '/admin/invitations', label: 'Invitations', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'foundation_scaffold', description: 'Invite tokens for curated Saigon scouts and archivists.' },
+  { path: '/admin/users', label: 'Users', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'functional', description: 'Registered accounts and user_roles assignment audit.' },
+  { path: '/admin/contributors', label: 'Contributors', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Active field contributors, accuracy tiers, and standing.' },
+  { path: '/admin/applications', label: 'Applications', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Incoming contributor network applications awaiting review.' },
+  { path: '/admin/invitations', label: 'Invitations', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'functional', description: 'Invite tokens for curated Saigon scouts and archivists.' },
   { path: '/admin/campaigns', label: 'Campaigns', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'functional', description: 'Paid data-collection campaign configuration and budget caps.' },
-  { path: '/admin/tasks', label: 'Tasks', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'foundation_scaffold', description: 'District verification tasks and assignment lifecycle.' },
+  { path: '/admin/tasks', label: 'Tasks', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'District verification tasks and assignment lifecycle.' },
   { path: '/admin/submissions', label: 'Submissions', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Shop submission moderation queue with anti-self-approval enforcement.' },
-  { path: '/admin/checkins', label: 'Check-ins', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'foundation_scaffold', description: 'Community check-in stream and GPS anomaly review.' },
-  { path: '/admin/reviews', label: 'Reviews', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'foundation_scaffold', description: 'Shop review moderation and policy compliance queue.' },
-  { path: '/admin/reports', label: 'Reports', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'foundation_scaffold', description: 'Flagged check-ins, inaccurate hours, and user safety reports.' },
+  { path: '/admin/checkins', label: 'Check-ins', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Community check-in stream and GPS anomaly review.' },
+  { path: '/admin/reviews', label: 'Reviews', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Shop review moderation and policy compliance queue.' },
+  { path: '/admin/reports', label: 'Reports', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Flagged check-ins, inaccurate hours, and user safety reports.' },
   { path: '/admin/rewards', label: 'Rewards Ledger', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'functional', description: 'Audit log separating contributor_points_ledger and contributor_reward_ledger.' },
-  { path: '/admin/payouts', label: 'Payouts', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'foundation_scaffold', description: 'Approved payout_transactions settlement queue (no fake balances).' },
+  { path: '/admin/payouts', label: 'Payouts', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'functional', description: 'Approved payout_transactions settlement queue (no fake balances).' },
   { path: '/admin/data-quality', label: 'Data Quality', portal: 'admin', requiredRoles: ['admin', 'moderator'], implementedStatus: 'functional', description: 'Coordinate checks, stale opening hours, and price observation freshness.' },
   { path: '/admin/settings', label: 'Settings', portal: 'admin', requiredRoles: ['admin'], implementedStatus: 'functional', description: 'Environment health, map provider status, and Supabase integration checks.' },
 
   // BUSINESS (5)
   { path: '/business/claim', label: 'Claim Shop', portal: 'business', requiredRoles: [], implementedStatus: 'functional', description: 'Shop owner verification request flow to claim an existing listing.' },
   { path: '/business/dashboard', label: 'Business Dashboard', portal: 'business', requiredRoles: ['shop_owner', 'admin'], implementedStatus: 'functional', description: 'Shop owner overview of listing completeness and community engagement.' },
-  { path: '/business/profile', label: 'Shop Profile Editor', portal: 'business', requiredRoles: ['shop_owner', 'admin'], implementedStatus: 'foundation_scaffold', description: 'Manage verified hours, storefront photography, and social channels.' },
-  { path: '/business/deals', label: 'Drops & Deals', portal: 'business', requiredRoles: ['shop_owner', 'admin'], implementedStatus: 'foundation_scaffold', description: 'Publish verified in-store archive drops and community perks.' },
-  { path: '/business/analytics', label: 'Analytics', portal: 'business', requiredRoles: ['shop_owner', 'admin'], implementedStatus: 'foundation_scaffold', description: 'Map impressions, profile views, saves, and direction clicks.' },
+  { path: '/business/profile', label: 'Shop Profile Editor', portal: 'business', requiredRoles: ['shop_owner', 'admin'], implementedStatus: 'functional', description: 'Manage verified hours, storefront photography, and social channels.' },
+  { path: '/business/deals', label: 'Drops & Deals', portal: 'business', requiredRoles: ['shop_owner', 'admin'], implementedStatus: 'functional', description: 'Publish verified in-store archive drops and community perks.' },
+  { path: '/business/analytics', label: 'Analytics', portal: 'business', requiredRoles: ['shop_owner', 'admin'], implementedStatus: 'functional', description: 'Map impressions, profile views, saves, and direction clicks.' },
 ];
 
 export function getRoutesByPortal(portal: PortalGroup): RouteSpec[] {

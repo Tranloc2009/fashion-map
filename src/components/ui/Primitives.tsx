@@ -6,6 +6,34 @@ import { Button } from './Button';
 
 const EDITORIAL_EASE = DESIGN_TOKENS.motion.editorialEase;
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function trapFocusInContainer(container: HTMLElement | null, event: KeyboardEvent) {
+  if (event.key !== 'Tab' || !container) return;
+  const focusable = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.offsetParent !== null && !el.hasAttribute('aria-hidden')
+  );
+  if (focusable.length === 0) {
+    event.preventDefault();
+    container.focus();
+    return;
+  }
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement as HTMLElement | null;
+
+  if (event.shiftKey) {
+    if (!active || active === first || !container.contains(active)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (!active || active === last || !container.contains(active)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 export function Card({
   className = '',
   children,
@@ -40,7 +68,11 @@ export function Modal({
     document.body.style.overflow = 'hidden';
     window.requestAnimationFrame(() => panelRef.current?.focus());
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      trapFocusInContainer(panelRef.current, e);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -115,6 +147,7 @@ export function LightboxModal({
   onClose: () => void;
 }) {
   const [index, setIndex] = useState(initialIndex);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setIndex(initialIndex);
@@ -123,20 +156,29 @@ export function LightboxModal({
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement as HTMLElement | null;
     document.body.style.overflow = 'hidden';
+    window.requestAnimationFrame(() => dialogRef.current?.focus());
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
       if (e.key === 'ArrowRight' && photos.length > 1) {
         setIndex((i) => (i + 1) % photos.length);
+        return;
       }
       if (e.key === 'ArrowLeft' && photos.length > 1) {
         setIndex((i) => (i - 1 + photos.length) % photos.length);
+        return;
       }
+      trapFocusInContainer(dialogRef.current, e);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      prevFocused?.focus?.();
     };
   }, [open, photos.length, onClose]);
 
@@ -146,6 +188,8 @@ export function LightboxModal({
     <AnimatePresence>
       {open && current ? (
         <motion.div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label="Storefront photography viewer"
@@ -154,7 +198,7 @@ export function LightboxModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 bg-black/92 flex flex-col items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-50 bg-black/92 flex flex-col items-center justify-center p-4 overscroll-contain focus:outline-none"
           onClick={onClose}
         >
           <div
@@ -277,17 +321,30 @@ export function BottomSheet({
   children: React.ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) {
       setExpanded(false);
       return;
     }
+    const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    window.requestAnimationFrame(() => sheetRef.current?.focus());
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      trapFocusInContainer(sheetRef.current, e);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocused?.focus?.();
+    };
   }, [open, onClose]);
 
   return (
@@ -305,13 +362,15 @@ export function BottomSheet({
           onClick={onClose}
         >
           <motion.div
+            ref={sheetRef}
+            tabIndex={-1}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
             className={`w-full ${
               expanded ? 'max-h-[90vh]' : 'max-h-[72vh]'
-            } rounded-t-2xl bg-white border-t border-[#E3E3DD] shadow-2xl flex flex-col overflow-hidden pb-safe`}
+            } rounded-t-2xl bg-white border-t border-[#E3E3DD] shadow-2xl flex flex-col overflow-hidden pb-safe focus:outline-none`}
             onClick={(e) => e.stopPropagation()}
           >
             <button

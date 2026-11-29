@@ -246,10 +246,8 @@ export function GlobalSearch({
                 <span>Recent searches</span>
                 <button
                   type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    setRecentSearches(clearRecentSearches());
-                  }}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setRecentSearches(clearRecentSearches())}
                   className="text-[#C83E2B] hover:underline font-medium cursor-pointer"
                 >
                   Clear all
@@ -263,8 +261,8 @@ export function GlobalSearch({
                   >
                     <button
                       type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
                         setQuery(term);
                         submitFreeSearch(term);
                       }}
@@ -276,10 +274,8 @@ export function GlobalSearch({
                     <button
                       type="button"
                       aria-label={`Remove recent search ${term}`}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setRecentSearches(removeRecentSearch(term));
-                      }}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setRecentSearches(removeRecentSearch(term))}
                       className="min-h-[32px] px-1.5 text-[#787872] hover:text-[#111111] cursor-pointer"
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
@@ -341,10 +337,8 @@ export function GlobalSearch({
                       role="option"
                       aria-selected={isSelected}
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        selectSuggestion(item);
-                      }}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => selectSuggestion(item)}
                       className={`px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                         isSelected ? 'bg-[#F3F3EE]' : 'hover:bg-[#FAF9F7]'
                       }`}
