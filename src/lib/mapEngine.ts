@@ -7,12 +7,77 @@ export const HCMC_CENTER = {
   zoom: 12.8,
 } as const;
 
+export const MIN_MAP_ZOOM = 10;
+export const MAX_MAP_ZOOM = 18;
+export const MAP_ZOOM_STEP = 1;
+
 export const HCMC_BOUNDS = {
   minLat: 10.35,
   maxLat: 11.16,
   minLng: 106.35,
   maxLng: 107.05,
 } as const;
+
+export interface MapCameraState {
+  lat: number;
+  lng: number;
+  zoom: number;
+}
+
+export interface MapViewportBounds {
+  north: number;
+  south: number;
+  east: number;
+  west: number;
+}
+
+export function clampMapZoom(zoom: number): number {
+  if (!Number.isFinite(zoom)) return HCMC_CENTER.zoom;
+  return Math.min(MAX_MAP_ZOOM, Math.max(MIN_MAP_ZOOM, Number(zoom.toFixed(2))));
+}
+
+export function isValidViewportBounds(bounds: unknown): bounds is MapViewportBounds {
+  if (!bounds || typeof bounds !== 'object') return false;
+  const b = bounds as Record<string, unknown>;
+  return (
+    typeof b.north === 'number' &&
+    typeof b.south === 'number' &&
+    typeof b.east === 'number' &&
+    typeof b.west === 'number' &&
+    Number.isFinite(b.north) &&
+    Number.isFinite(b.south) &&
+    Number.isFinite(b.east) &&
+    Number.isFinite(b.west) &&
+    b.north > b.south &&
+    b.east > b.west
+  );
+}
+
+export function isShopWithinBounds(
+  shop: Pick<Shop, 'lat' | 'lng'>,
+  bounds: MapViewportBounds
+): boolean {
+  return (
+    shop.lat >= bounds.south &&
+    shop.lat <= bounds.north &&
+    shop.lng >= bounds.west &&
+    shop.lng <= bounds.east
+  );
+}
+
+export function hasSignificantCameraMove(
+  prev: MapCameraState,
+  next: MapCameraState
+): boolean {
+  const latDelta = Math.abs(prev.lat - next.lat);
+  const lngDelta = Math.abs(prev.lng - next.lng);
+  const zoomDelta = Math.abs(prev.zoom - next.zoom);
+  return latDelta >= 0.0025 || lngDelta >= 0.0025 || zoomDelta >= 0.35;
+}
+
+export function computeShopIdsSignature(shops: ReadonlyArray<Pick<Shop, 'id'>>): string {
+  return shops.map((s) => s.id).join('|');
+}
 
 export type MapProviderId = 'geoapify' | 'carto-fallback';
 
@@ -110,6 +175,9 @@ export interface ShopFilterCriteria {
   area?: string | 'all';
   priceTier?: PriceTier | 'all';
   verifiedOnly?: boolean;
+  openNowOnly?: boolean;
+  bounds?: MapViewportBounds | null;
+  referenceDate?: Date;
 }
 
 export function filterShops(shops: Shop[], criteria: ShopFilterCriteria): Shop[] {
@@ -129,6 +197,12 @@ export function filterShops(shops: Shop[], criteria: ShopFilterCriteria): Shop[]
       return false;
     }
     if (criteria.verifiedOnly && !shop.isVerified) {
+      return false;
+    }
+    if (criteria.openNowOnly && !computeHcmcOpenStatus(shop, criteria.referenceDate).isOpen) {
+      return false;
+    }
+    if (criteria.bounds && !isShopWithinBounds(shop, criteria.bounds)) {
       return false;
     }
     if (normalizedQuery.length > 0) {

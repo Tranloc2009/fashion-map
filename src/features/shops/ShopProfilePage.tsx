@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -40,6 +40,8 @@ import { api, type ShopDetailResponse } from '../../services/api';
 
 export function ShopProfilePage() {
   const { slug = '' } = useParams();
+  const location = useLocation();
+  const cameFromMap = Boolean((location.state as { fromMap?: boolean } | null)?.fromMap);
   const {
     user,
     savedShopSet,
@@ -265,17 +267,17 @@ export function ShopProfilePage() {
       <div className="space-y-12">
         <div className="flex items-center justify-between gap-3">
           <Link
-            to="/shops"
+            to={cameFromMap ? '/map' : '/shops'}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#575752] hover:text-[#111111] whitespace-nowrap"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            Back to directory
+            {cameFromMap ? 'Back to map' : 'Back to directory'}
           </Link>
           <Link
-            to={`/map?shop=${shop.slug}`}
+            to={cameFromMap ? '/map' : `/map?shop=${shop.slug}`}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#111111] hover:text-[#C83E2B] transition-colors whitespace-nowrap"
           >
-            View on map
+            {cameFromMap ? 'Return to map view' : 'View on map'}
             <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           </Link>
         </div>

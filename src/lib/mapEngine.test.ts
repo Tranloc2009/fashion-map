@@ -1,17 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  HCMC_CENTER,
+  MAX_MAP_ZOOM,
+  MIN_MAP_ZOOM,
   buildExternalDirectionsUrl,
+  clampMapZoom,
   clusterShopsByRadius,
   computeHcmcOpenStatus,
+  computeShopIdsSignature,
   filterShops,
   formatVndRange,
+  hasSignificantCameraMove,
   haversineDistanceKm,
+  isShopWithinBounds,
   resolveMapStyle,
   shopsToGeoJson,
   sortShops,
   validateHcmcCoordinates,
 } from './mapEngine';
+import {
+  DEFAULT_MAP_STATE,
+  countActiveMapFilters,
+  readPersistedMapState,
+  resolveInitialMapState,
+  writePersistedMapState,
+  type StorageLike,
+} from './mapState';
 import { HCMC_SHOPS } from '../../server/data/hcmcSeed';
 
 test('resolveMapStyle selects Geoapify vector tiles when API key is provided and enabled', () => {
@@ -106,4 +121,114 @@ test('computeHcmcOpenStatus calculates live open and closed windows in Saigon UT
   // 2026-11-28T16:00:00Z = 23:00 Saigon time -> Closed
   const lateNightSaigon = computeHcmcOpenStatus(sampleShop, new Date('2026-11-28T16:00:00Z'));
   assert.equal(lateNightSaigon.isOpen, false);
+});
+
+test('clampMapZoom enforces min and max zoom bounds and handles NaN safely', () => {
+  assert.equal(clampMapZoom(25), MAX_MAP_ZOOM);
+  assert.equal(clampMapZoom(3), MIN_MAP_ZOOM);
+  assert.equal(clampMapZoom(14.345), 14.35);
+  assert.equal(clampMapZoom(Number.NaN), HCMC_CENTER.zoom);
+});
+
+test('filterShops supports visible viewport bounds and openNowOnly filtering', () => {
+  // Tight box around District 1 Ton That Dam / Nguyen Hue
+  const d1Bounds = {
+    south: 10.768,
+    north: 10.779,
+    west: 106.695,
+    east: 106.707,
+  };
+  const inBounds = filterShops(HCMC_SHOPS, { bounds: d1Bounds });
+  assert.ok(inBounds.length > 0 && inBounds.length < HCMC_SHOPS.length);
+  for (const s of inBounds) {
+    assert.equal(isShopWithinBounds(s, d1Bounds), true);
+  }
+
+  // Late night Saigon (23:00 UTC+7): openNowOnly excludes shops closed at 23:00
+  const openLate = filterShops(HCMC_SHOPS, {
+    openNowOnly: true,
+    referenceDate: new Date('2026-11-28T16:00:00Z'),
+  });
+  assert.ok(openLate.length < HCMC_SHOPS.length);
+});
+
+test('hasSignificantCameraMove ignores micro jitter and detects user pans or zooms', () => {
+  const base = { lat: 10.7769, lng: 106.7009, zoom: 12.8 };
+  assert.equal(hasSignificantCameraMove(base, { lat: 10.777, lng: 106.701, zoom: 12.85 }), false);
+  assert.equal(hasSignificantCameraMove(base, { lat: 10.785, lng: 106.7009, zoom: 12.8 }), true);
+  assert.equal(hasSignificantCameraMove(base, { lat: 10.7769, lng: 106.7009, zoom: 14.0 }), true);
+});
+
+test('computeShopIdsSignature produces deterministic signatures for efficient GeoJSON diffing', () => {
+  const sigA = computeShopIdsSignature(HCMC_SHOPS.slice(0, 3));
+  const sigB = computeShopIdsSignature(HCMC_SHOPS.slice(0, 3));
+  const sigC = computeShopIdsSignature(HCMC_SHOPS.slice(0, 2));
+  assert.equal(sigA, sigB);
+  assert.notEqual(sigA, sigC);
+});
+
+test('mapState persists and restores camera center, zoom, filters, query, and selected area', () => {
+  const mem = new Map<string, string>();
+  const mockStorage: StorageLike = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => {
+      mem.set(k, v);
+    },
+    removeItem: (k) => {
+      mem.delete(k);
+    },
+  };
+
+  const savedState = {
+    ...DEFAULT_MAP_STATE,
+    camera: { lat: 10.8045, lng: 106.7341, zoom: 15.2 },
+    query: 'selvedge',
+    category: 'vintage' as const,
+    area: 'thao-dien',
+    priceTier: 'mid' as const,
+    verifiedOnly: true,
+    selectedShopSlug: 'khu-14-vintage-archive',
+    boundsFilter: { south: 10.79, north: 10.82, west: 106.71, east: 106.75 },
+  };
+
+  writePersistedMapState(savedState, mockStorage);
+  const hydrated = readPersistedMapState(mockStorage);
+  assert.ok(hydrated);
+  assert.equal(hydrated.camera.lat, 10.8045);
+  assert.equal(hydrated.camera.lng, 106.7341);
+  assert.equal(hydrated.camera.zoom, 15.2);
+  assert.equal(hydrated.query, 'selvedge');
+  assert.equal(hydrated.category, 'vintage');
+  assert.equal(hydrated.area, 'thao-dien');
+  assert.equal(hydrated.priceTier, 'mid');
+  assert.equal(hydrated.verifiedOnly, true);
+  assert.equal(hydrated.selectedShopSlug, 'khu-14-vintage-archive');
+  assert.deepEqual(hydrated.boundsFilter, savedState.boundsFilter);
+
+  // Returning to /map without URL params restores full session state
+  const restored = resolveInitialMapState(new URLSearchParams(), hydrated);
+  assert.equal(restored.restoredFromSession, true);
+  assert.equal(restored.state.camera.zoom, 15.2);
+  assert.equal(restored.state.query, 'selvedge');
+  assert.equal(restored.state.area, 'thao-dien');
+  assert.equal(restored.state.selectedShopSlug, 'khu-14-vintage-archive');
+
+  // Deep-linking to ?area=district-1 overrides area and clears stale bounds box
+  const deepLinked = resolveInitialMapState(new URLSearchParams('area=district-1'), hydrated);
+  assert.equal(deepLinked.state.area, 'district-1');
+  assert.equal(deepLinked.state.boundsFilter, null);
+
+  assert.equal(
+    countActiveMapFilters({
+      query: 'selvedge',
+      category: 'vintage',
+      area: 'thao-dien',
+      style: 'all',
+      priceTier: 'mid',
+      verifiedOnly: true,
+      openNowOnly: false,
+      boundsFilter: savedState.boundsFilter,
+    }),
+    6
+  );
 });

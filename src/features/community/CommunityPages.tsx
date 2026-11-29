@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, ExternalLink, Heart, MapPin, Navigation, Route as RouteIcon } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
@@ -27,8 +27,6 @@ import type {
 
 export function CollectionsPage() {
   const { shops } = useAppState();
-  const [searchParams] = useSearchParams();
-  const activeSlug = searchParams.get('slug');
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,13 +38,6 @@ export function CollectionsPage() {
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load collections'))
       .finally(() => setLoading(false));
   }, []);
-
-  const orderedCollections = activeSlug
-    ? [
-        ...collections.filter((c) => c.slug === activeSlug),
-        ...collections.filter((c) => c.slug !== activeSlug),
-      ]
-    : collections;
 
   return (
     <AppShell>
@@ -76,23 +67,14 @@ export function CollectionsPage() {
           </div>
         ) : error ? (
           <ErrorState message={error} />
-        ) : orderedCollections.length === 0 ? (
+        ) : collections.length === 0 ? (
           <EmptyState title="No public collections yet" description="Check back soon for new Saigon curation lists." />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {orderedCollections.map((col) => {
+            {collections.map((col) => {
               const items = shops.filter((s) => col.shopSlugs.includes(s.slug));
-              const isHighlighted = activeSlug === col.slug;
               return (
-                <article
-                  key={col.id}
-                  id={`collection-${col.slug}`}
-                  className={`bg-white rounded-xl p-6 flex flex-col transition-colors ${
-                    isHighlighted
-                      ? 'border-2 border-[#111111] shadow-[0_12px_28px_-14px_rgba(17,17,17,0.2)]'
-                      : 'border border-[#E3E3DD]'
-                  }`}
-                >
+                <article key={col.id} className="bg-white border border-[#E3E3DD] rounded-xl p-6 flex flex-col">
                   <p className="text-xs text-[#575752]">
                     {col.curatorName} · Updated {col.updatedAt}
                   </p>
@@ -291,8 +273,6 @@ export function RoutesPage() {
 
 export function CheckinsPage() {
   const { likedCheckinSet, toggleLocalCheckinLike } = useAppState();
-  const [searchParams] = useSearchParams();
-  const activePostId = searchParams.get('post');
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [methodFilter, setMethodFilter] = useState<'all' | 'gps' | 'community'>('all');
   const [loading, setLoading] = useState(true);
@@ -306,14 +286,8 @@ export function CheckinsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const baseVisible =
+  const visibleCheckins =
     methodFilter === 'all' ? checkins : checkins.filter((c) => c.method === methodFilter);
-  const visibleCheckins = activePostId
-    ? [
-        ...baseVisible.filter((c) => c.id === activePostId),
-        ...baseVisible.filter((c) => c.id !== activePostId),
-      ]
-    : baseVisible;
 
   const handleToggleLike = async (checkinId: string) => {
     const nextLiked = toggleLocalCheckinLike(checkinId);
@@ -377,17 +351,8 @@ export function CheckinsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {visibleCheckins.map((chk) => {
               const isLiked = likedCheckinSet.has(chk.id);
-              const isHighlighted = activePostId === chk.id;
               return (
-                <article
-                  key={chk.id}
-                  id={`checkin-${chk.id}`}
-                  className={`bg-white rounded-xl p-5 space-y-3 flex flex-col transition-colors ${
-                    isHighlighted
-                      ? 'border-2 border-[#111111] shadow-[0_12px_28px_-14px_rgba(17,17,17,0.2)]'
-                      : 'border border-[#E3E3DD]'
-                  }`}
-                >
+                <article key={chk.id} className="bg-white border border-[#E3E3DD] rounded-xl p-5 space-y-3 flex flex-col">
                   <div className="flex items-center justify-between text-xs text-[#575752]">
                     <span className="font-medium text-[#111111]">{chk.userName}</span>
                     <span>

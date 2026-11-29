@@ -4,36 +4,17 @@ Defines state transitions, keyboard behavior, form validation rules, animation b
 
 ---
 
-## 1. Navigation, Global Search & User Menu Flows
+## 1. Navigation & Focus Flows
 - **Skip Navigation**: First `Tab` on any route reveals `"Skip to main content"`, shifting focus to `<main id="main-content" tabIndex={-1}>`.
-- **Desktop & Mobile Active Navigation States**:
-  - Desktop primary links (`Discover`, `Map`, `Shops`, `Check-ins`, `Collections`) render `aria-current="page"`, `#111111` SemiBold text, and a `2px` bottom ink bar when active.
-  - Mobile fixed 5-tab bottom navigation (`Home`, `Map`, `Shops`, `Check-ins`, `Account`) renders `#C83E2B` active icon + SemiBold label (`aria-current="page"`).
-- **Global Search (`GlobalSearch.tsx` + `src/lib/homepageEngine.ts`)**:
-  - **Focus**: Focusing the desktop input (or opening the mobile Search sheet) opens the suggestions popover (`role="listbox"`) seeded with popular Saigon stores and categories.
-  - **Input**: Typing filters shops (name, tagline, category, district, address, styles), categories, districts, and collections instantaneously.
-  - **Keyboard Navigation**: `ArrowDown`, `ArrowUp`, `Home`, and `End` cycle highlighted suggestions with wrap-around and update `aria-activedescendant`; `Escape` dismisses the popover (or closes the mobile search dialog).
-  - **Enter**: Navigates directly to the highlighted suggestion's route, or submits to `/shops?q=<query>` when no single suggestion is highlighted.
-  - **Clear**: Clicking the `Clear search` (`X`) button resets the query, restores popular suggestions, and returns focus to the input.
-  - **No-Result State**: Unmatched queries render an accessible `role="status"` empty state inside the popover with `Reset search` and `Browse all shops` actions.
-- **User Menu (`UserMenu.tsx`)**:
-  - Clicking `Account` (desktop) or the compact `User` icon (mobile) toggles an accessible `role="menu"` dropdown (`Escape` or outside click closes).
-  - Guests can explore without forced registration while still seeing their live `Saved Shops` count, `My Collections`, `Check-in Log`, `Submit a Shop`, plus optional `Sign in` / `Register` links.
-- **ShopCard Actions (`ShopCard.tsx`)**:
-  - Clicking the photo or title opens `/shop/:slug`.
-  - `Save` toggles `savedShopSet` with immediate fill change (`#C83E2B`), `aria-pressed`, and toast confirmation.
-  - `Share` copies the canonical `/shop/:slug` URL via `navigator.clipboard` (with safe fallback) and dispatches a confirmation toast.
-  - `Quick Preview` opens `ShopPreviewPanel` inside `Modal`.
-- **Homepage Deep Links**:
-  - Category shortcuts open `/category/:slug`; Explore Map opens `/map`; Discover Shops opens `/discover`; Collection cards open `/collections?slug=:slug` (highlighting that collection); Check-in cards open `/checkins?post=:id` (highlighting that post); Contributor CTAs open `/contributors` or `/submit-shop`.
-- **Route Transitions & Scroll Restoration**: Secondary routes load via `React.lazy` + `<Suspense fallback={<RouteFallback />}>`. `ScrollToTop` resets viewport to `top: 0` on pathname change, and headings apply `scroll-margin-top: 5.5rem`.
+- **Route Transitions**: Secondary routes load via `React.lazy` + `<Suspense fallback={<RouteFallback />}>` inside `AppShell`, preventing stark white flashes and keeping `/` free of MapLibre (`1.3 MB`) and Supabase (`760 KB`) initial bundle weight.
+- **Scroll Restoration**: `ScrollToTop` resets viewport to `top: 0` on pathname change. Headings apply `scroll-margin-top: 5.5rem` to clear the sticky header.
+- **Keyboard Focus Visibility**: Every interactive control uses `:focus-visible` (`2px solid #111111`, `2px` offset) or form focus ring (`ring-2 ring-[#111111]/15`).
 
 ---
 
 ## 2. Overlays, Dialogs & Sheets
 | Overlay | Open Trigger | Close Triggers | Scroll & Focus Contract |
 | :--- | :--- | :--- | :--- |
-| **Mobile Search Dialog** | `Open search` button in mobile header (`< 1024px`) | `Escape`, `Close search` (`X`), or selecting a result | Locks `document.body.style.overflow`, auto-focuses search combobox on open, restores body scroll on close. |
 | **Quick View `Modal`** | `Eye` button on `ShopCard` | `Escape`, backdrop click, `Close` button | Locks `document.body.style.overflow`, `overscroll-contain`, focuses modal panel on open, restores trigger focus on close. |
 | **Add to List `Modal`** | `Add to List` button on `/shop/:slug` | `Escape`, backdrop click, `Close` button | Same dialog lock & focus-restore contract; toggles membership instantly with toast confirmation. |
 | **Confirm Reject `Modal`** | `Reject` button on `/admin/submissions` | `Cancel`, `Escape`, backdrop click, `Confirm Reject` | Prevents accidental destructive moderation; calls `handleReview(id, 'rejected')` only on explicit confirmation. |
@@ -44,7 +25,7 @@ Defines state transitions, keyboard behavior, form validation rules, animation b
 
 ## 3. Search, Filtering & Map Interactions
 - **Deferred Filtering**: `/shops` and `/map` wrap the search `query` in `useDeferredValue(query)` so input typing stays 60fps while `filterShops` + `sortShops` recompute.
-- **URL Sync**: `/map` syncs `category`, `area`, and `route` into `URLSearchParams` (`replace: true`), while `/discover` and `/shops` read initial `?q=`, `?category=`, `?price=`, `?sort=`, and `?area=` params cleanly.
+- **URL Sync**: `/map` syncs `category`, `area`, and `route` changes into `URLSearchParams` (`replace: true`) so filtered map views are shareable and reload-safe.
 - **Map Clustering & Selection**:
   - MapLibre GeoJSON source (`cluster: true`, `clusterRadius: 46`, `clusterMaxZoom: 14`) expands clusters on click (`getClusterExpansionZoom`).
   - Clicking an individual pin highlights the `#111111` selection ring, centers via `easeTo`, opens the desktop sidebar `ShopPreviewPanel` or mobile `BottomSheet`.

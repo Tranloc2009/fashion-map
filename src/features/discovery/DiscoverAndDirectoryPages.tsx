@@ -1,5 +1,5 @@
-import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import React, { useDeferredValue, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { ShopCard } from '../../components/shops/ShopCard';
@@ -17,27 +17,11 @@ import type { PriceTier, Shop, ShopCategorySlug } from '../../types/domain';
 
 export function DiscoverPage() {
   const { shops, categories, styles, areas, loadingCatalog, catalogError, reloadCatalog } = useAppState();
-  const [searchParams] = useSearchParams();
-  const [selectedCategory, setSelectedCategory] = useState<ShopCategorySlug | 'all'>(
-    (searchParams.get('category') as ShopCategorySlug | null) ?? 'all'
-  );
-  const [selectedStyle, setSelectedStyle] = useState<string>(searchParams.get('style') ?? 'all');
-  const [selectedPrice, setSelectedPrice] = useState<PriceTier | 'all'>(
-    (searchParams.get('price') as PriceTier | null) ?? 'all'
-  );
-  const [sortKey, setSortKey] = useState<ShopSortKey>(
-    (searchParams.get('sort') as ShopSortKey | null) ?? 'featured'
-  );
+  const [selectedCategory, setSelectedCategory] = useState<ShopCategorySlug | 'all'>('all');
+  const [selectedStyle, setSelectedStyle] = useState<string>('all');
+  const [selectedPrice, setSelectedPrice] = useState<PriceTier | 'all'>('all');
+  const [sortKey, setSortKey] = useState<ShopSortKey>('featured');
   const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
-
-  useEffect(() => {
-    const paramCat = searchParams.get('category') as ShopCategorySlug | null;
-    const paramPrice = searchParams.get('price') as PriceTier | null;
-    const paramSort = searchParams.get('sort') as ShopSortKey | null;
-    if (paramCat) setSelectedCategory(paramCat);
-    if (paramPrice) setSelectedPrice(paramPrice);
-    if (paramSort) setSortKey(paramSort);
-  }, [searchParams]);
 
   const filtered = useMemo(() => {
     const matched = filterShops(shops, {
@@ -199,23 +183,11 @@ export function DiscoverPage() {
 
 export function ShopsDirectoryPage() {
   const { shops, categories, areas, loadingCatalog, catalogError, reloadCatalog } = useAppState();
-  const [searchParams] = useSearchParams();
-  const [query, setQuery] = useState(searchParams.get('q') ?? '');
-  const [category, setCategory] = useState<ShopCategorySlug | 'all'>(
-    (searchParams.get('category') as ShopCategorySlug | null) ?? 'all'
-  );
-  const [area, setArea] = useState(searchParams.get('area') ?? 'all');
-  const [sortKey, setSortKey] = useState<ShopSortKey>(
-    (searchParams.get('sort') as ShopSortKey | null) ?? 'featured'
-  );
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<ShopCategorySlug | 'all'>('all');
+  const [area, setArea] = useState('all');
+  const [sortKey, setSortKey] = useState<ShopSortKey>('featured');
   const [quickViewShop, setQuickViewShop] = useState<Shop | null>(null);
-
-  useEffect(() => {
-    const nextQ = searchParams.get('q');
-    const nextSort = searchParams.get('sort') as ShopSortKey | null;
-    if (nextQ !== null) setQuery(nextQ);
-    if (nextSort) setSortKey(nextSort);
-  }, [searchParams]);
 
   const deferredQuery = useDeferredValue(query);
 
