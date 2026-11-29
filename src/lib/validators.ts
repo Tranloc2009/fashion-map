@@ -173,3 +173,74 @@ export function sanitizeExternalUrl(url?: string): string | null {
     return null;
   }
 }
+
+export const contributorApplicationSchema = z.object({
+  fullName: z.string().trim().min(2, 'Enter your full name (at least 2 characters).').max(100),
+  email: z.string().trim().email('Enter a valid email address.'),
+  phone: z.string().trim().min(8, 'Enter a valid Vietnamese phone number (8–20 digits).').max(20),
+  primaryDistrict: z.string().trim().min(2, 'Select your primary Ho Chi Minh City district.').max(80),
+  specialties: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Select at least one fashion specialty you know well.')
+    .max(6),
+  experienceNote: z
+    .string()
+    .trim()
+    .min(20, 'Share at least 20 characters about your local Saigon shopping knowledge.')
+    .max(700),
+  portfolioUrl: z
+    .string()
+    .trim()
+    .max(240)
+    .optional()
+    .refine((val) => !val || sanitizeExternalUrl(val) !== null, {
+      message: 'Portfolio or Instagram URL must start with http:// or https://.',
+    }),
+});
+
+export type ContributorApplicationInput = z.infer<typeof contributorApplicationSchema>;
+
+export const invitationRegistrationSchema = z.object({
+  displayName: z.string().trim().min(2, 'Enter your display name (at least 2 characters).').max(80),
+  handle: z
+    .string()
+    .trim()
+    .min(3, 'Handle must be at least 3 characters.')
+    .max(32)
+    .regex(/^[a-z0-9._-]+$/i, 'Handle may only contain letters, numbers, dots, underscores, or hyphens.'),
+  email: z.string().trim().email('Enter a valid email address.'),
+  primaryDistrict: z.string().trim().min(2, 'Select your primary district.').max(80),
+  agreedToPolicy: z.literal(true, {
+    message: 'You must agree to the Field Standards & Dual-Ledger Reward Policy.',
+  }),
+});
+
+export type InvitationRegistrationInput = z.infer<typeof invitationRegistrationSchema>;
+
+export const taskActionSchema = z.object({
+  action: z.enum(['accept', 'start', 'upload_evidence', 'save_draft', 'submit', 'edit']),
+  draftNotes: z.string().trim().max(1200).optional(),
+  evidenceFile: z
+    .object({
+      name: z.string().trim().min(1).max(160),
+      mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+      sizeBytes: z.number().int().min(1).max(MAX_IMAGE_UPLOAD_BYTES),
+      note: z.string().trim().max(180).optional(),
+      previewUrl: z.string().max(1_500_000).optional(),
+    })
+    .optional(),
+  removeEvidenceId: z.string().trim().max(80).optional(),
+});
+
+export type TaskActionInput = z.infer<typeof taskActionSchema>;
+
+export const rewardDisputeSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(12, 'Explain the dispute in at least 12 characters so operations can audit the record.')
+    .max(500),
+});
+
+export type RewardDisputeInput = z.infer<typeof rewardDisputeSchema>;
+

@@ -5,6 +5,22 @@ import { AppStateProvider } from './hooks/useAppState';
 import { ToastProvider } from './components/ui/Toast';
 import { AppShell } from './components/layout/AppShell';
 import { HomePage } from './features/discovery/HomePage';
+import {
+  MAGIC_UI_SHOWCASE_PATH,
+  isDevShowcaseEnabled,
+} from './lib/magicUiShowcase';
+
+const DEV_SHOWCASE_ENABLED = isDevShowcaseEnabled(
+  import.meta.env.DEV,
+  import.meta.env.MODE
+);
+const MagicUiShowcasePage = DEV_SHOWCASE_ENABLED
+  ? lazy(() =>
+      import('./features/dev/MagicUiShowcasePage').then((m) => ({
+        default: m.MagicUiShowcasePage,
+      }))
+    )
+  : null;
 
 // Lazy-load secondary route bundles (especially MapLibre GL JS on /map) for fast initial paint
 const DiscoverPage = lazy(() =>
@@ -247,6 +263,10 @@ export default function App() {
                   path="/business/analytics"
                   element={<BusinessPortalPage section="analytics" />}
                 />
+
+                {DEV_SHOWCASE_ENABLED && MagicUiShowcasePage ? (
+                  <Route path={MAGIC_UI_SHOWCASE_PATH} element={<MagicUiShowcasePage />} />
+                ) : null}
 
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>

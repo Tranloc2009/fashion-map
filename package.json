@@ -10,13 +10,16 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/config/env.test.ts src/lib/formatters.test.ts src/lib/homepageEngine.test.ts src/lib/searchEngine.test.ts src/lib/shopDetailEngine.test.ts src/lib/authProfileEngine.test.ts src/lib/checkinEngine.test.ts src/lib/contributorEngine.test.ts src/lib/adminEngine.test.ts src/lib/businessEngine.test.ts src/lib/mapEngine.test.ts src/lib/validators.test.ts src/config/routes.test.ts supabase/tests/migrationCheck.test.ts"
+    "test": "tsx --test src/config/env.test.ts src/lib/formatters.test.ts src/lib/homepageEngine.test.ts src/lib/searchEngine.test.ts src/lib/shopDetailEngine.test.ts src/lib/authProfileEngine.test.ts src/lib/checkinEngine.test.ts src/lib/contributorEngine.test.ts src/lib/adminEngine.test.ts src/lib/businessEngine.test.ts src/lib/mapEngine.test.ts src/lib/validators.test.ts src/lib/magicUiShowcase.test.ts src/config/routes.test.ts supabase/tests/migrationCheck.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
+    "@radix-ui/react-slot": "^1.5.0",
     "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
@@ -25,6 +28,7 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-router-dom": "^7.18.7",
+    "tailwind-merge": "^3.7.1",
     "vite": "^8.3.0",
     "zod": "^4.6.7"
   },
