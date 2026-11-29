@@ -330,6 +330,7 @@ export function clusterShopsByRadius(shops: Shop[], radiusKm: number): SpatialCl
 }
 
 export function formatVndRange(minVnd: number, maxVnd: number): string {
+  if (minVnd === 0 && maxVnd === 0) return 'Chưa rõ giá';
   const formatShort = (value: number) => {
     if (value >= 1_000_000) {
       const m = value / 1_000_000;
@@ -350,9 +351,9 @@ export function sortShops(
   const list = [...shops];
   switch (sortKey) {
     case 'price-asc':
-      return list.sort((a, b) => a.priceMinVnd - b.priceMinVnd);
+      return list.sort((a, b) => Number(Boolean(a.priceUnknown)) - Number(Boolean(b.priceUnknown)) || a.priceMinVnd - b.priceMinVnd);
     case 'price-desc':
-      return list.sort((a, b) => b.priceMaxVnd - a.priceMaxVnd);
+      return list.sort((a, b) => Number(Boolean(a.priceUnknown)) - Number(Boolean(b.priceUnknown)) || b.priceMaxVnd - a.priceMaxVnd);
     case 'checkins':
       return list.sort((a, b) => b.checkinCount - a.checkinCount);
     case 'rating':

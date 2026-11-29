@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { Shop } from '../../types/domain';
+import { MapShopCards } from './MapShopCards';
 import { getClientEnv, isExternalIntegrationsEnabled } from '../../config/env';
 import {
   HCMC_CENTER,
@@ -468,7 +469,7 @@ function LocalfitMapInner({
       if (nextZoom <= map.getZoom() + 0.01) return;
       programmaticMoveRef.current = false;
       userMoveActiveRef.current = true;
-      map.easeTo({ zoom: nextZoom, duration: 220 });
+      map.easeTo({ zoom: nextZoom, duration: 380 });
       return;
     }
     setCurrentZoom((z) => clampMapZoom(z + MAP_ZOOM_STEP));
@@ -482,7 +483,7 @@ function LocalfitMapInner({
       if (nextZoom >= map.getZoom() - 0.01) return;
       programmaticMoveRef.current = false;
       userMoveActiveRef.current = true;
-      map.easeTo({ zoom: nextZoom, duration: 220 });
+      map.easeTo({ zoom: nextZoom, duration: 380 });
       return;
     }
     setCurrentZoom((z) => clampMapZoom(z - MAP_ZOOM_STEP));
@@ -599,6 +600,9 @@ function LocalfitMapInner({
     >
       {/* Real MapLibre GL JS Canvas */}
       <div ref={containerRef} className="w-full h-full" />
+      {mapStatus === 'ready' && mapRef.current && (
+        <MapShopCards map={mapRef.current} shops={shops} onSelectShop={onSelectShop} />
+      )}
 
       {/* Subtle initial tile loading indicator positioned clear of ShopPreviewPanel */}
       {mapStatus === 'loading' ? (

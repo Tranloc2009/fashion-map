@@ -57,8 +57,9 @@ export function matchesVietnameseQuery(rawQuery: string, fields: ReadonlyArray<s
   return tokens.every((token) => haystack.includes(token));
 }
 
-export function isPriceFilterMatch(shop: Pick<Shop, 'priceTier' | 'priceMinVnd'>, priceFilter: PriceFilterValue): boolean {
+export function isPriceFilterMatch(shop: Pick<Shop, 'priceTier' | 'priceMinVnd' | 'priceUnknown'>, priceFilter: PriceFilterValue): boolean {
   if (priceFilter === 'all') return true;
+  if (shop.priceUnknown) return false;
   if (priceFilter === 'under-200k') {
     return shop.priceMinVnd <= 200_000;
   }

@@ -467,6 +467,10 @@ export function ShopProfilePage() {
   const safeInstagramUrl = shop.instagramHandle
     ? `https://instagram.com/${encodeURIComponent(shop.instagramHandle.replace(/^@/, ''))}`
     : null;
+  const extraSocialLinks = (shop.socialLinks || []).flatMap((link) => {
+    const url = sanitizeExternalUrl(link.url);
+    return url && (link.platform !== 'instagram' || !safeInstagramUrl) ? [{ ...link, url }] : [];
+  });
   const displayedSaveCount = shop.saveCount + (isSaved ? 1 : 0);
 
   return (
@@ -504,7 +508,7 @@ export function ShopProfilePage() {
             className="lg:col-span-7 space-y-3"
           >
             <div className="relative rounded-xl overflow-hidden bg-[#EAEAE4] border border-[#E3E3DD] aspect-[16/10]">
-              <button
+              {activeCoverPhoto ? <button
                 type="button"
                 data-control="SHOP-GALLERY"
                 onClick={() => openViewerAt(coverIndex)}
@@ -518,7 +522,9 @@ export function ShopProfilePage() {
                   priority
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                 />
-              </button>
+              </button> : (
+                <div className="grid h-full place-items-center text-sm text-[#575752]">Chưa có ảnh cửa hàng</div>
+              )}
 
               {/* Inline Previous / Next image navigation */}
               {gallery.allPhotos.length > 1 && (
@@ -549,7 +555,7 @@ export function ShopProfilePage() {
               )}
 
               {/* Bottom caption + counter + expand button */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3.5 sm:p-4 flex items-end justify-between gap-3">
+              {activeCoverPhoto && <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-3.5 sm:p-4 flex items-end justify-between gap-3">
                 <div className="min-w-0 text-[#F7F7F5]">
                   <p
                     data-testid="gallery-counter"
@@ -573,7 +579,7 @@ export function ShopProfilePage() {
                     ? 'View photo'
                     : `All ${gallery.allPhotos.length} photos`}
                 </button>
-              </div>
+              </div>}
             </div>
 
             {/* Secondary thumbnail strip */}
@@ -918,7 +924,7 @@ export function ShopProfilePage() {
               {shop.priceObservations.length === 0 ? (
                 <EmptyState
                   title="No itemized rack prices logged yet"
-                  description="Only the estimated store range is available right now. Suggest a price update after visiting."
+                  description={shop.priceUnknown ? 'Chưa có dữ liệu giá cho cửa hàng này.' : 'Only the estimated store range is available right now. Suggest a price update after visiting.'}
                   actionLabel="Suggest price update"
                   onAction={() => {
                     setEditField('prices');
@@ -1173,7 +1179,13 @@ export function ShopProfilePage() {
                   </a>
                 )}
 
-                {!safeInstagramUrl && !safeWebsiteUrl && !shop.phone && (
+                {extraSocialLinks.map(({ platform, url }) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer"
+                    className="py-2.5 flex items-center justify-between text-xs font-medium capitalize hover:underline">
+                    {platform}<ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                ))}
+                {!safeInstagramUrl && !safeWebsiteUrl && !shop.phone && !extraSocialLinks.length && (
                   <p className="py-2 text-xs text-[#575752]">
                     No official social links listed yet. Use Suggest Edit to add an Instagram handle.
                   </p>

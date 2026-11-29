@@ -93,9 +93,11 @@ export interface Shop {
   priceTier: PriceTier;
   priceMinVnd: number;
   priceMaxVnd: number;
+  priceUnknown?: boolean;
   instagramHandle?: string;
   websiteUrl?: string;
   phone?: string;
+  socialLinks?: { platform: string; url: string }[];
   isVerified: boolean;
   isClaimed: boolean;
   status: 'published' | 'draft' | 'archived';

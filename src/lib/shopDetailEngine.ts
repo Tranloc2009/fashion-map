@@ -148,8 +148,18 @@ export function resolveShopTrustSummary(
  * Formats price context transparently without implying uniform item pricing.
  */
 export function buildPriceContext(
-  shop: Pick<Shop, 'priceMinVnd' | 'priceMaxVnd' | 'priceTier' | 'priceObservations' | 'updatedAt'>
+  shop: Pick<Shop, 'priceMinVnd' | 'priceMaxVnd' | 'priceTier' | 'priceUnknown' | 'priceObservations' | 'updatedAt'>
 ): PriceContextSummary {
+  if (shop.priceUnknown) {
+    return {
+      rangeLabel: 'Chưa rõ giá',
+      tierLabel: '',
+      lastUpdatedLabel: formatShortDate(shop.updatedAt),
+      sourceSummary: 'Chưa có nguồn giá',
+      disclaimer: 'Bản nháp nhập từ Scout chưa có nguồn xác nhận giá.',
+      observationCount: 0,
+    };
+  }
   const sortedObservations = [...shop.priceObservations].sort(
     (a, b) => (Date.parse(b.observedAt) || 0) - (Date.parse(a.observedAt) || 0)
   );

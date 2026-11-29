@@ -28,6 +28,23 @@ import {
   type StorageLike,
 } from './mapState';
 import { HCMC_SHOPS } from '../../server/data/hcmcSeed';
+import { layoutMapShopCards, MAP_CARD_START_ZOOM } from './mapShopCards';
+
+test('floating shop cards follow zoom, favor the map center and skip overlapping shops', () => {
+  const shops = HCMC_SHOPS.slice(0, 3);
+  const points = [{ x: 500, y: 350 }, { x: 515, y: 350 }, { x: 750, y: 350 }];
+  const project = (shop: (typeof shops)[number]) => points[shops.indexOf(shop)];
+  assert.deepEqual(layoutMapShopCards(shops, 1000, 700, MAP_CARD_START_ZOOM, project), []);
+  const small = layoutMapShopCards(shops, 1000, 700, 15.8, project);
+  const large = layoutMapShopCards(shops, 1000, 700, 18, project);
+  assert.deepEqual(large.map((card) => card.shop.slug), [shops[0].slug, shops[2].slug]);
+  assert.ok(large[0].scale > small[0].scale && large[0].opacity > small[0].opacity);
+  assert.ok(large[0].scale > large[1].scale);
+  points[2] = { x: 485, y: 350 };
+  points[0] = { x: 750, y: 350 };
+  assert.equal(layoutMapShopCards(shops, 1000, 700, 18, project)[0].shop.slug, shops[2].slug);
+  assert.equal(layoutMapShopCards(shops.slice(0, 1), 619, 421, 18, () => ({x: 309, y: 210}), true)[0].side, 'below');
+});
 
 test('resolveMapStyle selects Geoapify vector tiles when API key is provided and enabled', () => {
   const style = resolveMapStyle({

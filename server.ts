@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
+import { createScoutInbox } from './server/scoutInbox';
 import {
   getSafePublicConfig,
   getServerEnv,
@@ -121,6 +122,8 @@ async function createApp() {
     priceObservations: [...s.priceObservations],
     styleSlugs: [...s.styleSlugs],
   }));
+  const scoutInbox = createScoutInbox(shopsStore);
+  if (scoutInbox) app.use('/api/scout', scoutInbox.router);
   const campaignsStore: Campaign[] = [
     ...HCMC_CAMPAIGNS.map((c) => ({ ...c })),
     {
@@ -252,7 +255,7 @@ async function createApp() {
     const priceTier =
       typeof req.query.priceTier === 'string' ? (req.query.priceTier as PriceFilterValue) : 'all';
 
-    const publishedShops = shopsStore.filter((s) => s.status !== 'archived');
+    const publishedShops = shopsStore.filter((s) => s.status === 'published');
     const shops = filterShops(publishedShops, {
       query: q,
       category,
@@ -266,7 +269,7 @@ async function createApp() {
 
   app.get('/api/shops/:slug', (req, res) => {
     const slug = req.params.slug;
-    const shop = shopsStore.find((item) => item.slug === slug);
+    const shop = shopsStore.find((item) => item.slug === slug && item.status === 'published');
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
       return;
@@ -278,7 +281,7 @@ async function createApp() {
     );
     const relatedShops = selectSimilarShops(
       shop,
-      shopsStore.filter((s) => s.status !== 'archived'),
+      shopsStore.filter((s) => s.status === 'published'),
       3
     ).map((item) => item.shop);
     const ownerActiveDeal = ownerDealsStore.find(
@@ -1064,6 +1067,9 @@ async function createApp() {
 
   app.patch('/api/admin/shops/:slug', (req, res) => {
     if (!assertAdminWrite(req, res)) return;
+    if (scoutInbox?.publishedSlugs.has(req.params.slug)) {
+      return res.status(409).json({ error: 'Hồ sơ Scout đã đăng được lưu riêng trong bản thử.' });
+    }
     const shop = shopsStore.find((s) => s.slug === req.params.slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -1096,6 +1102,9 @@ async function createApp() {
 
   app.post('/api/admin/shops/:slug/status', (req, res) => {
     if (!assertAdminWrite(req, res)) return;
+    if (scoutInbox?.publishedSlugs.has(req.params.slug)) {
+      return res.status(409).json({ error: 'Hồ sơ Scout đã đăng được lưu riêng trong bản thử.' });
+    }
     const shop = shopsStore.find((s) => s.slug === req.params.slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -1919,8 +1928,9 @@ async function createApp() {
     });
   }
 
-  app.listen(env.PORT, '0.0.0.0', () => {
-    console.log(`LOCALFIT server listening on http://0.0.0.0:${env.PORT}`);
+  const host = scoutInbox ? '127.0.0.1' : '0.0.0.0';
+  app.listen(env.PORT, host, () => {
+    console.log(`LOCALFIT server listening on http://${host}:${env.PORT}`);
   });
 }
 
