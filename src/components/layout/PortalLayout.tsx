@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { AppShell } from './AppShell';
 
 export interface PortalNavItem {
@@ -18,6 +18,14 @@ export function PortalLayout({
   navItems: PortalNavItem[];
   children: React.ReactNode;
 }) {
+  const location = useLocation();
+  const navRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const activeLink = navRef.current?.querySelector<HTMLElement>('a[aria-current="page"]');
+    activeLink?.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+  }, [location.pathname]);
+
   return (
     <AppShell>
       <div className="flex flex-col lg:flex-row gap-8">
@@ -30,6 +38,7 @@ export function PortalLayout({
             </div>
 
             <nav
+              ref={navRef}
               aria-label={`${portalTitle} navigation`}
               className="mt-4 flex lg:flex-col gap-1 overflow-x-auto pb-2 lg:pb-0"
             >

@@ -89,9 +89,24 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
                 ? 'Explore freely · sign in to sync lists'
                 : `@${user.handle} · ${user.role.replace('_', ' ')}`}
             </p>
+            {!isGuest && user.isDemoSession && (
+              <p className="mt-1 text-[11px] font-medium text-[#9A3412]">
+                Demo preview session (local only)
+              </p>
+            )}
           </div>
 
           <div className="p-1.5 space-y-0.5 text-sm">
+            <Link
+              to="/profile"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+            >
+              <User className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              Profile Overview
+            </Link>
+
             <Link
               to="/profile/saved"
               role="menuitem"
@@ -128,26 +143,24 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
             </Link>
 
             <Link
-              to="/submit-shop"
+              to="/profile/badges"
               role="menuitem"
               onClick={() => setOpen(false)}
               className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
             >
               <Plus className="h-4 w-4 text-[#575752]" aria-hidden="true" />
-              Submit a Shop
+              Explorer Badges
             </Link>
 
-            {!isGuest && (
-              <Link
-                to="/profile/settings"
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
-              >
-                <Settings className="h-4 w-4 text-[#575752]" aria-hidden="true" />
-                Account Settings
-              </Link>
-            )}
+            <Link
+              to="/profile/settings"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+            >
+              <Settings className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              Account Settings
+            </Link>
 
             {(user.role === 'admin' || user.role === 'moderator') && (
               <Link

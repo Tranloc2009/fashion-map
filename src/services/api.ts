@@ -3,6 +3,7 @@ import type {
   Campaign,
   Category,
   Checkin,
+  CheckinComment,
   Collection,
   ContributorTask,
   Deal,
@@ -16,7 +17,11 @@ import type {
   StyleTag,
 } from '../types/domain';
 import type {
-  CheckinInput,
+  CheckinCommentInput,
+  CheckinReportInput,
+  CreateCheckinPostInput,
+} from '../lib/checkinEngine';
+import type {
   ReviewInput,
   ShopEditSuggestionInput,
   ShopReportInput,
@@ -131,16 +136,57 @@ export const api = {
 
   getCheckins: () => requestJson<{ checkins: Checkin[] }>('/api/checkins'),
 
-  createCheckin: (input: CheckinInput, user: { id: string; displayName: string }) =>
+  createCheckin: (
+    input: Partial<CreateCheckinPostInput> & {
+      shopSlug: string;
+      method: 'gps' | 'community';
+      note: string;
+    },
+    user: { id: string; displayName: string }
+  ) =>
     requestJson<{ checkin: Checkin }>('/api/checkins', {
       method: 'POST',
-      body: JSON.stringify({ ...input, userId: user.id, userName: user.displayName }),
+      body: JSON.stringify({
+        shopSlug: input.shopSlug,
+        method: input.method,
+        visibility: input.visibility ?? 'public',
+        note: input.note,
+        photoUrl: input.photoUrl,
+        photoExifStripped: input.photoExifStripped,
+        userId: user.id,
+        userName: user.displayName,
+      }),
     }),
 
   toggleCheckinLike: (checkinId: string, liked: boolean) =>
     requestJson<{ checkin: Checkin }>(`/api/checkins/${encodeURIComponent(checkinId)}/like`, {
       method: 'POST',
       body: JSON.stringify({ liked }),
+    }),
+
+  addCheckinComment: (
+    checkinId: string,
+    input: CheckinCommentInput,
+    user: { displayName: string }
+  ) =>
+    requestJson<{ comment: CheckinComment; checkin: Checkin }>(
+      `/api/checkins/${encodeURIComponent(checkinId)}/comments`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ ...input, userName: user.displayName }),
+      }
+    ),
+
+  reportCheckin: (
+    checkinId: string,
+    input: CheckinReportInput,
+    user: { displayName: string }
+  ) =>
+    requestJson<{
+      report: { id: string; checkinId: string; reason: string; details: string; createdAt: string };
+    }>(`/api/checkins/${encodeURIComponent(checkinId)}/report`, {
+      method: 'POST',
+      body: JSON.stringify({ ...input, reportedBy: user.displayName }),
     }),
 
   createReview: (input: ReviewInput, user: { displayName: string }) =>

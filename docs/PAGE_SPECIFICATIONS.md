@@ -59,3 +59,36 @@ Redesigned into a decision-oriented editorial store profile with **13 structured
 12. **Reviews (`reviews`)**: Live shopper reviews feed with `SHOP-WRITE-REVIEW` modal composer.
 13. **Similar Shops (`similar-shops`)**: 3 related HCMC stores ranked by category, shared styles, district, and Haversine distance (`SHOP-SIMILAR` cards).
 
+---
+
+## 5. Authentication & User Profile (`/login`, `/register`, `/profile*`, UI-05 — `AuthPages.tsx`, `ProfilePages.tsx`, `authProfileEngine.ts`)
+
+1. **Sign In (`/login`)**: 2-column editorial layout pairing guest-first reassurance (*"No account needed to explore"* with `Browse directory` & `Open Saigon map` shortcuts) with an honest **Demo Mode — Local UI Preview Only** disclosure banner, `Email` + `Password` fields, `Show`/`Hide` password toggle, `Remember session` toggle, `Sign in (Demo Preview)` submit, `Forgot password?` modal flow, `Create account` link, and an isolated **Development Tool — Demo Role Switcher**.
+2. **Create Account (`/register`)**: Full 6-field registration form (`Display name`, `Username` with auto-sanitization, `Email`, `Password` with live 4-segment strength indicator, `Confirm password`, and `Terms acceptance` linking to `/terms` & `/privacy`) validated via `registerSchema`, plus the same explicit Demo Mode honesty notice.
+3. **Profile Overview (`/profile`)**: Displays `Avatar` (deterministic initials badge), `Display name`, `@username`, `Bio`, explicit **Demo Preview Session** notice (for signed-in demo users) or non-blocking **Guest Explorer** onboarding prompt (for guests), 4-metric strip (`Saved Shops`, `Check-ins`, `Collections`, `Badges`), and quick preview sections for saved stores, recent check-ins, collections, and badges.
+4. **Profile Sub-Routes (`/profile/saved`, `/profile/checkins`, `/profile/collections`, `/profile/badges`)**:
+   - **Saved Shops (`/profile/saved`)**: Accessible to guests (device-local bookmarks) and signed-in members alike.
+   - **Check-in History (`/profile/checkins`)**: Lists community check-ins with quick navigation back to shops.
+   - **Collections (`/profile/collections`)**: Displays curated & personal shopping shortlists with inline `+ New List` creation.
+   - **Badges (`/profile/badges`)**: Displays 5 Saigon explorer milestone badges (`First Find`, `Alleyway Scout`, `District Hopper`, `Curator`, `Budget Hunter`) with live unlock progress bars.
+5. **Account Settings (`/profile/settings`)**:
+   - **Guest UX Rule**: Public discovery never forces login, while `/profile/settings` explicitly gates personal account settings behind an accessible onboarding card (`Sign in`, `Create account`, or `Continue exploring as guest`).
+   - **5 Structured Settings Sections** (signed in): `Personal information` (`settings-personal`), `Privacy` (`settings-privacy`), `Notifications` (`settings-notifications`), `Location permissions` (`settings-location`), and `Account preferences` (`settings-account`), followed by the clearly separated **Development Functionality — Demo Role Switcher**.
+
+---
+
+## 6. Community & Check-in Experience (`/checkins`, `/checkin/create`, `/profile/checkins`, UI-06 — `CheckinsFeedPage.tsx`, `CreateCheckinPage.tsx`, `CheckinCard.tsx`, `checkinEngine.ts`)
+
+1. **Community Check-in Feed (`/checkins`)**:
+   - **6 Feed Views**: `Latest`, `Popular`, `Nearby` (activates only when location permission & coordinates are available, with clear permission request, denied/retry states, and District 1 demo preview), `Vintage`, `Streetwear`, and `Local Brand`, plus a secondary method filter (`All methods`, `GPS (Simulated)`, `Community Unverified`).
+   - **Honest Demo Engagement**: Seed counts remain modest and an inline privacy/demo notice clearly explains that counts reflect starter examples and local session actions only (zero fabricated viral statistics).
+   - **Post Actions (`CheckinCard`)**: Every card supports `Like`, expandable inline `Comment` thread + composer, `Share` (link copy), `Save` (persisted locally), and `Report` (validated moderation dialog).
+2. **Check-in Composer (`/checkin/create`)**:
+   - **Two Separate Methods**: `GPS Verified (Simulated Prototype)` with location permission request, loading spinner, accuracy readout (`±X m`), storefront proximity eligibility (`≤250 m`), permission-denied + retry states, and explicit disclosure that no real backend Verified badge is issued; and `Community Unverified` requiring zero GPS access.
+   - **All 9 Required Controls**: `CHECKIN-SELECT-SHOP` (Vietnamese/English searchable shop modal), `CHECKIN-ADD-PHOTO` (with local HTML Canvas EXIF/GPS metadata stripping), `CHECKIN-REMOVE-PHOTO`, `CHECKIN-GPS`, `CHECKIN-COMMUNITY`, `CHECKIN-VISIBILITY` (`Public`, `Friends`, `Private`), `CHECKIN-SAVE-DRAFT` (`localfit:checkin-draft:v1`), `CHECKIN-PUBLISH`, and `CHECKIN-CANCEL` (unsaved changes confirmation dialog).
+   - **Strict Location Privacy**: Exact GPS coordinates are never stored on or returned by public check-in posts — only shop name and coarse HCMC district are published.
+3. **Profile Check-in History (`/profile/checkins`)**:
+   - Displays `All Visible`, `My Visits`, and `Saved Posts` tabs using the unified `CheckinCard` with visibility labels (`Public`, `Friends only`, `Private`) and a direct `New Check-in` CTA.
+
+
+

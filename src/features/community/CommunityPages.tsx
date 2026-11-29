@@ -1,29 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ExternalLink, Heart, MapPin, Navigation, Route as RouteIcon } from 'lucide-react';
+import { ArrowRight, ExternalLink, Navigation, Route as RouteIcon } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { FormField, Input, Select, Textarea } from '../../components/ui/Input';
 import {
   EmptyState,
   ErrorState,
-  FilterButtonGroup,
   SkeletonBlock,
 } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 import { useAppState } from '../../hooks/useAppState';
 import { buildExternalDirectionsUrl } from '../../lib/mapEngine';
-import { formatNumber, formatShortDate } from '../../lib/formatters';
+import { formatNumber } from '../../lib/formatters';
 import { shopSubmissionSchema } from '../../lib/validators';
 import { api } from '../../services/api';
 import type {
   Campaign,
-  Checkin,
   Collection,
   Deal,
   ShopCategorySlug,
   ShoppingRoute,
 } from '../../types/domain';
+
+export { CheckinsFeedPage as CheckinsPage } from './CheckinsFeedPage';
+export { CreateCheckinPage } from './CreateCheckinPage';
 
 export function CollectionsPage() {
   const { shops } = useAppState();
@@ -289,160 +290,7 @@ export function RoutesPage() {
   );
 }
 
-export function CheckinsPage() {
-  const { likedCheckinSet, toggleLocalCheckinLike } = useAppState();
-  const [searchParams] = useSearchParams();
-  const activePostId = searchParams.get('post');
-  const [checkins, setCheckins] = useState<Checkin[]>([]);
-  const [methodFilter, setMethodFilter] = useState<'all' | 'gps' | 'community'>('all');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .getCheckins()
-      .then((res) => setCheckins(res.checkins))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load check-ins'))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const baseVisible =
-    methodFilter === 'all' ? checkins : checkins.filter((c) => c.method === methodFilter);
-  const visibleCheckins = activePostId
-    ? [
-        ...baseVisible.filter((c) => c.id === activePostId),
-        ...baseVisible.filter((c) => c.id !== activePostId),
-      ]
-    : baseVisible;
-
-  const handleToggleLike = async (checkinId: string) => {
-    const nextLiked = toggleLocalCheckinLike(checkinId);
-    setCheckins((prev) =>
-      prev.map((c) =>
-        c.id === checkinId
-          ? { ...c, likesCount: Math.max(0, c.likesCount + (nextLiked ? 1 : -1)) }
-          : c
-      )
-    );
-    try {
-      await api.toggleCheckinLike(checkinId, nextLiked);
-    } catch {
-      // Keep optimistic state in demo preview
-    }
-  };
-
-  return (
-    <AppShell>
-      <div className="space-y-8">
-        <div className="border-b border-[#E3E3DD] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-[#575752]">Community Field Log</p>
-            <h1 className="mt-1 font-display text-3xl font-bold text-[#111111]">
-              Recent Check-ins
-            </h1>
-            <p className="mt-2 text-sm text-[#575752]">
-              Real-time rack notes, restock alerts, and entrance cues shared by Saigon shoppers.
-            </p>
-          </div>
-          <Link
-            to="/shops"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#111111] hover:text-[#C83E2B] whitespace-nowrap transition-colors"
-          >
-            Pick a store to check in
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </div>
-
-        <FilterButtonGroup
-          label="Filter check-ins by verification method"
-          value={methodFilter}
-          onChange={setMethodFilter}
-          options={[
-            { value: 'all', label: `All (${checkins.length})` },
-            { value: 'gps', label: 'GPS Check-ins' },
-            { value: 'community', label: 'Community Notes' },
-          ]}
-        />
-
-        {loading ? (
-          <div className="space-y-4">
-            <SkeletonBlock className="h-28" />
-            <SkeletonBlock className="h-28" />
-          </div>
-        ) : error ? (
-          <ErrorState message={error} />
-        ) : visibleCheckins.length === 0 ? (
-          <EmptyState title="No check-ins in this view" description="Visit any shop profile to publish a check-in." />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {visibleCheckins.map((chk) => {
-              const isLiked = likedCheckinSet.has(chk.id);
-              const isHighlighted = activePostId === chk.id;
-              return (
-                <article
-                  key={chk.id}
-                  id={`checkin-${chk.id}`}
-                  className={`bg-white rounded-xl p-5 space-y-3 flex flex-col transition-colors ${
-                    isHighlighted
-                      ? 'border-2 border-[#111111] shadow-[0_12px_28px_-14px_rgba(17,17,17,0.2)]'
-                      : 'border border-[#E3E3DD]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-xs text-[#575752]">
-                    <span className="font-medium text-[#111111]">{chk.userName}</span>
-                    <span>
-                      {chk.method === 'gps' ? 'GPS check-in' : 'Community'} ·{' '}
-                      {formatShortDate(chk.createdAt)}
-                    </span>
-                  </div>
-                  <Link
-                    to={`/shop/${chk.shopSlug}`}
-                    className="inline-flex items-center gap-1.5 font-display text-lg font-semibold text-[#111111] hover:text-[#C83E2B]"
-                  >
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
-                    {chk.shopName}
-                    <span className="text-xs font-sans font-normal text-[#787872]">({chk.district})</span>
-                  </Link>
-                  <p className="text-sm text-[#575752] leading-relaxed">{chk.note}</p>
-                  <div className="mt-auto pt-3 border-t border-[#EFEFEB] flex items-center justify-between text-xs">
-                    <Link
-                      to={`/shop/${chk.shopSlug}`}
-                      className="inline-flex items-center gap-1 font-medium text-[#575752] hover:text-[#111111] transition-colors"
-                    >
-                      Inspect store
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleLike(chk.id)}
-                      aria-pressed={isLiked}
-                      aria-label={
-                        isLiked
-                          ? `Unlike check-in by ${chk.userName} at ${chk.shopName}`
-                          : `Like check-in by ${chk.userName} at ${chk.shopName}`
-                      }
-                      className={`min-h-[44px] sm:min-h-[38px] px-3 rounded-md inline-flex items-center gap-1.5 font-medium cursor-pointer transition-colors ${
-                        isLiked
-                          ? 'text-[#C83E2B] bg-[#FEF6F5]'
-                          : 'text-[#575752] hover:text-[#111111] hover:bg-[#F7F7F5]'
-                      }`}
-                    >
-                      <Heart
-                        className={`h-3.5 w-3.5 ${isLiked ? 'fill-[#C83E2B]' : ''}`}
-                        aria-hidden="true"
-                      />
-                      <span className="font-mono tabular-nums">{chk.likesCount}</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </AppShell>
-  );
-}
+// CheckinsPage and CreateCheckinPage are re-exported from CheckinsFeedPage.tsx and CreateCheckinPage.tsx above.
 
 export function ContributorsPublicPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);

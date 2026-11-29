@@ -113,3 +113,52 @@
 | `SHOP-SIMILAR` | Similar shop cards | Navigates directly to related HCMC `/shop/:relatedSlug` profile | Verified |
 | `SHOP-ADD-LIST` | `Add List` | Opens collection picker & inline list creation modal | Verified |
 
+---
+
+## 6. Authentication & User Profile (UI-05 — `/login`, `/register`, `/profile*`, `AuthPages.tsx`, `ProfilePages.tsx`)
+
+| Control ID | Element / Label | Location | Action / Target | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `AUTH-EMAIL` | `Email` input | `/login`, `/register` | Validated via `loginSchema` / `registerSchema` (Zod) | Verified |
+| `AUTH-PASSWORD` | `Password` input | `/login`, `/register` | Validated (8+ chars; Register requires letter + number + live strength meter) | Verified |
+| `AUTH-TOGGLE-PASSWORD` | `Show` / `Hide` password toggle (`aria-pressed`) | `/login`, `/register` | Toggles password masking between `password` and `text` | Verified |
+| `AUTH-REMEMBER` | `Remember session on this browser` checkbox | `/login` | Controls whether local demo preview metadata persists in `localStorage` vs `sessionStorage` | Verified |
+| `AUTH-SIGNIN` | `Sign in (Demo Preview)` | `/login` | Validates fields, creates local demo preview session (never stores raw password), navigates to `/profile` | Verified |
+| `AUTH-FORGOT` | `Forgot password?` | `/login` | Opens accessible Forgot Password modal with `forgotPasswordSchema` validation and honest Demo Mode notice | Verified |
+| `AUTH-CREATE-ACCOUNT` | `Create account` / `Sign in` links | `/login`, `/register` | Switches cleanly between `/register` and `/login` | Verified |
+| `AUTH-REG-FIELDS` | `Display name`, `Username`, `Confirm password`, `Terms acceptance` | `/register` | Full Zod validation (`registerSchema`), username sanitization, password confirmation match, required `/terms` & `/privacy` agreement | Verified |
+| `AUTH-DEMO-SWITCHER` | `Development Tool — Demo Role Switcher` (`Shopper`, `Contributor`, `Shop Owner`, `Admin`) | `/login`, `/register`, `/profile/settings` | Explicitly isolated development preview tool; never implies real authentication | Verified |
+| `PROF-NAV` | `Overview`, `Saved Shops`, `Check-ins`, `Collections`, `Badges`, `Settings` | `/profile*` (`PortalLayout`) | Switches across all 6 profile sub-routes with auto-scroll of active tab on mobile | Verified |
+| `PROF-SIGN-OUT` | `Sign out` | `/profile*` header & `UserMenu` | Clears demo preview session and returns cleanly to Guest Explorer mode | Verified |
+| `PROF-COLLECTION-CREATE` | `+ New List` & modal form | `/profile/collections` | Creates personal collection list persisted locally | Verified |
+| `SETTINGS-PERSONAL` | `Personal information` form (`Display name`, `Username`, `Email`, `Bio`, `Save personal info`) | `/profile/settings` | Validates via `personalInfoSchema` and updates profile immediately across header & `/profile` | Verified |
+| `SETTINGS-PRIVACY` | `Privacy` toggles (`Profile visibility`, `Show check-in history`, `Show collections`, `Allow community mentions`) | `/profile/settings` | Persists immediately in `localfit:user-preferences:v1` | Verified |
+| `SETTINGS-NOTIFICATIONS` | `Notifications` toggles (`Restock alerts`, `New check-ins`, `Collection updates`, `Weekly Saigon digest`) | `/profile/settings` | Persists immediately in `localfit:user-preferences:v1` | Verified |
+| `SETTINGS-LOCATION` | `Location permissions` (`Check browser permission`, `Request Location Access`, `Default HCMC district`, `Nearby radius`, `Remember last map area`) | `/profile/settings` | Queries real browser geolocation/permissions API with honest denied/unsupported fallback | Verified |
+| `SETTINGS-ACCOUNT` | `Account preferences` (`Price display`, `Map default view`, `Remember preview session`, `Reset preferences`) | `/profile/settings` | Updates display/session preferences or resets to defaults cleanly | Verified |
+
+---
+
+## 7. Community & Check-in Experience (UI-06 — `/checkins`, `/checkin/create`, `/profile/checkins`)
+
+| Control ID | Element / Label | Location | Action / Target | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `CHECKIN-OPEN-COMPOSER` | `New Check-in` CTA | `/checkins`, `/profile/checkins` | Navigates to `/checkin/create` | Verified |
+| `CHECKIN-SELECT-SHOP` | Searchable shop selector button & modal | `/checkin/create` | Opens Vietnamese/English searchable HCMC shop modal (`searchShopsForCheckin`) and binds `shopSlug` | Verified |
+| `CHECKIN-ADD-PHOTO` | `Choose a photo from device` | `/checkin/create` | Opens file picker (`JPEG`/`PNG`/`WebP`, ≤5 MB), re-encodes via canvas to strip EXIF & GPS metadata | Verified |
+| `CHECKIN-REMOVE-PHOTO` | `Remove photo` | `/checkin/create` | Clears attached image preview & resets file input | Verified |
+| `CHECKIN-GPS` | `GPS Verified (Simulated)` method selector + `Request location` / `Retry location` | `/checkin/create` | Requests browser location, displays loading/accuracy/eligibility/denied states, clearly marks as Simulated Prototype (never issues real Verified badge) | Verified |
+| `CHECKIN-COMMUNITY` | `Community Unverified` method selector | `/checkin/create` | Enables manual check-in without GPS requirement | Verified |
+| `CHECKIN-VISIBILITY` | `Public` / `Friends` / `Private` selector | `/checkin/create` | Sets post visibility (`public` shows in `/checkins`; `friends`/`private` save to `/profile/checkins`) | Verified |
+| `CHECKIN-SAVE-DRAFT` | `Save draft` | `/checkin/create` | Preserves local form state in `localStorage` (`localfit:checkin-draft:v1`) with auto-restore & discard | Verified |
+| `CHECKIN-PUBLISH` | `Publish Check-in` | `/checkin/create` | Validates via `createCheckinPostSchema`, shows loading, strips exact GPS coordinates, publishes via `POST /api/checkins`, and updates feed | Verified |
+| `CHECKIN-CANCEL` | `Cancel` | `/checkin/create` | Warns via accessible unsaved-changes dialog (`Keep editing`, `Save draft & leave`, `Discard & leave`) when dirty | Verified |
+| `FEED-TABS` | `Latest`, `Popular`, `Nearby`, `Vintage`, `Streetwear`, `Local Brand` | `/checkins` | Switches feed sort/category; `Nearby` activates only with browser location permission or explicit District 1 demo preview | Verified |
+| `POST-LIKE` | Like button (`aria-pressed`) | `CheckinCard` | Toggles like optimistically + `POST /api/checkins/:id/like` | Verified |
+| `POST-COMMENT` | Comment button + inline drawer | `CheckinCard` | Expands comment thread & validates/submits comments via `POST /api/checkins/:id/comments` | Verified |
+| `POST-SHARE` | Share button | `CheckinCard` | Copies `/checkins?post=:id` link to clipboard + live toast | Verified |
+| `POST-SAVE` | Save button (`aria-pressed`) | `CheckinCard` | Persists saved post in `localStorage` (`localfit:saved-checkins:v1`) and surfaces under `/profile/checkins` `Saved Posts` | Verified |
+| `POST-REPORT` | Report button + dialog | `CheckinCard` | Opens validated report modal (`checkinReportSchema`) and submits via `POST /api/checkins/:id/report` | Verified |
+
+
+

@@ -145,17 +145,34 @@ export interface Deal {
   terms: string;
 }
 
+export type CheckinVisibility = 'public' | 'friends' | 'private';
+
+export type CheckinVerificationStatus = 'gps_simulated' | 'community_unverified';
+
+export interface CheckinComment {
+  id: string;
+  checkinId: string;
+  userName: string;
+  body: string;
+  createdAt: string;
+}
+
 export interface Checkin {
   id: string;
   shopSlug: string;
   shopName: string;
+  categorySlug?: ShopCategorySlug;
   district: string;
   userId: string;
   userName: string;
   method: 'gps' | 'community';
+  verificationStatus?: CheckinVerificationStatus;
+  visibility?: CheckinVisibility;
   note: string;
   photoUrl?: string;
+  photoExifStripped?: boolean;
   likesCount: number;
+  comments?: CheckinComment[];
   createdAt: string;
 }
 
@@ -243,9 +260,39 @@ export interface AppUser {
   email: string;
   displayName: string;
   handle: string;
+  bio: string;
   role: UserRoleName;
   city: string;
+  avatarColor?: string;
+  joinedAt?: string;
+  rememberSession?: boolean;
   isDemoSession: boolean;
+}
+
+export interface UserPreferences {
+  privacy: {
+    profileVisibility: 'public' | 'community' | 'private';
+    showSavedPublicly: boolean;
+    showCheckinsOnProfile: boolean;
+    allowContributorMentions: boolean;
+  };
+  notifications: {
+    weeklySaigonDigest: boolean;
+    savedShopDrops: boolean;
+    checkinReplies: boolean;
+    contributorUpdates: boolean;
+  };
+  location: {
+    permission: 'not_requested' | 'granted' | 'denied';
+    defaultDistrict: string;
+    distanceUnit: 'km' | 'mi';
+    autoCenterMap: boolean;
+  };
+  account: {
+    language: 'en' | 'vi';
+    priceDisplay: 'compact_vnd' | 'full_vnd';
+    defaultStartView: 'discover' | 'map';
+  };
 }
 
 export interface GeocodeResult {

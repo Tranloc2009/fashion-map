@@ -53,3 +53,26 @@
 4. **Trust & Freshness Reporting:** `SHOP-REPORT` (`POST /api/shops/:slug/report`) and `SHOP-SUGGEST-EDIT` (`POST /api/shops/:slug/suggest-edit`) validate inputs via Zod schemas and return HTTP `201` with confirmation toasts. Stale listings (`>= 30` days since last update) surface a prominent `Needs Update` prompt linked directly to `SHOP-SUGGEST-EDIT`.
 5. **Similar Shops Discovery Loop:** Clicking any `SHOP-SIMILAR` card transitions directly to `/shop/:relatedSlug`, resets scroll & gallery state, and loads the related store's complete profile.
 
+---
+
+## 6. Authentication, Profile & Settings Interactions (UI-05 — `/login`, `/register`, `/profile*`)
+
+1. **Client-Side Schema Validation (`src/lib/authProfileEngine.ts`):** All authentication, forgot-password, registration, and personal info forms validate via Zod schemas (`loginSchema`, `registerSchema`, `forgotPasswordSchema`, `personalInfoSchema`) with inline field errors (`aria-invalid`, `aria-describedby`, `role="alert"`).
+2. **Password Visibility & Strength Feedback:** Every password field includes an accessible `Show` / `Hide` button (`aria-pressed`). `/register` computes live password strength (`Weak`, `Fair`, `Good`, `Strong`) checking 8+ characters, letter, number, and bonus complexity.
+3. **Demo Mode Honesty & Safe Browser Storage:** Demo sign-in and registration explicitly disclose that they create a **local UI preview session** (not real server authentication). Raw passwords and fake auth tokens are never stored in `localStorage` or `sessionStorage`; only non-sensitive preview metadata (`name`, `handle`, `email`, `bio`, `role`) persists in `localStorage` when `Remember session` is checked or `sessionStorage` when unchecked.
+4. **Forgot Password Modal:** Clicking `Forgot password?` on `/login` opens an inline modal with email validation, keyboard `Escape` dismissal, and a clear Demo Mode preview confirmation message.
+5. **Guest-First Onboarding vs. Account-Required Actions:** Guests browse Homepage, Discovery, Map, Shop Profiles, and `/profile/saved` without login walls. Navigating to `/profile/settings` as a guest presents a clean Account-Required onboarding gate offering `Sign in`, `Create account`, or `Continue exploring as guest`.
+6. **Settings Persistence & Mobile Tab Auto-Scroll:** Saving `Personal information` updates the active profile immediately across `/profile` and `UserMenu`; toggling `Privacy`, `Notifications`, `Location permissions`, or `Account preferences` persists to `localfit:user-preferences:v1`. On mobile viewports, `PortalLayout` automatically scrolls the active horizontal profile tab into view on route navigation.
+
+---
+
+## 7. Community & Check-in Interactions (UI-06 — `/checkins`, `/checkin/create`, `/profile/checkins`)
+
+1. **Simulated GPS Flow vs. Community Unverified Flow:** Selecting `CHECKIN-GPS` requests browser geolocation, renders live loading/accuracy/eligibility or permission-denied/retry states, and enforces that GPS check-ins remain explicitly labeled `GPS Check-in (Simulated)` without issuing a real backend-verified badge. Selecting `CHECKIN-COMMUNITY` skips GPS completely and allows immediate manual posting labeled `Community Unverified`.
+2. **Photo Upload & EXIF Privacy Stripping:** `CHECKIN-ADD-PHOTO` validates file MIME type (`JPEG`/`PNG`/`WebP`) and 5 MB limit via `validateUploadFile`, then re-encodes the image through an offscreen `<canvas>` (`stripImageMetadataViaCanvas`) to strip EXIF GPS tags and camera metadata before previewing or posting.
+3. **Draft Persistence & Unsaved-Changes Guard:** `CHECKIN-SAVE-DRAFT` persists form state in `localStorage` (`localfit:checkin-draft:v1`) and auto-restores on revisit. `CHECKIN-CANCEL` checks `hasUnsavedCheckinChanges` and prompts via an accessible modal (`Keep editing`, `Save draft & leave`, `Discard & leave`) when edits exist.
+4. **Public GPS Privacy Enforcement:** Both client (`CreateCheckinPage.tsx`) and Express server (`POST /api/checkins` + `sanitizePublicCheckin`) strictly drop any raw `lat`/`lng` fields so exact GPS coordinates are never exposed in public posts or `/api/checkins` responses.
+5. **Feed Sorting & 5 Post Actions:** All 6 feed tabs (`Latest`, `Popular`, `Nearby`, `Vintage`, `Streetwear`, `Local Brand`) filter and sort cleanly via `filterAndSortCheckins`. Each `CheckinCard` supports optimistic `Like`, inline validated `Comment` threads, `Share` URL copy, persisted `Save`, and validated `Report` dialogs.
+
+
+

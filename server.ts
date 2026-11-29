@@ -30,14 +30,19 @@ import { filterShops, haversineDistanceKm } from './src/lib/mapEngine';
 import { matchesVietnameseQuery, type PriceFilterValue } from './src/lib/searchEngine';
 import { selectSimilarShops } from './src/lib/shopDetailEngine';
 import {
+  checkinCommentSchema,
+  checkinReportSchema,
+  createCheckinPostSchema,
+  sanitizePublicCheckin,
+} from './src/lib/checkinEngine';
+import {
   canReviewSubmission,
-  checkinSchema,
   reviewSchema,
   shopEditSuggestionSchema,
   shopReportSchema,
   shopSubmissionSchema,
 } from './src/lib/validators';
-import type { Checkin, GeocodeResult, Review, ShopCategorySlug, ShopSubmission } from './src/types/domain';
+import type { Checkin, CheckinComment, GeocodeResult, Review, ShopCategorySlug, ShopSubmission } from './src/types/domain';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,11 +52,19 @@ async function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   // In-memory runtime stores for UI/UX preview while external Supabase is paused
   const submissionsStore: ShopSubmission[] = [...INITIAL_SUBMISSIONS];
-  const checkinsStore: Checkin[] = [...HCMC_CHECKINS];
+  const checkinsStore: Checkin[] = HCMC_CHECKINS.map((c) => sanitizePublicCheckin(c as Checkin & Record<string, unknown>));
+  const checkinReportsStore: Array<{
+    id: string;
+    checkinId: string;
+    reason: string;
+    details: string;
+    reportedBy: string;
+    createdAt: string;
+  }> = [];
   const reviewsStore: Review[] = [...HCMC_REVIEWS];
   const reportsStore: Array<{
     id: string;
@@ -202,11 +215,15 @@ async function createApp() {
   });
 
   app.get('/api/checkins', (_req, res) => {
-    res.json({ checkins: checkinsStore });
+    res.json({
+      checkins: checkinsStore.map((item) =>
+        sanitizePublicCheckin(item as Checkin & Record<string, unknown>)
+      ),
+    });
   });
 
   app.post('/api/checkins', (req, res) => {
-    const parsed = checkinSchema.safeParse(req.body);
+    const parsed = createCheckinPostSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid check-in payload.' });
       return;
@@ -218,21 +235,35 @@ async function createApp() {
       return;
     }
 
-    const userId = typeof req.body.userId === 'string' && req.body.userId.trim() ? req.body.userId.trim() : 'user-guest';
-    const userName = typeof req.body.userName === 'string' && req.body.userName.trim() ? req.body.userName.trim().slice(0, 60) : 'Saigon Explorer';
+    const userId =
+      typeof req.body.userId === 'string' && req.body.userId.trim()
+        ? req.body.userId.trim().slice(0, 60)
+        : 'user-guest';
+    const userName =
+      typeof req.body.userName === 'string' && req.body.userName.trim()
+        ? req.body.userName.trim().slice(0, 60)
+        : 'Saigon Explorer';
 
-    const checkin: Checkin = {
+    // Privacy rule: NEVER store or expose raw GPS coordinates on public check-in records.
+    // Prototype rule: GPS check-ins are explicitly marked as simulated ('gps_simulated').
+    const checkin = sanitizePublicCheckin({
       id: `chk-${Date.now()}`,
       shopSlug: shop.slug,
       shopName: shop.name,
+      categorySlug: shop.categorySlug,
       district: shop.district,
       userId,
       userName,
       method: parsed.data.method,
+      verificationStatus: parsed.data.method === 'gps' ? 'gps_simulated' : 'community_unverified',
+      visibility: parsed.data.visibility,
       note: parsed.data.note,
+      photoUrl: parsed.data.photoUrl,
+      photoExifStripped: Boolean(parsed.data.photoExifStripped),
       likesCount: 0,
+      comments: [],
       createdAt: new Date().toISOString(),
-    };
+    });
 
     checkinsStore.unshift(checkin);
     res.status(201).json({ checkin });
@@ -246,7 +277,67 @@ async function createApp() {
     }
     const delta = req.body?.liked === false ? -1 : 1;
     checkin.likesCount = Math.max(0, checkin.likesCount + delta);
-    res.json({ checkin });
+    res.json({ checkin: sanitizePublicCheckin(checkin as Checkin & Record<string, unknown>) });
+  });
+
+  app.post('/api/checkins/:id/comments', (req, res) => {
+    const checkin = checkinsStore.find((c) => c.id === req.params.id);
+    if (!checkin) {
+      res.status(404).json({ error: 'Check-in not found.' });
+      return;
+    }
+    const parsed = checkinCommentSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid comment.' });
+      return;
+    }
+
+    const userName =
+      typeof req.body?.userName === 'string' && req.body.userName.trim()
+        ? req.body.userName.trim().slice(0, 60)
+        : 'Saigon Explorer';
+
+    const comment: CheckinComment = {
+      id: `cmt-${Date.now()}`,
+      checkinId: checkin.id,
+      userName,
+      body: parsed.data.body,
+      createdAt: new Date().toISOString(),
+    };
+    checkin.comments = [...(checkin.comments ?? []), comment];
+    res.status(201).json({
+      comment,
+      checkin: sanitizePublicCheckin(checkin as Checkin & Record<string, unknown>),
+    });
+  });
+
+  app.post('/api/checkins/:id/report', (req, res) => {
+    const checkin = checkinsStore.find((c) => c.id === req.params.id);
+    if (!checkin) {
+      res.status(404).json({ error: 'Check-in not found.' });
+      return;
+    }
+    const parsed = checkinReportSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid report payload.' });
+      return;
+    }
+
+    const reportedBy =
+      typeof req.body?.reportedBy === 'string' && req.body.reportedBy.trim()
+        ? req.body.reportedBy.trim().slice(0, 60)
+        : 'Saigon Explorer';
+
+    const report = {
+      id: `chkrep-${Date.now()}`,
+      checkinId: checkin.id,
+      reason: parsed.data.reason,
+      details: parsed.data.details,
+      reportedBy,
+      createdAt: new Date().toISOString(),
+    };
+    checkinReportsStore.unshift(report);
+    res.status(201).json({ report });
   });
 
   app.post('/api/reviews', (req, res) => {

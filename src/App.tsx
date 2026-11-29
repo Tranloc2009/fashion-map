@@ -29,7 +29,10 @@ const ShopProfilePage = lazy(() =>
   import('./features/shops/ShopProfilePage').then((m) => ({ default: m.ShopProfilePage }))
 );
 const CheckinsPage = lazy(() =>
-  import('./features/community/CommunityPages').then((m) => ({ default: m.CheckinsPage }))
+  import('./features/community/CheckinsFeedPage').then((m) => ({ default: m.CheckinsFeedPage }))
+);
+const CreateCheckinPage = lazy(() =>
+  import('./features/community/CreateCheckinPage').then((m) => ({ default: m.CreateCheckinPage }))
 );
 const CollectionsPage = lazy(() =>
   import('./features/community/CommunityPages').then((m) => ({ default: m.CollectionsPage }))
@@ -147,6 +150,7 @@ export default function App() {
                 <Route path="/deals" element={<DealsPage />} />
                 <Route path="/routes" element={<RoutesPage />} />
                 <Route path="/checkins" element={<CheckinsPage />} />
+                <Route path="/checkin/create" element={<CreateCheckinPage />} />
                 <Route path="/contributors" element={<ContributorsPublicPage />} />
                 <Route path="/submit-shop" element={<SubmitShopPage />} />
                 <Route path="/about" element={<StaticEditorialPage type="about" />} />

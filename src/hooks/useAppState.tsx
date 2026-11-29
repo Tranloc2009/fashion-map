@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { isDemoRoleSimulationAllowed } from '../config/env';
+import { DEFAULT_USER_PREFERENCES } from '../lib/authProfileEngine';
 import { api } from '../services/api';
 import type {
   AppUser,
@@ -17,6 +18,7 @@ import type {
   Deal,
   Shop,
   StyleTag,
+  UserPreferences,
   UserRoleName,
 } from '../types/domain';
 
@@ -26,8 +28,10 @@ const ROLE_PRESETS: Record<UserRoleName, AppUser> = {
     email: '',
     displayName: 'Guest Explorer',
     handle: 'guest',
+    bio: 'Browsing Ho Chi Minh City boutiques without an account. Saved shops stay on this device.',
     role: 'guest',
     city: 'Ho Chi Minh City',
+    avatarColor: '#575752',
     isDemoSession: true,
   },
   user: {
@@ -35,8 +39,12 @@ const ROLE_PRESETS: Record<UserRoleName, AppUser> = {
     email: 'linh.pham@localfit.vn',
     displayName: 'Linh Pham',
     handle: 'linhpham',
+    bio: 'Weekend vintage hunter tracking Japanese selvedge, upstairs apartment studios, and under-300k thrift rooms across District 1 and Phu Nhuan.',
     role: 'user',
     city: 'Ho Chi Minh City',
+    avatarColor: '#111111',
+    joinedAt: '2026-08-14',
+    rememberSession: false,
     isDemoSession: true,
   },
   contributor: {
@@ -44,8 +52,12 @@ const ROLE_PRESETS: Record<UserRoleName, AppUser> = {
     email: 'minh.khanh@localfit.vn',
     displayName: 'Minh Khanh',
     handle: 'minhkhanh.scout',
+    bio: 'Saigon field scout documenting alleyway entrances, real rack prices, and opening-hour shifts in District 1, District 3, and Binh Thanh.',
     role: 'contributor',
     city: 'Ho Chi Minh City',
+    avatarColor: '#C83E2B',
+    joinedAt: '2026-06-02',
+    rememberSession: false,
     isDemoSession: true,
   },
   shop_owner: {
@@ -53,8 +65,12 @@ const ROLE_PRESETS: Record<UserRoleName, AppUser> = {
     email: 'studio@tinhtram.vn',
     displayName: 'Tinh Tram Studio',
     handle: 'tinhtram',
+    bio: 'Independent Vietnamese pattern studio on Ly Tu Trong sharing small-batch outerwear releases and archive sample hours.',
     role: 'shop_owner',
     city: 'Ho Chi Minh City',
+    avatarColor: '#1F3A32',
+    joinedAt: '2026-07-19',
+    rememberSession: false,
     isDemoSession: true,
   },
   moderator: {
@@ -62,8 +78,12 @@ const ROLE_PRESETS: Record<UserRoleName, AppUser> = {
     email: 'mod@localfit.vn',
     displayName: 'Lan Anh (Moderator)',
     handle: 'lananh.mod',
+    bio: 'Community quality reviewer checking storefront coordinates, price accuracy, and edit suggestions.',
     role: 'moderator',
     city: 'Ho Chi Minh City',
+    avatarColor: '#3B2F5C',
+    joinedAt: '2026-05-10',
+    rememberSession: false,
     isDemoSession: true,
   },
   admin: {
@@ -71,8 +91,12 @@ const ROLE_PRESETS: Record<UserRoleName, AppUser> = {
     email: 'ops@localfit.vn',
     displayName: 'Operations Admin',
     handle: 'localfit.ops',
+    bio: 'LOCALFIT Ho Chi Minh City directory operations and scout campaign lead.',
     role: 'admin',
     city: 'Ho Chi Minh City',
+    avatarColor: '#111111',
+    joinedAt: '2026-04-01',
+    rememberSession: false,
     isDemoSession: true,
   },
 };
@@ -91,7 +115,24 @@ const INITIAL_USER_COLLECTIONS: Collection[] = [
 ];
 
 const SAVED_SHOPS_STORAGE_KEY = 'localfit:saved-shops:v1';
+const SAVED_CHECKINS_STORAGE_KEY = 'localfit:saved-checkins:v1';
+const USER_COLLECTIONS_STORAGE_KEY = 'localfit:user-collections:v1';
+const USER_PREFS_STORAGE_KEY = 'localfit:user-prefs:v1';
+const DEMO_PROFILE_STORAGE_KEY = 'localfit:demo-profile:v1';
 const DEFAULT_SAVED_SHOP_SLUGS = ['khu-14-vintage-archive', 'tinh-tram-studio'];
+
+function readPersistedSavedCheckins(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_CHECKINS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  } catch {
+    return [];
+  }
+}
 
 function readPersistedSavedShops(): string[] {
   if (typeof window === 'undefined') return DEFAULT_SAVED_SHOP_SLUGS;
@@ -106,12 +147,122 @@ function readPersistedSavedShops(): string[] {
   }
 }
 
+function readPersistedCollections(): Collection[] {
+  if (typeof window === 'undefined') return INITIAL_USER_COLLECTIONS;
+  try {
+    const raw = window.localStorage.getItem(USER_COLLECTIONS_STORAGE_KEY);
+    if (!raw) return INITIAL_USER_COLLECTIONS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return INITIAL_USER_COLLECTIONS;
+    return parsed;
+  } catch {
+    return INITIAL_USER_COLLECTIONS;
+  }
+}
+
+function readPersistedPreferences(): UserPreferences {
+  if (typeof window === 'undefined') return DEFAULT_USER_PREFERENCES;
+  try {
+    const raw = window.localStorage.getItem(USER_PREFS_STORAGE_KEY);
+    if (!raw) return DEFAULT_USER_PREFERENCES;
+    const parsed = JSON.parse(raw) as Partial<UserPreferences>;
+    return {
+      privacy: { ...DEFAULT_USER_PREFERENCES.privacy, ...(parsed.privacy ?? {}) },
+      notifications: { ...DEFAULT_USER_PREFERENCES.notifications, ...(parsed.notifications ?? {}) },
+      location: { ...DEFAULT_USER_PREFERENCES.location, ...(parsed.location ?? {}) },
+      account: { ...DEFAULT_USER_PREFERENCES.account, ...(parsed.account ?? {}) },
+    };
+  } catch {
+    return DEFAULT_USER_PREFERENCES;
+  }
+}
+
+function readPersistedDemoProfile(allowPrivileged: boolean): AppUser {
+  if (typeof window === 'undefined') return ROLE_PRESETS.guest;
+  try {
+    const raw =
+      window.sessionStorage.getItem(DEMO_PROFILE_STORAGE_KEY) ??
+      window.localStorage.getItem(DEMO_PROFILE_STORAGE_KEY);
+    if (!raw) return ROLE_PRESETS.guest;
+    const parsed = JSON.parse(raw) as Partial<AppUser>;
+    if (!parsed || typeof parsed.role !== 'string' || !(parsed.role in ROLE_PRESETS)) {
+      return ROLE_PRESETS.guest;
+    }
+    const role = parsed.role as UserRoleName;
+    if (!allowPrivileged && role !== 'guest' && role !== 'user') {
+      return ROLE_PRESETS.guest;
+    }
+    const base = ROLE_PRESETS[role];
+    return {
+      ...base,
+      id: typeof parsed.id === 'string' ? parsed.id : base.id,
+      email: typeof parsed.email === 'string' ? parsed.email : base.email,
+      displayName: typeof parsed.displayName === 'string' ? parsed.displayName : base.displayName,
+      handle: typeof parsed.handle === 'string' ? parsed.handle : base.handle,
+      bio: typeof parsed.bio === 'string' ? parsed.bio : base.bio,
+      city: typeof parsed.city === 'string' ? parsed.city : base.city,
+      avatarColor: typeof parsed.avatarColor === 'string' ? parsed.avatarColor : base.avatarColor,
+      joinedAt: typeof parsed.joinedAt === 'string' ? parsed.joinedAt : base.joinedAt,
+      rememberSession: Boolean(parsed.rememberSession),
+      isDemoSession: true,
+    };
+  } catch {
+    return ROLE_PRESETS.guest;
+  }
+}
+
+function persistDemoProfile(nextUser: AppUser) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(DEMO_PROFILE_STORAGE_KEY);
+    window.localStorage.removeItem(DEMO_PROFILE_STORAGE_KEY);
+    if (nextUser.role === 'guest') return;
+
+    // Persist ONLY non-sensitive display metadata for Demo UI preview (never passwords or secrets)
+    const serialized = JSON.stringify({
+      id: nextUser.id,
+      email: nextUser.email,
+      displayName: nextUser.displayName,
+      handle: nextUser.handle,
+      bio: nextUser.bio,
+      role: nextUser.role,
+      city: nextUser.city,
+      avatarColor: nextUser.avatarColor,
+      joinedAt: nextUser.joinedAt,
+      rememberSession: Boolean(nextUser.rememberSession),
+      isDemoSession: true,
+    });
+    if (nextUser.rememberSession) {
+      window.localStorage.setItem(DEMO_PROFILE_STORAGE_KEY, serialized);
+    } else {
+      window.sessionStorage.setItem(DEMO_PROFILE_STORAGE_KEY, serialized);
+    }
+  } catch {
+    // Ignore private-mode or quota errors
+  }
+}
+
 interface AppStateContextValue {
   user: AppUser;
   demoSimulationAllowed: boolean;
   setDemoRole: (role: UserRoleName) => boolean;
-  signInDemo: (email: string, role?: UserRoleName) => void;
+  signInDemo: (email: string, role?: UserRoleName, rememberSession?: boolean) => void;
+  registerDemo: (params: {
+    displayName: string;
+    username: string;
+    email: string;
+    rememberSession?: boolean;
+  }) => void;
+  updateProfileInfo: (patch: {
+    displayName: string;
+    handle: string;
+    bio: string;
+    city: string;
+  }) => void;
   signOutDemo: () => void;
+  preferences: UserPreferences;
+  updatePreferences: (updater: (prev: UserPreferences) => UserPreferences) => void;
+  resetPreferences: () => void;
   shops: Shop[];
   shopBySlugMap: ReadonlyMap<string, Shop>;
   deals: Deal[];
@@ -131,6 +282,11 @@ interface AppStateContextValue {
   likedCheckinIds: string[];
   likedCheckinSet: ReadonlySet<string>;
   toggleLocalCheckinLike: (checkinId: string) => boolean;
+  savedCheckinIds: string[];
+  savedCheckinSet: ReadonlySet<string>;
+  toggleSaveCheckin: (checkinId: string) => boolean;
+  reportedCheckinSet: ReadonlySet<string>;
+  markCheckinReported: (checkinId: string) => void;
   claimedTaskIds: string[];
   claimedTaskSet: ReadonlySet<string>;
   toggleClaimTask: (taskId: string) => boolean;
@@ -141,7 +297,8 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const demoSimulationAllowed = isDemoRoleSimulationAllowed();
 
-  const [user, setUser] = useState<AppUser>(ROLE_PRESETS.guest);
+  const [user, setUser] = useState<AppUser>(() => readPersistedDemoProfile(demoSimulationAllowed));
+  const [preferences, setPreferences] = useState<UserPreferences>(() => readPersistedPreferences());
   const [shops, setShops] = useState<Shop[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -150,8 +307,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [savedShopSlugs, setSavedShopSlugs] = useState<string[]>(() => readPersistedSavedShops());
-  const [userCollections, setUserCollections] = useState<Collection[]>(INITIAL_USER_COLLECTIONS);
+  const [userCollections, setUserCollections] = useState<Collection[]>(() =>
+    readPersistedCollections()
+  );
   const [likedCheckinIds, setLikedCheckinIds] = useState<string[]>([]);
+  const [savedCheckinIds, setSavedCheckinIds] = useState<string[]>(() =>
+    readPersistedSavedCheckins()
+  );
+  const [reportedCheckinIds, setReportedCheckinIds] = useState<string[]>([]);
   const [claimedTaskIds, setClaimedTaskIds] = useState<string[]>(['task-02']);
 
   // Memoized O(1) lookup structures (vercel-react-best-practices: js-set-map-lookups)
@@ -165,11 +328,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   );
   const savedShopSet = useMemo(() => new Set(savedShopSlugs), [savedShopSlugs]);
   const likedCheckinSet = useMemo(() => new Set(likedCheckinIds), [likedCheckinIds]);
+  const savedCheckinSet = useMemo(() => new Set(savedCheckinIds), [savedCheckinIds]);
+  const reportedCheckinSet = useMemo(() => new Set(reportedCheckinIds), [reportedCheckinIds]);
   const claimedTaskSet = useMemo(() => new Set(claimedTaskIds), [claimedTaskIds]);
 
-  // Refs keep return-value toggle callbacks referentially stable across state changes
   const likedCheckinSetRef = useRef<ReadonlySet<string>>(likedCheckinSet);
   likedCheckinSetRef.current = likedCheckinSet;
+
+  const savedCheckinSetRef = useRef<ReadonlySet<string>>(savedCheckinSet);
+  savedCheckinSetRef.current = savedCheckinSet;
 
   const claimedTaskSetRef = useRef<ReadonlySet<string>>(claimedTaskSet);
   claimedTaskSetRef.current = claimedTaskSet;
@@ -205,30 +372,109 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (!demoSimulationAllowed && role !== 'guest') {
         return false;
       }
-      setUser(ROLE_PRESETS[role]);
+      const nextUser = { ...ROLE_PRESETS[role], isDemoSession: true };
+      setUser(nextUser);
+      persistDemoProfile(nextUser);
       return true;
     },
     [demoSimulationAllowed]
   );
 
   const signInDemo = useCallback(
-    (email: string, role: UserRoleName = 'user') => {
+    (email: string, role: UserRoleName = 'user', rememberSession = false) => {
       const safeRole: UserRoleName =
         !demoSimulationAllowed && (role === 'admin' || role === 'moderator') ? 'user' : role;
       const base = ROLE_PRESETS[safeRole];
-      const cleanName = email.split('@')[0]?.replace(/[._-]+/g, ' ') || base.displayName;
-      setUser({
+      const localPart = email.split('@')[0] || base.handle;
+      const cleanName = localPart.replace(/[._-]+/g, ' ').trim() || base.displayName;
+      const nextUser: AppUser = {
         ...base,
-        email,
+        email: email.trim(),
         displayName: cleanName.replace(/\b\w/g, (m) => m.toUpperCase()),
-        handle: email.split('@')[0] || base.handle,
-      });
+        handle: localPart.toLowerCase().replace(/[^a-z0-9._-]/g, '') || base.handle,
+        rememberSession,
+        isDemoSession: true,
+      };
+      setUser(nextUser);
+      persistDemoProfile(nextUser);
     },
     [demoSimulationAllowed]
   );
 
+  const registerDemo = useCallback(
+    (params: {
+      displayName: string;
+      username: string;
+      email: string;
+      rememberSession?: boolean;
+    }) => {
+      const nextUser: AppUser = {
+        id: `demo-user-${Date.now().toString(36)}`,
+        email: params.email.trim(),
+        displayName: params.displayName.trim(),
+        handle: params.username.trim().toLowerCase(),
+        bio: 'Exploring independent vintage, thrift, and local brand storefronts across Ho Chi Minh City.',
+        role: 'user',
+        city: 'Ho Chi Minh City',
+        avatarColor: '#111111',
+        joinedAt: new Date().toISOString().slice(0, 10),
+        rememberSession: Boolean(params.rememberSession),
+        isDemoSession: true,
+      };
+      setUser(nextUser);
+      persistDemoProfile(nextUser);
+    },
+    []
+  );
+
+  const updateProfileInfo = useCallback(
+    (patch: { displayName: string; handle: string; bio: string; city: string }) => {
+      setUser((prev) => {
+        const nextUser: AppUser = {
+          ...prev,
+          displayName: patch.displayName.trim(),
+          handle: patch.handle.trim().toLowerCase(),
+          bio: patch.bio.trim(),
+          city: patch.city.trim(),
+        };
+        persistDemoProfile(nextUser);
+        return nextUser;
+      });
+    },
+    []
+  );
+
   const signOutDemo = useCallback(() => {
     setUser(ROLE_PRESETS.guest);
+    persistDemoProfile(ROLE_PRESETS.guest);
+  }, []);
+
+  const updatePreferences = useCallback(
+    (updater: (prev: UserPreferences) => UserPreferences) => {
+      setPreferences((prev) => {
+        const next = updater(prev);
+        try {
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(USER_PREFS_STORAGE_KEY, JSON.stringify(next));
+          }
+        } catch {
+          // Ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const resetPreferences = useCallback(() => {
+    setPreferences(DEFAULT_USER_PREFERENCES);
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(USER_PREFS_STORAGE_KEY, JSON.stringify(DEFAULT_USER_PREFERENCES));
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
   }, []);
 
   const toggleSaveShop = useCallback((slug: string) => {
@@ -258,15 +504,25 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         isPublic: false,
         updatedAt: new Date().toISOString().slice(0, 10),
       };
-      setUserCollections((prev) => [created, ...prev]);
+      setUserCollections((prev) => {
+        const next = [created, ...prev];
+        try {
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(USER_COLLECTIONS_STORAGE_KEY, JSON.stringify(next));
+          }
+        } catch {
+          // Ignore quota errors
+        }
+        return next;
+      });
       return created;
     },
     [user.displayName]
   );
 
   const toggleShopInCollection = useCallback((collectionId: string, shopSlug: string) => {
-    setUserCollections((prev) =>
-      prev.map((col) => {
+    setUserCollections((prev) => {
+      const next = prev.map((col) => {
         if (col.id !== collectionId) return col;
         const exists = col.shopSlugs.includes(shopSlug);
         return {
@@ -276,8 +532,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             : [...col.shopSlugs, shopSlug],
           updatedAt: new Date().toISOString().slice(0, 10),
         };
-      })
-    );
+      });
+      try {
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(USER_COLLECTIONS_STORAGE_KEY, JSON.stringify(next));
+        }
+      } catch {
+        // Ignore quota errors
+      }
+      return next;
+    });
   }, []);
 
   const toggleLocalCheckinLike = useCallback((checkinId: string) => {
@@ -286,6 +550,28 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       prev.includes(checkinId) ? prev.filter((id) => id !== checkinId) : [...prev, checkinId]
     );
     return !alreadyLiked;
+  }, []);
+
+  const toggleSaveCheckin = useCallback((checkinId: string) => {
+    const alreadySaved = savedCheckinSetRef.current.has(checkinId);
+    setSavedCheckinIds((prev) => {
+      const next = prev.includes(checkinId)
+        ? prev.filter((id) => id !== checkinId)
+        : [checkinId, ...prev];
+      try {
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(SAVED_CHECKINS_STORAGE_KEY, JSON.stringify(next));
+        }
+      } catch {
+        // Ignore quota errors
+      }
+      return next;
+    });
+    return !alreadySaved;
+  }, []);
+
+  const markCheckinReported = useCallback((checkinId: string) => {
+    setReportedCheckinIds((prev) => (prev.includes(checkinId) ? prev : [...prev, checkinId]));
   }, []);
 
   const toggleClaimTask = useCallback((taskId: string) => {
@@ -302,7 +588,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       demoSimulationAllowed,
       setDemoRole,
       signInDemo,
+      registerDemo,
+      updateProfileInfo,
       signOutDemo,
+      preferences,
+      updatePreferences,
+      resetPreferences,
       shops,
       shopBySlugMap,
       deals,
@@ -322,6 +613,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       likedCheckinIds,
       likedCheckinSet,
       toggleLocalCheckinLike,
+      savedCheckinIds,
+      savedCheckinSet,
+      toggleSaveCheckin,
+      reportedCheckinSet,
+      markCheckinReported,
       claimedTaskIds,
       claimedTaskSet,
       toggleClaimTask,
@@ -331,7 +627,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       demoSimulationAllowed,
       setDemoRole,
       signInDemo,
+      registerDemo,
+      updateProfileInfo,
       signOutDemo,
+      preferences,
+      updatePreferences,
+      resetPreferences,
       shops,
       shopBySlugMap,
       deals,
@@ -351,6 +652,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       likedCheckinIds,
       likedCheckinSet,
       toggleLocalCheckinLike,
+      savedCheckinIds,
+      savedCheckinSet,
+      toggleSaveCheckin,
+      reportedCheckinSet,
+      markCheckinReported,
       claimedTaskIds,
       claimedTaskSet,
       toggleClaimTask,
