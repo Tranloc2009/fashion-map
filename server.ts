@@ -28,10 +28,13 @@ import {
 } from './server/data/hcmcSeed';
 import { filterShops, haversineDistanceKm } from './src/lib/mapEngine';
 import { matchesVietnameseQuery, type PriceFilterValue } from './src/lib/searchEngine';
+import { selectSimilarShops } from './src/lib/shopDetailEngine';
 import {
   canReviewSubmission,
   checkinSchema,
   reviewSchema,
+  shopEditSuggestionSchema,
+  shopReportSchema,
   shopSubmissionSchema,
 } from './src/lib/validators';
 import type { Checkin, GeocodeResult, Review, ShopCategorySlug, ShopSubmission } from './src/types/domain';
@@ -50,6 +53,23 @@ async function createApp() {
   const submissionsStore: ShopSubmission[] = [...INITIAL_SUBMISSIONS];
   const checkinsStore: Checkin[] = [...HCMC_CHECKINS];
   const reviewsStore: Review[] = [...HCMC_REVIEWS];
+  const reportsStore: Array<{
+    id: string;
+    shopSlug: string;
+    reason: string;
+    details: string;
+    reportedBy: string;
+    createdAt: string;
+  }> = [];
+  const editSuggestionsStore: Array<{
+    id: string;
+    shopSlug: string;
+    field: string;
+    proposedValue: string;
+    note: string;
+    submittedBy: string;
+    createdAt: string;
+  }> = [];
 
   // Health & safe config status (never returns keys)
   app.get('/api/health', (_req, res) => {
@@ -98,13 +118,75 @@ async function createApp() {
 
     const reviews = reviewsStore.filter((r) => r.shopSlug === shop.slug);
     const checkins = checkinsStore.filter((c) => c.shopSlug === shop.slug);
-    const relatedShops = HCMC_SHOPS.filter(
-      (candidate) =>
-        candidate.slug !== shop.slug &&
-        (candidate.areaSlug === shop.areaSlug || candidate.categorySlug === shop.categorySlug)
-    ).slice(0, 3);
+    const relatedShops = selectSimilarShops(shop, HCMC_SHOPS, 3).map((item) => item.shop);
+    const activeDeal = HCMC_DEALS.find((d) => d.shopSlug === shop.slug) ?? null;
 
-    res.json({ shop, reviews, checkins, relatedShops });
+    res.json({ shop, reviews, checkins, relatedShops, activeDeal });
+  });
+
+  app.post('/api/shops/:slug/report', (req, res) => {
+    const slug = req.params.slug;
+    const shop = HCMC_SHOPS.find((item) => item.slug === slug);
+    if (!shop) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+
+    const parsed = shopReportSchema.safeParse({ ...req.body, shopSlug: slug });
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid report payload.' });
+      return;
+    }
+
+    const reportedBy =
+      typeof req.body?.reportedBy === 'string' && req.body.reportedBy.trim()
+        ? req.body.reportedBy.trim().slice(0, 60)
+        : 'Saigon Explorer';
+
+    const report = {
+      id: `rep-${Date.now()}`,
+      shopSlug: slug,
+      reason: parsed.data.reason,
+      details: parsed.data.details,
+      reportedBy,
+      createdAt: new Date().toISOString(),
+    };
+    reportsStore.unshift(report);
+    res.status(201).json({ report });
+  });
+
+  app.post('/api/shops/:slug/suggest-edit', (req, res) => {
+    const slug = req.params.slug;
+    const shop = HCMC_SHOPS.find((item) => item.slug === slug);
+    if (!shop) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+
+    const parsed = shopEditSuggestionSchema.safeParse({ ...req.body, shopSlug: slug });
+    if (!parsed.success) {
+      res
+        .status(400)
+        .json({ error: parsed.error.issues[0]?.message ?? 'Invalid edit suggestion payload.' });
+      return;
+    }
+
+    const submittedBy =
+      typeof req.body?.submittedBy === 'string' && req.body.submittedBy.trim()
+        ? req.body.submittedBy.trim().slice(0, 60)
+        : 'Saigon Explorer';
+
+    const editSuggestion = {
+      id: `edit-${Date.now()}`,
+      shopSlug: slug,
+      field: parsed.data.field,
+      proposedValue: parsed.data.proposedValue,
+      note: parsed.data.note,
+      submittedBy,
+      createdAt: new Date().toISOString(),
+    };
+    editSuggestionsStore.unshift(editSuggestion);
+    res.status(201).json({ editSuggestion });
   });
 
   app.get('/api/routes', (_req, res) => {

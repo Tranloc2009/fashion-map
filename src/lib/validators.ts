@@ -87,6 +87,38 @@ export const businessClaimSchema = z.object({
 
 export type BusinessClaimInput = z.infer<typeof businessClaimSchema>;
 
+export const shopReportSchema = z.object({
+  shopSlug: z.string().trim().min(2, 'Invalid shop reference.'),
+  reason: z.enum([
+    'closed_permanently',
+    'wrong_location',
+    'wrong_hours',
+    'inaccurate_prices',
+    'duplicate',
+    'other',
+  ]),
+  details: z
+    .string()
+    .trim()
+    .min(8, 'Describe the issue in at least 8 characters so our scouts can verify.')
+    .max(500),
+});
+
+export type ShopReportInput = z.infer<typeof shopReportSchema>;
+
+export const shopEditSuggestionSchema = z.object({
+  shopSlug: z.string().trim().min(2, 'Invalid shop reference.'),
+  field: z.enum(['hours', 'address', 'prices', 'social', 'category', 'other']),
+  proposedValue: z
+    .string()
+    .trim()
+    .min(3, 'Provide the updated value (at least 3 characters).')
+    .max(240),
+  note: z.string().trim().max(400).optional().default(''),
+});
+
+export type ShopEditSuggestionInput = z.infer<typeof shopEditSuggestionSchema>;
+
 export function validateUploadFile(file: { type: string; size: number; name: string }): {
   valid: boolean;
   error?: string;

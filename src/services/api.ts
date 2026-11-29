@@ -15,7 +15,13 @@ import type {
   ShoppingRoute,
   StyleTag,
 } from '../types/domain';
-import type { CheckinInput, ReviewInput, ShopSubmissionInput } from '../lib/validators';
+import type {
+  CheckinInput,
+  ReviewInput,
+  ShopEditSuggestionInput,
+  ShopReportInput,
+  ShopSubmissionInput,
+} from '../lib/validators';
 
 export interface HealthStatus {
   status: 'ok';
@@ -39,6 +45,7 @@ export interface ShopDetailResponse {
   reviews: Review[];
   checkins: Checkin[];
   relatedShops: Shop[];
+  activeDeal?: Deal | null;
 }
 
 export interface ContributorOverviewResponse {
@@ -140,6 +147,29 @@ export const api = {
     requestJson<{ review: Review }>('/api/reviews', {
       method: 'POST',
       body: JSON.stringify({ ...input, userName: user.displayName }),
+    }),
+
+  submitShopReport: (input: ShopReportInput, user: { displayName: string }) =>
+    requestJson<{
+      report: { id: string; shopSlug: string; reason: string; details: string; createdAt: string };
+    }>(`/api/shops/${encodeURIComponent(input.shopSlug)}/report`, {
+      method: 'POST',
+      body: JSON.stringify({ ...input, reportedBy: user.displayName }),
+    }),
+
+  submitShopEditSuggestion: (input: ShopEditSuggestionInput, user: { displayName: string }) =>
+    requestJson<{
+      editSuggestion: {
+        id: string;
+        shopSlug: string;
+        field: string;
+        proposedValue: string;
+        note: string;
+        createdAt: string;
+      };
+    }>(`/api/shops/${encodeURIComponent(input.shopSlug)}/suggest-edit`, {
+      method: 'POST',
+      body: JSON.stringify({ ...input, submittedBy: user.displayName }),
     }),
 
   getSubmissions: () => requestJson<{ submissions: ShopSubmission[] }>('/api/submissions'),

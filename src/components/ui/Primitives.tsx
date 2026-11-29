@@ -102,7 +102,15 @@ export function LightboxModal({
   onClose,
 }: {
   open: boolean;
-  photos: Array<{ id: string; url: string; alt: string; caption?: string }>;
+  photos: Array<{
+    id: string;
+    url: string;
+    alt: string;
+    caption?: string;
+    credit?: string;
+    capturedAt?: string;
+    source?: 'storefront' | 'community';
+  }>;
   initialIndex?: number;
   onClose: () => void;
 }) {
@@ -141,25 +149,37 @@ export function LightboxModal({
           role="dialog"
           aria-modal="true"
           aria-label="Storefront photography viewer"
+          data-testid="shop-lightbox-viewer"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-50 bg-black/92 flex flex-col items-center justify-center p-4 overscroll-contain"
           onClick={onClose}
         >
           <div
             className="w-full max-w-4xl flex items-center justify-between text-[#F7F7F5] mb-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="font-mono text-xs tabular-nums opacity-80">
-              {index + 1} / {photos.length}
-            </span>
+            <div className="flex items-center gap-3 min-w-0">
+              <span
+                data-testid="lightbox-counter"
+                className="font-mono text-xs tabular-nums opacity-90 shrink-0"
+              >
+                {index + 1} / {photos.length}
+              </span>
+              {current.credit ? (
+                <span className="text-xs text-white/70 truncate">
+                  {current.credit}
+                  {current.capturedAt ? ` · ${current.capturedAt}` : ''}
+                </span>
+              ) : null}
+            </div>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close photo viewer"
-              className="min-h-[44px] min-w-[44px] rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -184,17 +204,19 @@ export function LightboxModal({
               <>
                 <button
                   type="button"
+                  data-control="SHOP-PREVIOUS-IMAGE"
                   onClick={() => setIndex((i) => (i - 1 + photos.length) % photos.length)}
-                  aria-label="Previous photo"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/60 text-white hover:bg-black/85 flex items-center justify-center cursor-pointer"
+                  aria-label="Previous image"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/65 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
+                  data-control="SHOP-NEXT-IMAGE"
                   onClick={() => setIndex((i) => (i + 1) % photos.length)}
-                  aria-label="Next photo"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/60 text-white hover:bg-black/85 flex items-center justify-center cursor-pointer"
+                  aria-label="Next image"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/65 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -202,9 +224,41 @@ export function LightboxModal({
             ) : null}
           </motion.div>
 
-          <p className="mt-3 text-xs text-white/80 text-center max-w-2xl">
+          <p
+            data-testid="lightbox-caption"
+            className="mt-3 text-xs text-white/85 text-center max-w-2xl leading-relaxed"
+          >
             {current.caption || current.alt}
           </p>
+
+          {photos.length > 1 ? (
+            <div
+              className="mt-4 flex items-center gap-2 overflow-x-auto max-w-4xl pb-1"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {photos.map((photo, idx) => (
+                <button
+                  key={photo.id}
+                  type="button"
+                  onClick={() => setIndex(idx)}
+                  aria-label={`View image ${idx + 1}: ${photo.alt}`}
+                  aria-current={idx === index ? 'true' : undefined}
+                  className={`h-14 w-20 rounded overflow-hidden border-2 shrink-0 cursor-pointer transition-opacity ${
+                    idx === index
+                      ? 'border-[#F7F7F5] opacity-100'
+                      : 'border-transparent opacity-55 hover:opacity-85'
+                  }`}
+                >
+                  <img
+                    src={photo.url}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </motion.div>
       ) : null}
     </AnimatePresence>

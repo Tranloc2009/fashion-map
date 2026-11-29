@@ -41,9 +41,21 @@
 
 ---
 
-## 4. Shop Profile (`/shop/:slug` — `ShopDetailPage.tsx`)
+## 4. Shop Detail Experience (`/shop/:slug`, UI-04 — `ShopProfilePage.tsx`, `shopDetailEngine.ts`)
 
-- Back navigation (`Back to map` when opened from `/map`, otherwise `Back to directory`) + `View on map` CTA.
-- Responsive photo gallery (1-photo editorial frame or 2-photo stacked/split grid with lightbox expand).
-- Store identity, live HCMC open/closed status (UTC+7), field-verified badge, exact street address & coordinates, VND price band, Instagram handle, style tags, `Get Directions`, `Save` (`localStorage`-persisted), `Add to List`, and `Share Link` (clipboard + toast).
-- Full Saigon weekly opening hours, observed rack prices, community check-ins, and nearby stores.
+Redesigned into a decision-oriented editorial store profile with **13 structured sections** (`data-section`) and **12 verified controls** (`data-control`):
+
+1. **Cover Gallery (`cover-gallery`)**: `16/10` storefront hero with inline `SHOP-PREVIOUS-IMAGE` / `SHOP-NEXT-IMAGE` stepping, unified storefront + community photo counter (`1 / N`), caption overlay, `SHOP-GALLERY` fullscreen trigger (`View photo` / `All N photos`), and selectable thumbnail strip.
+2. **Shop Identity (`shop-identity`)**: Sticky desktop rail with live HCMC open/closed status (UTC+7), district link, star rating summary, store H1 & tagline, typical VND price snapshot, trust badges, primary `SHOP-DIRECTIONS`, `SHOP-SAVE`, `SHOP-SHARE`, `SHOP-CHECKIN`, `Add List`, `SHOP-SUGGEST-EDIT`, `SHOP-REPORT`, and `Claim listing` (when unclaimed).
+3. **Category & Style Tags (`category-styles`)**: Direct links to `/discover?category=...` and `/discover?style=...` (with clean `Y2K` acronym casing).
+4. **Price Range (`price-range`)**: Transparent VND band, tier label, last-updated date & observation source summary, explicit non-uniform pricing disclaimer (*"Observed VND range varies by garment category, fabric weight, condition, and vintage rarity—not all items in-store cost the same."*), and itemized observed rack prices.
+5. **Rating Summary (`rating-summary`)**: Live average out of 5.0, decision label, 5★–1★ distribution bars, review/check-in/save totals, and `SHOP-WRITE-REVIEW`.
+6. **Address (`address`)**: Full HCMC street & floor/alley address, exact coordinates, `Open on Map`, `SHOP-COPY-ADDRESS`, and `SHOP-DIRECTIONS`.
+7. **Opening Hours (`opening-hours`)**: Live HCMC GMT+7 status + full 7-day schedule highlighting today.
+8. **Social Links (`social-links`)**: Sanitized external links for Instagram, Website, and clickable Phone (with Suggest Edit prompt when empty).
+9. **Overview (`overview`)**: Editorial store description, active in-store deal callout (when present), and **Trust Provenance Ledger** explicitly distinguishing **Verified Information**, **Owner Claimed**, **Community Submitted**, and **Needs Update** (triggered at 30+ days since last check).
+10. **Community Photos (`community-photos`)**: Dedicated shopper sighting photo grid clicking directly into `LightboxModal` at the photo's unified index.
+11. **Check-ins (`check-ins`)**: Live community notes feed with like toggle and `SHOP-CHECKIN` modal composer.
+12. **Reviews (`reviews`)**: Live shopper reviews feed with `SHOP-WRITE-REVIEW` modal composer.
+13. **Similar Shops (`similar-shops`)**: 3 related HCMC stores ranked by category, shared styles, district, and Haversine distance (`SHOP-SIMILAR` cards).
+

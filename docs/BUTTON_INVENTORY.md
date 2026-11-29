@@ -93,13 +93,23 @@
 
 ---
 
-## 5. Shop Profile (`ShopDetailPage.tsx`)
+## 5. Shop Detail Experience (UI-04 — `/shop/:slug`, `ShopProfilePage.tsx`, `LightboxModal`)
 
 | Control ID | Element / Label | Action / Target | Status |
 | :--- | :--- | :--- | :--- |
 | `SHOP-BACK` | `Back to map` / `Back to directory` | Restores previous Map state (J04) or returns to `/discover` | Verified |
 | `SHOP-VIEW-MAP` | `View on map` | Opens `/map?shop=:slug` focused on the store | Verified |
-| `SHOP-DIRECTIONS` | `Get Directions` | Opens safe HTTPS Google Maps route for exact lat/lng | Verified |
-| `SHOP-SAVE` | `Save` (`aria-pressed`) | Persists shop in `localfit:saved-shops:v1` + toast | Verified |
-| `SHOP-ADD-LIST` | `Add to List` | Opens collection picker modal | Verified |
-| `SHOP-SHARE` | `Share Link` | Copies canonical shop URL + live toast confirmation (J07) | Verified |
+| `SHOP-SAVE` | `Save` / `Saved` (`aria-pressed`) | Toggles saved state in `localStorage` (`localfit:saved-shops:v1`), persists across reload + toast | Verified |
+| `SHOP-SHARE` | `Share` | Copies canonical `/shop/:slug` URL via Clipboard API (with fallback) + live toast | Verified |
+| `SHOP-DIRECTIONS` | `Get Directions` / `Directions` | Opens safe HTTPS Google Maps walking route for exact store lat/lng (`target="_blank"`) | Verified |
+| `SHOP-COPY-ADDRESS` | `Copy address` / `Copied` | Copies exact street address to clipboard + visual copied state + toast | Verified |
+| `SHOP-GALLERY` | Cover photo, `All N photos` / `View photo`, Community Photo tiles | Opens fullscreen `LightboxModal` image viewer at clicked index | Verified |
+| `SHOP-NEXT-IMAGE` | Inline cover `›` & Lightbox `›` | Advances to next storefront/community photo with circular wrap | Verified |
+| `SHOP-PREVIOUS-IMAGE` | Inline cover `‹` & Lightbox `‹` | Steps to previous storefront/community photo with circular wrap | Verified |
+| `SHOP-CHECKIN` | `Check In` / `Add Check-in` / `Log a visit` | Opens check-in modal, validates via `checkinSchema`, appends live check-in via `POST /api/checkins` | Verified |
+| `SHOP-WRITE-REVIEW` | `Write Review` | Opens 1–5★ review modal, validates via `reviewSchema`, updates rating summary & reviews live via `POST /api/reviews` | Verified |
+| `SHOP-REPORT` | `Report issue` | Opens issue report dialog, validates via `shopReportSchema`, submits via `POST /api/shops/:slug/report` (HTTP 201) | Verified |
+| `SHOP-SUGGEST-EDIT` | `Suggest edit` / `Suggest an update` | Opens correction modal, validates via `shopEditSuggestionSchema`, submits via `POST /api/shops/:slug/suggest-edit` (HTTP 201) | Verified |
+| `SHOP-SIMILAR` | Similar shop cards | Navigates directly to related HCMC `/shop/:relatedSlug` profile | Verified |
+| `SHOP-ADD-LIST` | `Add List` | Opens collection picker & inline list creation modal | Verified |
+
