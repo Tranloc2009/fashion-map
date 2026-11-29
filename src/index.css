@@ -8,25 +8,27 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #F7F7F5;
+  --color-canvas: #F5F4F0;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #EFEFEB;
-  --color-ink: #111111;
-  --color-ink-muted: #575752;
-  --color-ink-subtle: #787872;
-  --color-hairline: #E3E3DD;
+  --color-surface-muted: #ECEBE5;
+  --color-obsidian: #0D0D0C;
+  --color-obsidian-surface: #171715;
+  --color-ink: #10100F;
+  --color-ink-muted: #54534E;
+  --color-ink-subtle: #787770;
+  --color-hairline: #DFDED6;
   --color-accent: #C83E2B;
   --color-accent-hover: #A83020;
   --color-cobalt: #1D4ED8;
 
   /* Semantic aliases mapped to LOCALFIT tokens for installed Magic UI components */
   --color-background: #FFFFFF;
-  --color-foreground: #111111;
-  --color-border: #E3E3DD;
-  --color-input: #D8D8D1;
-  --color-primary-foreground: #F7F7F5;
-  --color-accent-foreground: #111111;
-  --color-muted-foreground: #575752;
+  --color-foreground: #10100F;
+  --color-border: #DFDED6;
+  --color-input: #D4D3CA;
+  --color-primary-foreground: #F5F4F0;
+  --color-accent-foreground: #10100F;
+  --color-muted-foreground: #54534E;
 }
 
 @layer base {
@@ -35,7 +37,7 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     scroll-behavior: smooth;
-    -webkit-tap-highlight-color: rgba(17, 17, 17, 0.08);
+    -webkit-tap-highlight-color: rgba(16, 16, 15, 0.08);
   }
 
   @media (pointer: fine) {
@@ -77,11 +79,31 @@
   display: none;
 }
 
+/* Smooth editorial marquee for Category Discovery */
+@keyframes localfit-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-localfit-marquee {
+  animation: localfit-marquee 34s linear infinite;
+  will-change: transform;
+}
+
+.group\/marquee:hover .animate-localfit-marquee,
+.group\/marquee:focus-within .animate-localfit-marquee {
+  animation-play-state: paused;
+}
+
 /* Editorial MapLibre overrides */
 .maplibregl-ctrl-group {
   border-radius: 0.5rem !important;
   box-shadow: 0 1px 3px rgba(17, 17, 17, 0.12) !important;
-  border: 1px solid #E3E3DD !important;
+  border: 1px solid #DFDED6 !important;
   overflow: hidden;
 }
 
@@ -97,6 +119,9 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .animate-localfit-marquee {
+    animation: none !important;
+  }
 }
 
 [data-reduced-motion="true"] *,
@@ -105,6 +130,10 @@
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+[data-reduced-motion="true"] .animate-localfit-marquee {
+  animation: none !important;
 }
 
 @theme inline {

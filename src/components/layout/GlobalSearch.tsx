@@ -196,12 +196,12 @@ export function GlobalSearch({
             }}
             onKeyDown={handleKeyDown}
             placeholder={effectivePlaceholder}
-            className={`w-full rounded-md border border-[#D8D8D1] bg-white text-[#111111] placeholder:text-[#787872] transition-colors focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15 ${
+            className={`w-full rounded-lg border bg-white text-[#10100F] placeholder:text-[#787770] transition-colors focus-visible:border-[#10100F] focus-visible:ring-2 focus-visible:ring-[#10100F]/12 ${
               isDesktop
-                ? 'h-9 pl-9 pr-8 text-xs'
+                ? 'h-9 pl-9 pr-8 text-xs border-[#D4D3CA]'
                 : isHero
-                  ? 'min-h-[46px] pl-10 pr-10 text-sm shadow-xs'
-                  : 'min-h-[44px] pl-10 pr-11 text-sm'
+                  ? 'min-h-[52px] pl-11 pr-10 text-sm border-[#C9C7BC] shadow-[0_8px_24px_-16px_rgba(16,16,15,0.22)]'
+                  : 'min-h-[44px] pl-10 pr-11 text-sm border-[#D4D3CA]'
             }`}
           />
           {hasQuery && (
@@ -209,8 +209,8 @@ export function GlobalSearch({
               type="button"
               onClick={handleClear}
               aria-label="Clear search"
-              className={`absolute right-0.5 flex items-center justify-center rounded text-[#575752] hover:text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer ${
-                isDesktop ? 'h-8 w-8' : 'h-10 w-10'
+              className={`absolute right-1 flex items-center justify-center rounded text-[#54534E] hover:text-[#10100F] hover:bg-[#ECEBE5] transition-colors cursor-pointer ${
+                isDesktop ? 'h-7 w-7' : 'h-10 w-10'
               }`}
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -222,7 +222,7 @@ export function GlobalSearch({
           <button
             type="button"
             onClick={() => submitFreeSearch()}
-            className="min-h-[46px] px-4 rounded-md bg-[#111111] text-[#F7F7F5] text-xs font-medium hover:bg-[#2A2A27] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[52px] px-5 rounded-lg bg-[#10100F] text-[#F5F4F0] text-xs font-semibold tracking-wide hover:bg-[#2A2A27] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Search
           </button>

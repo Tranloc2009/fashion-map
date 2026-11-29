@@ -11,6 +11,7 @@ import {
   formatShortLocationCue,
   getNextKeyboardIndex,
   selectBudgetHunterShops,
+  selectBudgetTierShops,
   selectHiddenGemShops,
   selectNewShops,
   selectTrendingShops,
@@ -99,4 +100,28 @@ test('formatShortLocationCue surfaces street address instead of bare floor prefi
     '115 Ho Tung Mau'
   );
   assert.equal(formatShortLocationCue('', 'District 3'), 'District 3');
+});
+
+test('selectBudgetTierShops filters accurately across Under 100K, Under 200K, and Under 500K tiers', () => {
+  const under100 = selectBudgetTierShops(HCMC_SHOPS, 'under-100k', 6);
+  assert.ok(under100.length >= 2);
+  assert.ok(under100.every((s) => s.priceMinVnd <= 100_000));
+  assert.equal(under100[0].priceMinVnd, 80_000);
+
+  const under200 = selectBudgetTierShops(HCMC_SHOPS, 'under-200k', 6);
+  assert.ok(under200.length >= under100.length);
+  assert.ok(under200.every((s) => s.priceMinVnd <= 200_000));
+
+  const under500 = selectBudgetTierShops(HCMC_SHOPS, 'under-500k', 6);
+  assert.ok(under500.length >= under200.length);
+  assert.ok(under500.every((s) => s.priceMinVnd <= 500_000));
+});
+
+test('seeded Saigon catalog uses diverse primary imagery across stores', () => {
+  const uniquePrimaryUrls = new Set(
+    HCMC_SHOPS.map((shop) => (shop.photos.find((p) => p.isPrimary) ?? shop.photos[0])?.url).filter(
+      Boolean
+    )
+  );
+  assert.ok(uniquePrimaryUrls.size >= 10, `Expected at least 10 unique primary images, got ${uniquePrimaryUrls.size}`);
 });
