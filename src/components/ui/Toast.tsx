@@ -42,10 +42,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           {toasts.map((toast) => {
             const toneStyle =
               toast.tone === 'error'
-                ? 'bg-[#991B1B] text-white border-[#7F1D1D]'
+                ? 'bg-[#FF3D9A] text-white border-[#151322] shadow-[4px_4px_0px_#151322]'
                 : toast.tone === 'success'
-                ? 'bg-[#111111] text-[#F7F7F5] border-[#111111]'
-                : 'bg-white text-[#111111] border-[#D8D8D1]';
+                ? 'bg-[#151322] text-[#D7FF38] border-[#D7FF38] shadow-[0_12px_32px_rgba(121,46,255,0.28)]'
+                : 'bg-white text-[#151322] border-[#792EFF] shadow-[0_12px_28px_rgba(121,46,255,0.18)]';
             return (
               <motion.div
                 key={toast.id}
@@ -54,14 +54,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 8, scale: 0.98 }}
                 transition={{ duration: 0.18, ease: DESIGN_TOKENS.motion.editorialEase }}
-                className={`pointer-events-auto flex items-center justify-between gap-2 rounded-lg border pl-4 pr-1.5 py-1.5 text-sm shadow-lg ${toneStyle}`}
+                className={`pointer-events-auto flex items-center justify-between gap-2 rounded-2xl border-2 pl-4 pr-1.5 py-1.5 text-sm font-semibold ${toneStyle}`}
               >
                 <span className="py-1.5 leading-snug">{toast.message}</span>
                 <button
                   type="button"
                   aria-label="Dismiss notification"
                   onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md opacity-75 hover:opacity-100 cursor-pointer shrink-0 transition-opacity"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl opacity-80 hover:opacity-100 cursor-pointer shrink-0 transition-opacity"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>

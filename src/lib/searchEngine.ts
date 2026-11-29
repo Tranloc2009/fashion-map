@@ -1,6 +1,6 @@
 import type { Area, Category, Collection, PriceTier, Shop, ShopCategorySlug, StyleTag } from '../types/domain';
 
-export type PriceFilterValue = PriceTier | 'under-200k' | 'all';
+export type PriceFilterValue = PriceTier | 'under-100k' | 'under-200k' | 'under-500k' | 'all';
 
 export const RECENT_SEARCHES_STORAGE_KEY = 'localfit:recent-searches:v1';
 export const MAX_RECENT_SEARCHES = 6;
@@ -60,8 +60,14 @@ export function matchesVietnameseQuery(rawQuery: string, fields: ReadonlyArray<s
 export function isPriceFilterMatch(shop: Pick<Shop, 'priceTier' | 'priceMinVnd' | 'priceUnknown'>, priceFilter: PriceFilterValue): boolean {
   if (priceFilter === 'all') return true;
   if (shop.priceUnknown) return false;
+  if (priceFilter === 'under-100k') {
+    return shop.priceMinVnd <= 100_000;
+  }
   if (priceFilter === 'under-200k') {
     return shop.priceMinVnd <= 200_000;
+  }
+  if (priceFilter === 'under-500k') {
+    return shop.priceMinVnd <= 500_000;
   }
   return shop.priceTier === priceFilter;
 }

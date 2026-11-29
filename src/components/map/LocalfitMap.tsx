@@ -246,10 +246,10 @@ function LocalfitMapInner({
           source: SOURCE_ID,
           filter: ['has', 'point_count'],
           paint: {
-            'circle-color': '#111111',
-            'circle-radius': ['step', ['get', 'point_count'], 18, 5, 22, 12, 26],
-            'circle-stroke-width': 2.5,
-            'circle-stroke-color': '#F7F7F5',
+            'circle-color': '#792EFF',
+            'circle-radius': ['step', ['get', 'point_count'], 19, 5, 23, 12, 27],
+            'circle-stroke-width': 3,
+            'circle-stroke-color': '#FFFFFF',
           },
         });
 
@@ -264,7 +264,7 @@ function LocalfitMapInner({
             'text-size': 12,
           },
           paint: {
-            'text-color': '#F7F7F5',
+            'text-color': '#FFFFFF',
           },
         });
 
@@ -276,7 +276,7 @@ function LocalfitMapInner({
           filter: ['!', ['has', 'point_count']],
           paint: {
             'circle-color': ['get', 'markerColor'],
-            'circle-radius': 8.5,
+            'circle-radius': 9,
             'circle-stroke-width': 2.5,
             'circle-stroke-color': '#FFFFFF',
           },
@@ -289,10 +289,10 @@ function LocalfitMapInner({
           source: SOURCE_ID,
           filter: ['==', ['get', 'slug'], selectedShopSlugRef.current],
           paint: {
-            'circle-radius': 17,
-            'circle-color': 'rgba(200, 62, 43, 0.16)',
+            'circle-radius': 19,
+            'circle-color': 'rgba(255, 61, 154, 0.28)',
             'circle-stroke-width': 2.5,
-            'circle-stroke-color': '#111111',
+            'circle-stroke-color': '#FF3D9A',
           },
         });
 
@@ -304,7 +304,7 @@ function LocalfitMapInner({
           filter: ['==', ['get', 'slug'], selectedShopSlugRef.current],
           paint: {
             'circle-color': ['get', 'markerColor'],
-            'circle-radius': 10.5,
+            'circle-radius': 11.5,
             'circle-stroke-width': 3,
             'circle-stroke-color': '#FFFFFF',
           },
@@ -320,8 +320,8 @@ function LocalfitMapInner({
           type: 'circle',
           source: USER_SOURCE_ID,
           paint: {
-            'circle-radius': 16,
-            'circle-color': 'rgba(29, 78, 216, 0.18)',
+            'circle-radius': 17,
+            'circle-color': 'rgba(32, 223, 255, 0.28)',
           },
         });
         map.addLayer({
@@ -329,8 +329,8 @@ function LocalfitMapInner({
           type: 'circle',
           source: USER_SOURCE_ID,
           paint: {
-            'circle-radius': 6.5,
-            'circle-color': '#1D4ED8',
+            'circle-radius': 7,
+            'circle-color': '#245BFF',
             'circle-stroke-width': 2.5,
             'circle-stroke-color': '#FFFFFF',
           },
@@ -596,7 +596,7 @@ function LocalfitMapInner({
       data-zoom={currentZoom.toFixed(2)}
       data-center-lat={initialCameraRef.current.lat.toFixed(5)}
       data-center-lng={initialCameraRef.current.lng.toFixed(5)}
-      className="relative w-full h-full min-h-[380px] bg-[#E8E7E1] overflow-hidden"
+      className="relative w-full h-full min-h-[380px] bg-[#ECE8FA] overflow-hidden"
     >
       {/* Real MapLibre GL JS Canvas */}
       <div ref={containerRef} className="w-full h-full" />
@@ -611,8 +611,8 @@ function LocalfitMapInner({
           aria-live="polite"
           className="pointer-events-none absolute inset-x-0 top-[136px] lg:top-5 z-10 flex justify-center px-4"
         >
-          <div className="inline-flex items-center gap-2 rounded-md bg-white/95 border border-[#E3E3DD] px-3.5 py-2 text-xs font-medium text-[#111111] shadow-sm">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#111111]" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#151322] border-2 border-[#792EFF] px-4 py-2 text-xs font-bold text-white shadow-[3px_3px_0px_#792EFF]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#D7FF38]" aria-hidden="true" />
             <span>Loading Ho Chi Minh City street map…</span>
           </div>
         </div>
@@ -622,24 +622,24 @@ function LocalfitMapInner({
       {mapStatus === 'fallback' ? (
         <div
           data-testid="map-tile-fallback"
-          className={`absolute inset-0 z-10 bg-[#F7F7F5] flex flex-col overflow-y-auto pt-32 pb-24 lg:pt-6 lg:pb-14 px-4 lg:px-6 ${
+          className={`absolute inset-0 z-10 bg-[#F8F7FF] flex flex-col overflow-y-auto pt-32 pb-24 lg:pt-6 lg:pb-14 px-4 lg:px-6 ${
             selectedShop ? 'lg:pr-[412px]' : 'lg:pr-16'
           }`}
         >
           <div
             role="alert"
-            className="max-w-2xl rounded-lg border border-[#F5C6C0] bg-[#FEF6F5] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="max-w-2xl rounded-2xl border-2 border-[#FF3D9A] bg-[#FFF0F7] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[4px_4px_0px_#151322]"
           >
             <div className="flex items-start gap-2.5 min-w-0">
               <AlertTriangle
-                className="h-4 w-4 text-[#B91C1C] shrink-0 mt-0.5"
+                className="h-4 w-4 text-[#BE185D] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <p className="font-display text-sm font-semibold text-[#991B1B]">
+                <p className="font-display text-sm font-extrabold text-[#151322]">
                   Street map tiles unavailable
                 </p>
-                <p className="mt-0.5 text-xs text-[#7F1D1D] leading-relaxed">
+                <p className="mt-0.5 text-xs text-[#4A4461] leading-relaxed">
                   {tileErrorMessage ??
                     'Map tiles could not be loaded. Retry or browse the labeled directory fallback below.'}
                 </p>
@@ -649,7 +649,7 @@ function LocalfitMapInner({
               type="button"
               onClick={handleRetryTiles}
               data-control="MAP-TILE-RETRY"
-              className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-md bg-[#111111] text-[#F7F7F5] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#2A2A27] cursor-pointer shrink-0 whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 rounded-xl bg-[#792EFF] text-white border-2 border-[#151322] shadow-[2px_2px_0px_#151322] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#621CE6] cursor-pointer shrink-0 whitespace-nowrap"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Retry street map
@@ -657,18 +657,18 @@ function LocalfitMapInner({
           </div>
 
           <div className="mt-5 max-w-2xl">
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E3E3DD]">
-              <p className="text-xs font-semibold text-[#111111]">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#DDD6F6]">
+              <p className="text-xs font-extrabold uppercase tracking-[0.06em] text-[#151322]">
                 Schematic Directory Fallback (Not a street map)
               </p>
-              <span className="font-mono text-[11px] tabular-nums text-[#575752]">
+              <span className="font-mono text-[11px] font-bold tabular-nums text-[#792EFF]">
                 {shops.length} {shops.length === 1 ? 'store' : 'stores'} · {fallbackClusters.length}{' '}
                 {fallbackClusters.length === 1 ? 'zone' : 'zones'}
               </span>
             </div>
 
             {fallbackClusters.length === 0 ? (
-              <p className="mt-4 text-xs text-[#575752]">
+              <p className="mt-4 text-xs text-[#4A4461]">
                 No stores match the current filters. Reset filters to view all Ho Chi Minh City
                 listings.
               </p>
@@ -686,28 +686,28 @@ function LocalfitMapInner({
                         type="button"
                         onClick={() => onSelectShop(lead)}
                         data-control="MAP-SELECT-MARKER"
-                        className={`text-left rounded-lg border p-3.5 bg-white transition-colors cursor-pointer ${
+                        className={`text-left rounded-2xl border-2 p-3.5 bg-white transition-all cursor-pointer ${
                           containsSelected
-                            ? 'border-[#111111] ring-1 ring-[#111111]'
-                            : 'border-[#E3E3DD] hover:border-[#111111]'
+                            ? 'border-[#FF3D9A] shadow-[3px_3px_0px_#FF3D9A]'
+                            : 'border-[#151322]/15 hover:border-[#792EFF]'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#575752]">
-                          <span className="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#4A4461]">
+                          <span className="inline-flex items-center gap-1.5 font-bold text-[#151322]">
                             <span
-                              className="h-2.5 w-2.5 rounded-full shrink-0"
+                              className="h-2.5 w-2.5 rounded-full border border-[#151322]/30 shrink-0"
                               style={{ backgroundColor: getCategoryMarkerColor(lead.categorySlug) }}
                               aria-hidden="true"
                             />
                             {lead.categoryName}
                           </span>
-                          <span>{lead.district}</span>
+                          <span className="font-mono text-[10px] uppercase">{lead.district}</span>
                         </div>
-                        <p className="mt-1 font-display text-sm font-semibold text-[#111111]">
+                        <p className="mt-1 font-display text-sm font-extrabold text-[#151322]">
                           {lead.name}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#575752] truncate">{lead.address}</p>
-                        <p className="mt-1 font-mono text-[10px] tabular-nums text-[#787872]">
+                        <p className="mt-0.5 text-xs text-[#4A4461] truncate">{lead.address}</p>
+                        <p className="mt-1 font-mono text-[10px] tabular-nums text-[#6E6787]">
                           {lead.lat.toFixed(4)}, {lead.lng.toFixed(4)}
                         </p>
                       </button>
@@ -717,8 +717,8 @@ function LocalfitMapInner({
                   return (
                     <div
                       key={cluster.id}
-                      className={`rounded-lg border bg-white p-3.5 ${
-                        containsSelected ? 'border-[#111111]' : 'border-[#E3E3DD]'
+                      className={`rounded-2xl border-2 bg-white p-3.5 ${
+                        containsSelected ? 'border-[#FF3D9A]' : 'border-[#151322]/15'
                       }`}
                     >
                       <button
@@ -733,21 +733,21 @@ function LocalfitMapInner({
                         className="w-full min-h-[40px] flex items-center justify-between gap-2 text-left cursor-pointer"
                       >
                         <div className="min-w-0">
-                          <p className="font-display text-sm font-semibold text-[#111111] truncate">
+                          <p className="font-display text-sm font-extrabold text-[#151322] truncate">
                             {lead.district} · {lead.name} area
                           </p>
-                          <p className="text-[11px] text-[#575752]">
+                          <p className="text-[11px] text-[#4A4461]">
                             {cluster.count} nearby stores · Tap to{' '}
                             {isExpanded ? 'collapse' : 'expand'}
                           </p>
                         </div>
-                        <span className="h-7 min-w-[28px] px-2 rounded-full bg-[#111111] text-[#F7F7F5] font-mono text-xs font-semibold inline-flex items-center justify-center shrink-0">
+                        <span className="h-7 min-w-[28px] px-2 rounded-full bg-[#792EFF] text-white border border-[#151322] font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">
                           {cluster.count}
                         </span>
                       </button>
 
                       {isExpanded ? (
-                        <ul className="mt-2.5 pt-2.5 border-t border-[#EFEFEB] space-y-1.5">
+                        <ul className="mt-2.5 pt-2.5 border-t border-[#DDD6F6] space-y-1.5">
                           {cluster.shops.map((shop) => {
                             const active = shop.slug === selectedShop?.slug;
                             return (
@@ -756,19 +756,19 @@ function LocalfitMapInner({
                                   type="button"
                                   onClick={() => onSelectShop(shop)}
                                   data-control="MAP-SELECT-MARKER"
-                                  className={`w-full min-h-[40px] px-2.5 py-1.5 rounded text-left text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                                  className={`w-full min-h-[40px] px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                                     active
-                                      ? 'bg-[#111111] text-[#F7F7F5]'
-                                      : 'hover:bg-[#F7F7F5] text-[#111111]'
+                                      ? 'bg-[#792EFF] text-white'
+                                      : 'hover:bg-[#F0ECFF] text-[#151322]'
                                   }`}
                                 >
                                   <span className="inline-flex items-center gap-1.5 truncate">
                                     <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                    <span className="truncate font-medium">{shop.name}</span>
+                                    <span className="truncate font-bold">{shop.name}</span>
                                   </span>
                                   <span
                                     className={`text-[10px] shrink-0 ${
-                                      active ? 'text-white/80' : 'text-[#575752]'
+                                      active ? 'text-[#D7FF38]' : 'text-[#4A4461]'
                                     }`}
                                   >
                                     {shop.categoryName}
@@ -790,7 +790,7 @@ function LocalfitMapInner({
 
       {/* Map Navigation Controls Stack (Zoom In, Zoom Out, Locate, Reset View) */}
       <div
-        className={`absolute right-3 ${controlsTopClass} z-20 flex flex-col gap-1.5`}
+        className={`absolute right-3 ${controlsTopClass} z-20 flex flex-col gap-2`}
         role="group"
         aria-label="Map navigation controls"
       >
@@ -801,9 +801,9 @@ function LocalfitMapInner({
           data-control="MAP-ZOOM-IN"
           aria-label="Zoom in map"
           title={isAtMaxZoom ? 'Maximum zoom reached' : 'Zoom in'}
-          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-xl bg-white border-2 border-[#151322] shadow-[2px_2px_0px_#151322] flex items-center justify-center text-[#151322] hover:bg-[#D7FF38] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+          <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
         </button>
 
         <button
@@ -813,9 +813,9 @@ function LocalfitMapInner({
           data-control="MAP-ZOOM-OUT"
           aria-label="Zoom out map"
           title={isAtMinZoom ? 'Minimum zoom reached' : 'Zoom out'}
-          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-xl bg-white border-2 border-[#151322] shadow-[2px_2px_0px_#151322] flex items-center justify-center text-[#151322] hover:bg-[#D7FF38] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <Minus className="h-4 w-4" aria-hidden="true" />
+          <Minus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
         </button>
 
         <button
@@ -826,10 +826,10 @@ function LocalfitMapInner({
           data-control="MAP-LOCATE"
           aria-label={locating ? 'Locating your position' : 'Locate me on map'}
           title="Locate me"
-          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer disabled:opacity-60"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-xl bg-[#245BFF] border-2 border-[#151322] shadow-[2px_2px_0px_#151322] flex items-center justify-center text-white hover:bg-[#792EFF] transition-colors cursor-pointer disabled:opacity-60"
         >
           {locating ? (
-            <Loader2 className="h-4 w-4 animate-spin text-[#1D4ED8]" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin text-[#D7FF38]" aria-hidden="true" />
           ) : (
             <Crosshair className="h-4 w-4" aria-hidden="true" />
           )}
@@ -841,7 +841,7 @@ function LocalfitMapInner({
           disabled={mapStatus === 'fallback'}
           aria-label="Reset map view to Ho Chi Minh City"
           title="Reset camera to Ho Chi Minh City"
-          className="h-11 w-11 lg:h-10 lg:w-10 rounded-md bg-white border border-[#E3E3DD] shadow-sm flex items-center justify-center text-[#111111] hover:bg-[#EFEFEB] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="h-11 w-11 lg:h-10 lg:w-10 rounded-xl bg-white border-2 border-[#151322] shadow-[2px_2px_0px_#151322] flex items-center justify-center text-[#151322] hover:bg-[#20DFFF] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -852,10 +852,10 @@ function LocalfitMapInner({
         <div
           role={locationFeedback?.type === 'error' ? 'alert' : 'status'}
           aria-live="polite"
-          className={`absolute left-3 bottom-[88px] lg:bottom-14 z-20 max-w-[300px] rounded-md px-3 py-2 text-xs shadow-md flex items-start justify-between gap-2 border ${
+          className={`absolute left-3 bottom-[88px] lg:bottom-14 z-20 max-w-[300px] rounded-xl px-3.5 py-2.5 text-xs font-semibold shadow-[3px_3px_0px_#151322] flex items-start justify-between gap-2 border-2 ${
             locationFeedback?.type === 'error'
-              ? 'bg-[#FEF6F5] text-[#991B1B] border-[#F5C6C0]'
-              : 'bg-[#111111] text-[#F7F7F5] border-[#111111]'
+              ? 'bg-[#FFF0F7] text-[#9D174D] border-[#FF3D9A]'
+              : 'bg-[#151322] text-[#D7FF38] border-[#D7FF38]'
           }`}
         >
           <span className="leading-snug">
@@ -876,20 +876,22 @@ function LocalfitMapInner({
 
       {/* Desktop Category Pin Legend + Attribution */}
       {mapStatus !== 'fallback' ? (
-        <div className="pointer-events-none absolute left-3 bottom-2 z-10 hidden lg:flex flex-col gap-1.5 items-start">
-          <div className="pointer-events-auto flex items-center gap-3 rounded-md bg-white/94 backdrop-blur-sm border border-[#E3E3DD] px-3 py-1.5 text-[11px] text-[#575752] shadow-sm">
-            <Layers className="h-3.5 w-3.5 text-[#787872] shrink-0" aria-hidden="true" />
+        <div className="pointer-events-none absolute left-3 bottom-3 z-10 hidden lg:flex flex-col gap-1.5 items-start">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-xl bg-[#151322]/94 backdrop-blur-sm border-2 border-[#151322] px-3.5 py-2 text-[11px] font-bold text-white shadow-[3px_3px_0px_#792EFF]">
+            <Layers className="h-3.5 w-3.5 text-[#D7FF38] shrink-0" aria-hidden="true" />
             {[
-              { label: 'Vintage', color: '#B45309' },
-              { label: 'Thrift', color: '#15803D' },
-              { label: 'Secondhand', color: '#0F766E' },
-              { label: 'Streetwear', color: '#111111' },
-              { label: 'Local Brand', color: '#C83E2B' },
-              { label: 'Avant-Garde', color: '#3730A3' },
+              { label: 'Vintage', color: '#FF6B24' },
+              { label: 'Thrift', color: '#D7FF38' },
+              { label: 'Secondhand', color: '#20DFFF' },
+              { label: 'Streetwear', color: '#151322', ring: true },
+              { label: 'Local Brand', color: '#FF3D9A' },
+              { label: 'Avant-Garde', color: '#792EFF' },
             ].map((item) => (
               <span key={item.label} className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <span
-                  className="h-2.5 w-2.5 rounded-full border border-white shadow-xs"
+                  className={`h-2.5 w-2.5 rounded-full border ${
+                    item.ring ? 'border-white ring-1 ring-white/50' : 'border-white'
+                  } shadow-xs`}
                   style={{ backgroundColor: item.color }}
                   aria-hidden="true"
                 />
@@ -897,7 +899,7 @@ function LocalfitMapInner({
               </span>
             ))}
           </div>
-          <div className="pointer-events-auto rounded bg-white/90 px-2 py-0.5 text-[10px] text-[#575752] border border-[#E3E3DD]/70">
+          <div className="pointer-events-auto rounded-lg bg-white/92 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#4A4461] border border-[#151322]/15">
             {resolvedStyle.attributionLabel}
           </div>
         </div>

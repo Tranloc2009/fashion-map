@@ -12,22 +12,22 @@ interface FieldProps {
 export function FormField({ id, label, error, hint, required, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-medium text-[#111111]">
+      <label htmlFor={id} className="text-xs font-bold uppercase tracking-[0.04em] text-[#151322]">
         {label}
         {required ? (
-          <span className="text-[#C83E2B] ml-1" aria-hidden="true">
+          <span className="text-[#FF3D9A] ml-1" aria-hidden="true">
             *
           </span>
         ) : null}
       </label>
       {children}
       {hint && !error ? (
-        <p id={`${id}-hint`} className="text-xs text-[#575752]">
+        <p id={`${id}-hint`} className="text-xs text-[#4A4461]">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} role="alert" aria-live="polite" className="text-xs font-medium text-[#B91C1C]">
+        <p id={`${id}-error`} role="alert" aria-live="polite" className="text-xs font-semibold text-[#DC2626]">
           {error}
         </p>
       ) : null}
@@ -36,7 +36,7 @@ export function FormField({ id, label, error, hint, required, children }: FieldP
 }
 
 const baseInputClass =
-  'w-full min-h-[44px] rounded-md border bg-white px-3.5 py-2 text-sm text-[#111111] placeholder:text-[#787872] transition-[border-color,box-shadow] duration-150 focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15 focus-visible:outline-none';
+  'w-full min-h-[44px] rounded-xl border-2 bg-white px-3.5 py-2 text-sm text-[#151322] placeholder:text-[#6E6787] transition-[border-color,box-shadow] duration-150 focus-visible:border-[#245BFF] focus-visible:ring-4 focus-visible:ring-[#245BFF]/18 focus-visible:outline-none';
 
 export function Input({
   className = '',
@@ -46,7 +46,7 @@ export function Input({
   return (
     <input
       aria-invalid={hasError || undefined}
-      className={`${baseInputClass} ${hasError ? 'border-[#B91C1C]' : 'border-[#D8D8D1]'} ${className}`}
+      className={`${baseInputClass} ${hasError ? 'border-[#DC2626]' : 'border-[#151322]/20 hover:border-[#792EFF]/60'} ${className}`}
       {...props}
     />
   );
@@ -61,7 +61,7 @@ export function Select({
   return (
     <select
       aria-invalid={hasError || undefined}
-      className={`${baseInputClass} ${hasError ? 'border-[#B91C1C]' : 'border-[#D8D8D1]'} ${className}`}
+      className={`${baseInputClass} ${hasError ? 'border-[#DC2626]' : 'border-[#151322]/20 hover:border-[#792EFF]/60'} ${className}`}
       {...props}
     >
       {children}
@@ -77,7 +77,7 @@ export function Textarea({
   return (
     <textarea
       aria-invalid={hasError || undefined}
-      className={`w-full rounded-md border bg-white px-3.5 py-2.5 text-sm text-[#111111] placeholder:text-[#787872] transition-[border-color,box-shadow] duration-150 focus-visible:border-[#111111] focus-visible:ring-2 focus-visible:ring-[#111111]/15 focus-visible:outline-none ${hasError ? 'border-[#B91C1C]' : 'border-[#D8D8D1]'} ${className}`}
+      className={`w-full rounded-xl border-2 bg-white px-3.5 py-2.5 text-sm text-[#151322] placeholder:text-[#6E6787] transition-[border-color,box-shadow] duration-150 focus-visible:border-[#245BFF] focus-visible:ring-4 focus-visible:ring-[#245BFF]/18 focus-visible:outline-none ${hasError ? 'border-[#DC2626]' : 'border-[#151322]/20 hover:border-[#792EFF]/60'} ${className}`}
       {...props}
     />
   );

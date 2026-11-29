@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Camera, Home, Map, Search, Store, User, X } from 'lucide-react';
+import { Camera, Home, Map, Search, Sparkles, Store, User, X } from 'lucide-react';
 import { GlobalSearch } from './GlobalSearch';
 import { UserMenu } from './UserMenu';
 
 const PRIMARY_NAV_LINKS = [
-  { to: '/discover', label: 'Discover' },
-  { to: '/map', label: 'Map' },
-  { to: '/shops', label: 'Shops' },
-  { to: '/checkins', label: 'Check-ins' },
-  { to: '/collections', label: 'Collections' },
+  { to: '/discover', label: 'Discover', activeBg: 'bg-[#245BFF] text-white' },
+  { to: '/map', label: 'Map', activeBg: 'bg-[#20DFFF] text-[#151322]' },
+  { to: '/shops', label: 'Shops', activeBg: 'bg-[#FF3D9A] text-white' },
+  { to: '/checkins', label: 'Check-ins', activeBg: 'bg-[#FF6B24] text-white' },
+  { to: '/collections', label: 'Collections', activeBg: 'bg-[#D7FF38] text-[#151322]' },
 ];
 
 const MOBILE_BOTTOM_TABS = [
@@ -23,16 +23,13 @@ const MOBILE_BOTTOM_TABS = [
 export function AppShell({
   children,
   fullBleed = false,
-  headerTone = 'paper',
 }: {
   children: React.ReactNode;
   fullBleed?: boolean;
-  headerTone?: 'paper' | 'obsidian';
 }) {
   const location = useLocation();
   const isMapPage = location.pathname === '/map';
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const isDarkHeader = headerTone === 'obsidian';
 
   useEffect(() => {
     setMobileSearchOpen(false);
@@ -53,119 +50,93 @@ export function AppShell({
   }, [mobileSearchOpen]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F1EA] text-[#0E0E0D]">
-      {/* Accessible Skip Link */}
+    <div className="min-h-screen flex flex-col bg-[#F8F7FF] text-[#151322]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-sm focus:bg-[#0A0A09] focus:text-[#F4F1EA] focus:text-xs focus:font-medium focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#D7FF38] focus:text-[#151322] focus:border-2 focus:border-[#151322] focus:text-xs focus:font-extrabold focus:shadow-lg"
       >
         Skip to main content
       </a>
 
-      {/* Global Brutalist-Editorial Header — 52px mobile / 64px desktop (keeps mobile sticky chrome <= 15% and preserves /map calc heights) */}
-      <header
-        className={`sticky top-0 z-30 h-[52px] lg:h-[64px] backdrop-blur-xl border-b transition-colors ${
-          isDarkHeader
-            ? 'bg-[#0A0A09]/92 border-white/12 text-[#F4F1EA]'
-            : 'bg-[#F4F1EA]/94 border-[#D8D3C8] text-[#0E0E0D]'
-        }`}
-      >
-        <div className="max-w-[1440px] mx-auto h-full px-4 lg:px-8 flex items-center justify-between gap-4 xl:gap-6">
-          {/* Left: Editorial Masthead + Desktop Primary Navigation */}
-          <div className="flex items-center gap-6 xl:gap-10 min-w-0">
-            <Link
-              to="/"
-              translate="no"
-              className="group inline-flex items-center gap-2.5 py-1 whitespace-nowrap shrink-0"
+      {/* Global Header — 56px mobile / 76px desktop in Deep Black with Dopamine Rainbow Accent Rail */}
+      <header className="sticky top-0 z-30 h-[56px] lg:h-[76px] bg-[#151322]/96 backdrop-blur-md border-b-2 border-[#792EFF]/70 text-white">
+        <div className="max-w-7xl mx-auto h-full px-4 lg:px-8 flex items-center justify-between gap-3 xl:gap-6">
+          {/* Left: Colorful LOCALFIT Brand Logo */}
+          <Link
+            to="/"
+            translate="no"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 py-1 group"
+          >
+            <span
+              className="h-8 w-8 lg:h-9 lg:w-9 rounded-xl bg-dopamine-purple-pink border-2 border-[#D7FF38] flex items-center justify-center shadow-[0_0_20px_rgba(255,61,154,0.4)] transition-transform group-hover:rotate-6"
+              aria-hidden="true"
             >
-              <span
-                className="h-2.5 w-2.5 bg-[#E63B1E] shrink-0 transition-transform duration-200 group-hover:scale-110"
-                aria-hidden="true"
-              />
-              <span
-                className={`font-display text-lg lg:text-[21px] font-extrabold tracking-[-0.045em] ${
-                  isDarkHeader ? 'text-[#F4F1EA]' : 'text-[#0E0E0D]'
-                }`}
-              >
-                LOCALFIT
+              <Sparkles className="h-4 w-4 text-[#D7FF38]" />
+            </span>
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-lg lg:text-2xl font-extrabold tracking-[-0.03em] text-white">
+                LOCAL<span className="text-[#D7FF38]">FIT</span>
               </span>
-              <span
-                className={`hidden xl:inline font-mono text-[10px] uppercase tracking-[0.18em] transition-colors ${
-                  isDarkHeader
-                    ? 'text-white/55 group-hover:text-[#E63B1E]'
-                    : 'text-[#7A776F] group-hover:text-[#E63B1E]'
-                }`}
-              >
-                SGN / 02
+              <span className="hidden xl:block font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-[#20DFFF] mt-0.5">
+                SAIGON STYLE MAP
               </span>
-            </Link>
+            </span>
+          </Link>
 
-            <nav
-              aria-label="Primary navigation"
-              className={`hidden lg:flex items-center gap-6 xl:gap-7 text-[12px] font-mono uppercase tracking-[0.12em] ${
-                isDarkHeader ? 'text-white/70' : 'text-[#52504A]'
-              }`}
-            >
-              {PRIMARY_NAV_LINKS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `relative whitespace-nowrap shrink-0 py-1.5 transition-colors duration-150 ${
-                      isActive
-                        ? `${
-                            isDarkHeader ? 'text-white' : 'text-[#0E0E0D]'
-                          } font-semibold after:absolute after:inset-x-0 after:-bottom-[1px] after:h-[2px] after:bg-[#E63B1E]`
-                        : isDarkHeader
-                          ? 'hover:text-white'
-                          : 'hover:text-[#0E0E0D]'
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
+          {/* Center: 5 Primary Nav Links (Desktop) */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-1.5 xl:gap-2"
+          >
+            {PRIMARY_NAV_LINKS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  `min-h-[40px] px-3.5 py-2 rounded-full text-xs xl:text-sm font-display font-bold whitespace-nowrap shrink-0 inline-flex items-center transition-all duration-150 ${
+                    isActive
+                      ? `${item.activeBg} shadow-[0_6px_18px_rgba(121,46,255,0.28)]`
+                      : 'text-white/80 hover:text-white hover:bg-white/10'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
 
-          {/* Right (Desktop >= 1024px): Global Search + Contributor CTA + User Menu */}
-          <div className="hidden lg:flex items-center gap-3 xl:gap-3.5 shrink-0">
-            <GlobalSearch variant="desktop" tone={isDarkHeader ? 'dark' : 'light'} />
+          {/* Right (Desktop): Search + Colorful Contribute CTA + User Menu */}
+          <div className="hidden lg:flex items-center gap-2.5 xl:gap-3 shrink-0">
+            <GlobalSearch variant="desktop" />
 
             <NavLink
               to="/contributors"
               className={({ isActive }) =>
-                `min-h-[36px] px-3.5 py-1.5 rounded-sm border font-mono text-[11px] uppercase tracking-[0.1em] font-medium whitespace-nowrap shrink-0 inline-flex items-center transition-colors ${
+                `min-h-[40px] px-3.5 py-2 rounded-xl border-2 text-xs font-display font-extrabold whitespace-nowrap shrink-0 inline-flex items-center transition-all ${
                   isActive
-                    ? 'border-[#E63B1E] bg-[#E63B1E] text-white'
-                    : isDarkHeader
-                      ? 'border-white/20 bg-white/5 text-[#F4F1EA] hover:border-white hover:bg-white hover:text-[#0A0A09]'
-                      : 'border-[#0E0E0D] bg-transparent text-[#0E0E0D] hover:bg-[#0A0A09] hover:text-[#F4F1EA]'
+                    ? 'border-[#D7FF38] bg-[#FF3D9A] text-white'
+                    : 'border-[#FF3D9A] bg-[#FF3D9A]/15 text-[#FF3D9A] hover:bg-[#FF3D9A] hover:text-white'
                 }`
               }
             >
               Contribute
             </NavLink>
 
-            <UserMenu tone={isDarkHeader ? 'dark' : 'light'} />
+            <UserMenu />
           </div>
 
-          {/* Right (Mobile & Tablet < 1024px): Search entry + Account Menu */}
-          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+          {/* Right (Mobile & Tablet < 1024px): Search Icon + Account Menu */}
+          <div className="flex lg:hidden items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setMobileSearchOpen(true)}
               aria-label="Open search"
               aria-expanded={mobileSearchOpen}
-              className={`min-h-[40px] min-w-[40px] rounded-sm border inline-flex items-center justify-center transition-colors cursor-pointer ${
-                isDarkHeader
-                  ? 'border-white/20 bg-white/10 text-[#F4F1EA] hover:bg-white/20'
-                  : 'border-[#D8D3C8] bg-white text-[#0E0E0D] hover:border-[#0E0E0D]'
-              }`}
+              className="min-h-[44px] min-w-[44px] rounded-xl border border-white/20 bg-[#211D31] text-[#D7FF38] hover:bg-[#792EFF] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
-            <UserMenu compact tone={isDarkHeader ? 'dark' : 'light'} />
+            <UserMenu compact />
           </div>
         </div>
       </header>
@@ -176,17 +147,17 @@ export function AppShell({
           role="dialog"
           aria-modal="true"
           aria-label="Search LOCALFIT Ho Chi Minh City"
-          className="fixed inset-0 z-50 lg:hidden bg-[#F4F1EA] flex flex-col"
+          className="fixed inset-0 z-50 lg:hidden bg-[#F8F7FF] flex flex-col"
         >
-          <div className="h-[52px] px-4 border-b border-[#D8D3C8] flex items-center justify-between gap-3 bg-[#0A0A09] text-[#F4F1EA]">
-            <span className="font-mono text-xs uppercase tracking-[0.16em] font-semibold">
-              Search Saigon Index
+          <div className="h-[56px] px-4 border-b-2 border-[#792EFF] flex items-center justify-between gap-3 bg-[#151322] text-white">
+            <span className="font-display text-sm font-extrabold tracking-tight">
+              Search Saigon Fashion Spots
             </span>
             <button
               type="button"
               onClick={() => setMobileSearchOpen(false)}
               aria-label="Close search"
-              className="min-h-[44px] min-w-[44px] -mr-2 rounded-sm flex items-center justify-center text-[#F4F1EA] hover:bg-white/10 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] -mr-2 rounded-xl flex items-center justify-center text-white hover:text-[#D7FF38] hover:bg-white/10 cursor-pointer"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -207,159 +178,159 @@ export function AppShell({
         className={`flex-1 focus:outline-none ${
           fullBleed
             ? ''
-            : 'max-w-[1440px] w-full mx-auto px-4 lg:px-8 py-6 lg:py-10 pb-24 lg:pb-14'
+            : 'max-w-7xl w-full mx-auto px-4 lg:px-8 py-6 lg:py-10 pb-24 lg:pb-14'
         }`}
       >
         {children}
       </main>
 
-      {/* Monumental Brutalist Obsidian Footer (hidden on fullscreen map view) */}
+      {/* Bold Dopamine Deep Black Footer (Section 10) */}
       {!isMapPage ? (
-        <footer className="bg-[#0A0A09] text-[#F4F1EA] border-t border-white/12 pb-24 lg:pb-14">
-          <div className="max-w-[1440px] mx-auto px-4 lg:px-8 pt-14 lg:pt-20 pb-10">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-12 border-b border-white/12">
-              <div className="max-w-2xl">
-                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#E63B1E]">
-                  HO CHI MINH CITY · STREETWEAR &amp; VINTAGE ATLAS · 10.77°N 106.70°E
-                </p>
+        <footer className="bg-[#151322] text-white border-t-4 border-[#D7FF38] pb-20 lg:pb-12 overflow-hidden">
+          <div className="max-w-7xl mx-auto px-4 lg:px-8 pt-14 pb-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-white/15">
+              <div>
                 <p
                   translate="no"
-                  className="mt-3 font-display text-[clamp(3rem,8vw,6.2rem)] font-extrabold tracking-[-0.05em] leading-[0.86] text-[#F4F1EA]"
+                  className="font-display text-5xl sm:text-7xl lg:text-8xl font-extrabold tracking-[-0.04em] leading-none text-white"
                 >
-                  LOCALFIT
+                  LOCAL<span className="text-[#D7FF38]">FIT</span>
                 </p>
-                <p className="mt-5 text-sm text-white/65 leading-relaxed max-w-lg">
-                  Independent fashion spaces mapped across Saigon—from second-floor Chung Cu
-                  archives and local cut-and-sew ateliers to transparent VND thrift lofts.
+                <p className="mt-3 max-w-md text-sm text-white/75 leading-relaxed">
+                  Your colorful city guide to independent fashion boutiques, vintage rooms, thrift
+                  lofts, and local labels across Ho Chi Minh City.
                 </p>
               </div>
-
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap gap-2">
                 <Link
                   to="/map"
-                  className="min-h-[46px] px-6 py-2.5 rounded-sm bg-[#E63B1E] text-white font-mono text-xs uppercase tracking-[0.12em] font-semibold inline-flex items-center gap-2 hover:bg-[#C72E14] transition-colors"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#792EFF] text-white font-display text-xs font-extrabold uppercase tracking-[0.06em] inline-flex items-center hover:bg-[#621CE6] transition-colors"
                 >
-                  <span>Launch Saigon Map</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  Open Saigon Map
                 </Link>
                 <Link
                   to="/submit-shop"
-                  className="min-h-[46px] px-5 py-2.5 rounded-sm border border-white/25 text-[#F4F1EA] font-mono text-xs uppercase tracking-[0.12em] inline-flex items-center gap-2 hover:border-white hover:bg-white hover:text-[#0A0A09] transition-colors"
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#D7FF38] text-[#151322] font-display text-xs font-extrabold uppercase tracking-[0.06em] inline-flex items-center hover:bg-[#C6F01E] transition-colors"
                 >
-                  <span>Submit a Shop</span>
+                  Submit a Shop
                 </Link>
               </div>
             </div>
 
-            <div className="pt-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
+            <div className="py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">
-                  01 / Explore
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#FF3D9A]">
+                  Explore
                 </p>
-                <div className="mt-4 flex flex-col gap-2.5 text-xs text-white/75">
-                  <Link to="/discover" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Discover Index
+                <div className="mt-3.5 flex flex-col gap-2.5 text-xs text-white/80">
+                  <Link to="/discover" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Discover Feed
                   </Link>
-                  <Link to="/map" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/map" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Interactive Map
                   </Link>
-                  <Link to="/collections" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/shops" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    All Saigon Shops
+                  </Link>
+                  <Link to="/collections" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Curated Collections
                   </Link>
-                  <Link to="/routes" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/routes" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Weekend Routes
                   </Link>
-                  <Link to="/deals" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/deals" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Drops &amp; Deals
                   </Link>
-                  <Link to="/checkins" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Community Check-ins
-                  </Link>
                 </div>
               </div>
 
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">
-                  02 / Saigon Districts
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#20DFFF]">
+                  Vibes &amp; Areas
                 </p>
-                <div className="mt-4 flex flex-col gap-2.5 text-xs text-white/75">
-                  <Link to="/area/district-1" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    District 1
+                <div className="mt-3.5 flex flex-col gap-2.5 text-xs text-white/80">
+                  <Link to="/category/vintage" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Vintage Rooms
                   </Link>
-                  <Link to="/area/district-3" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    District 3
-                  </Link>
-                  <Link to="/area/thao-dien" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Thao Dien
-                  </Link>
-                  <Link to="/area/phu-nhuan" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Phu Nhuan
-                  </Link>
-                  <Link to="/area/binh-thanh" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Binh Thanh
-                  </Link>
-                </div>
-              </div>
-
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">
-                  03 / Formats
-                </p>
-                <div className="mt-4 flex flex-col gap-2.5 text-xs text-white/75">
-                  <Link to="/category/vintage" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Vintage Archives
-                  </Link>
-                  <Link to="/category/thrift" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/category/thrift" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Thrift Lofts
                   </Link>
-                  <Link to="/category/secondhand" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Secondhand Resale
+                  <Link to="/category/streetwear" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Streetwear &amp; Skate
                   </Link>
-                  <Link to="/category/streetwear" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Streetwear
-                  </Link>
-                  <Link to="/category/local-brand" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/category/local-brand" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Local Brands
+                  </Link>
+                  <Link to="/area/district-1" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    District 1
+                  </Link>
+                  <Link to="/area/thao-dien" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Thao Dien
                   </Link>
                 </div>
               </div>
 
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">
-                  04 / Network
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#D7FF38]">
+                  Community
                 </p>
-                <div className="mt-4 flex flex-col gap-2.5 text-xs text-white/75">
-                  <Link to="/contributors" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Join Contributors
+                <div className="mt-3.5 flex flex-col gap-2.5 text-xs text-white/80">
+                  <Link to="/checkins" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Community Check-ins
                   </Link>
-                  <Link to="/contributor/dashboard" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/contributors" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Become a Contributor
+                  </Link>
+                  <Link to="/contributor/dashboard" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Contributor Dashboard
                   </Link>
-                  <Link to="/business/claim" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/submit-shop" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Submit a Shop
+                  </Link>
+                  <Link to="/business/claim" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     Shop Owner Portal
                   </Link>
-                  <Link to="/about" className="hover:text-[#E63B1E] transition-colors py-0.5">
+                  <Link to="/admin" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Admin Control Center
+                  </Link>
+                </div>
+              </div>
+
+              <div>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#FF6B24]">
+                  LOCALFIT &amp; Legal
+                </p>
+                <div className="mt-3.5 flex flex-col gap-2.5 text-xs text-white/80">
+                  <Link to="/about" className="hover:text-[#D7FF38] py-0.5 transition-colors">
                     About LOCALFIT
                   </Link>
-                  <Link to="/privacy" className="hover:text-[#E63B1E] transition-colors py-0.5">
-                    Privacy &amp; Terms
+                  <Link to="/privacy" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Privacy Policy
                   </Link>
+                  <Link to="/terms" className="hover:text-[#D7FF38] py-0.5 transition-colors">
+                    Terms of Service
+                  </Link>
+                  <span className="pt-2 font-mono text-[11px] text-white/60">
+                    IG @localfit.saigon
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] font-mono text-white/45">
-              <span>© 2026 LOCALFIT HO CHI MINH CITY</span>
-              <span>CURATED PROTOTYPE DIRECTORY · ILLUSTRATIVE EDITORIAL IMAGERY</span>
+            <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-white/60">
+              <span>© 2026 LOCALFIT Ho Chi Minh City · Independent Fashion Discovery</span>
+              <span className="font-mono text-[11px] text-[#20DFFF]">
+                MapLibre GL JS · Illustrative Demo Mode
+              </span>
             </div>
           </div>
         </footer>
       ) : null}
 
-      {/* Dedicated 5-tab Mobile Bottom Navigation (60px height; combined with 52px header <= 15% cap) */}
+      {/* Dedicated 5-tab Mobile Bottom Navigation (60px height; combined with 56px header = 116px <= 15% cap on 844px) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden h-[60px] bg-[#0A0A09]/96 backdrop-blur-xl border-t border-white/12 grid grid-cols-5 items-center pb-safe"
+        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden h-[60px] bg-[#151322]/96 backdrop-blur-md border-t-2 border-[#792EFF] grid grid-cols-5 items-center pb-safe px-1"
       >
         {MOBILE_BOTTOM_TABS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -367,15 +338,23 @@ export function AppShell({
             to={to}
             end={end}
             className={({ isActive }) =>
-              `relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-mono uppercase tracking-[0.06em] transition-colors ${
-                isActive
-                  ? 'text-[#E63B1E] font-semibold before:absolute before:top-0 before:left-1/2 before:-translate-x-1/2 before:w-7 before:h-[2px] before:bg-[#E63B1E]'
-                  : 'text-white/65'
+              `min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-bold transition-colors ${
+                isActive ? 'text-[#D7FF38]' : 'text-white/70 hover:text-white'
               }`
             }
           >
-            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-            <span className="truncate max-w-full px-0.5">{label}</span>
+            {({ isActive }) => (
+              <>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full transition-colors ${
+                    isActive ? 'bg-[#792EFF] text-[#D7FF38]' : ''
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="truncate max-w-full px-0.5 leading-none">{label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

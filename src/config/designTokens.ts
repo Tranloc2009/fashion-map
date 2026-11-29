@@ -2,69 +2,99 @@ export const DESIGN_TOKENS = {
   brand: {
     name: 'LOCALFIT',
     market: 'Ho Chi Minh City, Vietnam',
-    direction: 'High-End Urban Fashion Discovery × Brutalist Editorial × Saigon Street Culture',
+    direction: 'Dopamine Design × Y2K Streetwear × Neo-Brutalism × Colorful Editorial × Urban Discovery',
   },
   colors: {
-    obsidian: '#0A0A09',
-    obsidianSurface: '#141413',
-    obsidianBorder: '#262623',
-    canvas: '#F4F1EA',
+    // Primary Dopamine Accents
+    electricPurple: '#792EFF',
+    hotPink: '#FF3D9A',
+    electricBlue: '#245BFF',
+    tangerine: '#FF6B24',
+    acidLime: '#D7FF38',
+    cyberCyan: '#20DFFF',
+    violet: '#B34DFF',
+    solarAmber: '#FFB52E',
+
+    // Neutrals & Surfaces
+    canvas: '#F8F7FF',
     surface: '#FFFFFF',
-    surfaceMuted: '#EAE6DC',
-    ink: '#0E0E0D',
-    inkMuted: '#52504A',
-    inkSubtle: '#7A776F',
-    hairline: '#D8D3C8',
-    accent: '#E63B1E',
-    accentHover: '#C72E14',
-    cobalt: '#1D4ED8',
+    surfaceMuted: '#F0ECFF',
+    deepBlack: '#151322',
+    darkSurface: '#211D31',
+    ink: '#151322',
+    inkMuted: '#4A4461',
+    inkSubtle: '#6E6787',
+    hairline: '#DDD6F6',
+    accent: '#792EFF',
+    accentHover: '#621CE6',
+    cobalt: '#245BFF',
+
     semantic: {
-      success: '#166534',
-      warning: '#92400E',
-      error: '#B91C1C',
-      info: '#1D4ED8',
+      success: '#15803D',
+      warning: '#C2410C',
+      error: '#DC2626',
+      info: '#245BFF',
     },
+
+    // Part 6 Map Category Markers (exact Dopamine hexes)
     categoryMarkers: {
-      vintage: '#B45309',
-      thrift: '#15803D',
-      secondhand: '#0F766E',
-      streetwear: '#0A0A09',
-      'local-brand': '#E63B1E',
-      'avant-garde': '#3730A3',
+      vintage: '#FF6B24',
+      thrift: '#D7FF38',
+      secondhand: '#20DFFF',
+      streetwear: '#151322',
+      'local-brand': '#FF3D9A',
+      'avant-garde': '#792EFF',
     },
+  },
+  gradients: {
+    PURPLE_PINK: 'linear-gradient(135deg, #792EFF 0%, #FF3D9A 100%)',
+    BLUE_CYAN: 'linear-gradient(135deg, #245BFF 0%, #20DFFF 100%)',
+    ORANGE_PINK: 'linear-gradient(135deg, #FF6B24 0%, #FF3D9A 100%)',
+    PURPLE_BLUE: 'linear-gradient(135deg, #B34DFF 0%, #245BFF 100%)',
+    LIME_ORANGE: 'linear-gradient(135deg, #D7FF38 0%, #FFB52E 100%)',
   },
   typography: {
     display: '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif',
     body: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
     mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, monospace',
     scale: {
-      hero: 'clamp(3.25rem, 8.5vw, 7.75rem)',
-      h1: 'clamp(2.25rem, 4.8vw, 4.25rem)',
-      h2: 'clamp(1.625rem, 2.8vw, 2.5rem)',
+      heroDesktop: 'clamp(4rem, 7vw, 7rem)',
+      heroMobile: 'clamp(2.625rem, 12vw, 4rem)',
+      hero: 'clamp(2.625rem, 7vw, 7rem)',
+      sectionDesktop: 'clamp(2.5rem, 4vw, 3.5rem)',
+      sectionMobile: 'clamp(1.75rem, 6.5vw, 2.25rem)',
+      h1: 'clamp(2rem, 4vw, 3.25rem)',
+      h2: '1.5rem',
       h3: '1.125rem',
-      body: '0.9375rem',
+      body: '1rem',
       meta: '0.75rem',
     },
   },
   spacing: {
     pageGutterMobile: '1rem',
     pageGutterDesktop: '2rem',
-    sectionGap: '4.5rem',
+    sectionGap: '4rem',
     cardPadding: '1.25rem',
   },
   radii: {
-    none: '0px',
-    sm: '0.1875rem',
-    md: '0.375rem',
-    lg: '0.625rem',
-    sheet: '1.25rem',
+    sm: '0.5rem',
+    md: '0.875rem',
+    lg: '1.25rem',
+    xl: '1.5rem',
+    sheet: '1.5rem',
+    pill: '9999px',
   },
   shadows: {
-    hairline: '0 0 0 1px rgba(14, 14, 13, 0.09)',
-    elevated: '0 14px 36px -14px rgba(10, 10, 9, 0.22)',
-    sheet: '0 -10px 32px rgba(10, 10, 9, 0.18)',
+    hairline: '0 0 0 1px rgba(21, 19, 34, 0.1)',
+    elevated: '0 12px 32px rgba(21, 19, 34, 0.14)',
+    purple: '0 12px 32px rgba(121, 46, 255, 0.20)',
+    pink: '0 12px 32px rgba(255, 61, 154, 0.20)',
+    blue: '0 12px 32px rgba(36, 91, 255, 0.18)',
+    brutal: '4px 4px 0px #151322',
+    brutalLg: '6px 6px 0px #151322',
+    sheet: '0 -12px 36px rgba(21, 19, 34, 0.22)',
   },
-  focusRing: '0 0 0 2px #F4F1EA, 0 0 0 4px #0A0A09',
+  focusRing: '0 0 0 2px #FFFFFF, 0 0 0 4px #245BFF',
   motion: {
     editorialEase: [0.16, 1, 0.3, 1] as const,
     fastMs: 150,
@@ -77,3 +107,77 @@ export const DESIGN_TOKENS = {
     mobileStickyCapPercent: 15,
   },
 } as const;
+
+export interface CategoryDopamineTheme {
+  bg: string;
+  bgSoft: string;
+  textOnBg: string;
+  textAccent: string;
+  border: string;
+  shadow: string;
+  label: string;
+}
+
+export const CATEGORY_DOPAMINE_THEME: Record<string, CategoryDopamineTheme> = {
+  vintage: {
+    bg: '#FF6B24',
+    bgSoft: '#FFF1E8',
+    textOnBg: '#151322',
+    textAccent: '#C2410C',
+    border: '#FF6B24',
+    shadow: '0 12px 28px rgba(255, 107, 36, 0.20)',
+    label: 'Vintage',
+  },
+  thrift: {
+    bg: '#D7FF38',
+    bgSoft: '#F7FFE0',
+    textOnBg: '#151322',
+    textAccent: '#3F6212',
+    border: '#B8E600',
+    shadow: '0 12px 28px rgba(215, 255, 56, 0.26)',
+    label: 'Thrift',
+  },
+  secondhand: {
+    bg: '#20DFFF',
+    bgSoft: '#E6FCFF',
+    textOnBg: '#151322',
+    textAccent: '#0E7490',
+    border: '#20DFFF',
+    shadow: '0 12px 28px rgba(32, 223, 255, 0.22)',
+    label: 'Secondhand',
+  },
+  streetwear: {
+    bg: '#FF3D9A',
+    bgSoft: '#FFEAF4',
+    textOnBg: '#FFFFFF',
+    textAccent: '#BE185D',
+    border: '#FF3D9A',
+    shadow: '0 12px 28px rgba(255, 61, 154, 0.22)',
+    label: 'Streetwear',
+  },
+  'local-brand': {
+    bg: '#792EFF',
+    bgSoft: '#F1EAFF',
+    textOnBg: '#FFFFFF',
+    textAccent: '#621CE6',
+    border: '#792EFF',
+    shadow: '0 12px 28px rgba(121, 46, 255, 0.22)',
+    label: 'Local Brand',
+  },
+  'avant-garde': {
+    bg: '#B34DFF',
+    bgSoft: '#F6ECFF',
+    textOnBg: '#FFFFFF',
+    textAccent: '#7E22CE',
+    border: '#B34DFF',
+    shadow: '0 12px 28px rgba(179, 77, 255, 0.22)',
+    label: 'Avant-Garde',
+  },
+};
+
+export function getCategoryTheme(categorySlug?: string): CategoryDopamineTheme {
+  if (!categorySlug) {
+    return CATEGORY_DOPAMINE_THEME['local-brand'];
+  }
+  return CATEGORY_DOPAMINE_THEME[categorySlug] ?? CATEGORY_DOPAMINE_THEME['local-brand'];
+}

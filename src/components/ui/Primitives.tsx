@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, X } from 'lucide-react';
-import { DESIGN_TOKENS } from '../../config/designTokens';
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Sparkles, X } from 'lucide-react';
+import { DESIGN_TOKENS, getCategoryTheme } from '../../config/designTokens';
 import { Button } from './Button';
 
 const EDITORIAL_EASE = DESIGN_TOKENS.motion.editorialEase;
@@ -42,9 +42,58 @@ export function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`bg-white border border-[#D8D3C8] rounded-sm ${className}`}>
+    <div
+      className={`bg-white border-2 border-[#151322]/12 rounded-2xl shadow-[0_6px_22px_rgba(21,19,34,0.06)] ${className}`}
+    >
       {children}
     </div>
+  );
+}
+
+export function CategoryBadge({
+  categorySlug,
+  label,
+  className = '',
+}: {
+  categorySlug?: string;
+  label?: string;
+  className?: string;
+}) {
+  const theme = getCategoryTheme(categorySlug);
+  return (
+    <span
+      style={{
+        backgroundColor: theme.bg,
+        color: theme.textOnBg,
+      }}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.08em] border border-[#151322]/25 leading-none ${className}`}
+    >
+      {label ?? theme.label}
+    </span>
+  );
+}
+
+export function PriceBadge({
+  children,
+  tone = 'tangerine',
+  className = '',
+}: {
+  children: React.ReactNode;
+  tone?: 'tangerine' | 'lime' | 'dark';
+  className?: string;
+}) {
+  const toneClass =
+    tone === 'lime'
+      ? 'bg-[#D7FF38] text-[#151322] border-[#151322]'
+      : tone === 'dark'
+      ? 'bg-[#151322] text-[#D7FF38] border-[#151322]'
+      : 'bg-[#FFF1E8] text-[#C2410C] border-[#FF6B24]/50';
+  return (
+    <span
+      className={`inline-flex items-center rounded-lg border px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${toneClass} ${className}`}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -93,7 +142,7 @@ export function Modal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.14 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px] overscroll-contain"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#151322]/70 p-4 backdrop-blur-[3px] overscroll-contain"
           onClick={onClose}
         >
           <motion.div
@@ -103,18 +152,18 @@ export function Modal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.16, ease: EDITORIAL_EASE }}
-            className="w-full max-w-lg rounded-xl bg-white border border-[#E3E3DD] shadow-xl overflow-hidden focus:outline-none"
+            className="w-full max-w-lg rounded-2xl bg-white border-2 border-[#151322] shadow-[6px_6px_0px_#792EFF] overflow-hidden focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E3E3DD]">
-              <h2 className="font-display text-lg font-semibold text-[#111111] truncate pr-2">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-[#151322] text-white">
+              <h2 className="font-display text-lg font-extrabold tracking-tight truncate pr-2">
                 {title}
               </h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label={`Close ${title}`}
-                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111] hover:bg-[#EFEFEB] cursor-pointer transition-colors shrink-0"
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-white/80 hover:text-[#D7FF38] hover:bg-white/10 cursor-pointer transition-colors shrink-0"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -198,22 +247,22 @@ export function LightboxModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 bg-black/92 flex flex-col items-center justify-center p-4 overscroll-contain focus:outline-none"
+          className="fixed inset-0 z-50 bg-[#151322]/95 flex flex-col items-center justify-center p-4 overscroll-contain focus:outline-none"
           onClick={onClose}
         >
           <div
-            className="w-full max-w-4xl flex items-center justify-between text-[#F7F7F5] mb-3"
+            className="w-full max-w-4xl flex items-center justify-between text-white mb-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3 min-w-0">
               <span
                 data-testid="lightbox-counter"
-                className="font-mono text-xs tabular-nums opacity-90 shrink-0"
+                className="font-mono text-xs font-bold tabular-nums px-2.5 py-1 rounded-full bg-[#792EFF] text-white shrink-0"
               >
                 {index + 1} / {photos.length}
               </span>
               {current.credit ? (
-                <span className="text-xs text-white/70 truncate">
+                <span className="text-xs text-white/80 truncate">
                   {current.credit}
                   {current.capturedAt ? ` · ${current.capturedAt}` : ''}
                 </span>
@@ -223,7 +272,7 @@ export function LightboxModal({
               type="button"
               onClick={onClose}
               aria-label="Close photo viewer"
-              className="min-h-[44px] min-w-[44px] rounded-md flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-white/85 hover:text-[#D7FF38] hover:bg-white/10 cursor-pointer shrink-0"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -234,7 +283,7 @@ export function LightboxModal({
             initial={{ opacity: 0, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2, ease: EDITORIAL_EASE }}
-            className="relative w-full max-w-4xl aspect-[16/10] rounded-lg overflow-hidden bg-[#1A1A18]"
+            className="relative w-full max-w-4xl aspect-[16/10] rounded-2xl overflow-hidden bg-[#211D31] border-2 border-[#792EFF]/60"
             onClick={(e) => e.stopPropagation()}
           >
             <img
@@ -251,7 +300,7 @@ export function LightboxModal({
                   data-control="SHOP-PREVIOUS-IMAGE"
                   onClick={() => setIndex((i) => (i - 1 + photos.length) % photos.length)}
                   aria-label="Previous image"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/65 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer transition-colors"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-[#151322]/85 border border-white/25 text-white hover:bg-[#792EFF] flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -260,7 +309,7 @@ export function LightboxModal({
                   data-control="SHOP-NEXT-IMAGE"
                   onClick={() => setIndex((i) => (i + 1) % photos.length)}
                   aria-label="Next image"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-black/65 text-white hover:bg-black/90 flex items-center justify-center cursor-pointer transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-[#151322]/85 border border-white/25 text-white hover:bg-[#792EFF] flex items-center justify-center cursor-pointer transition-colors"
                 >
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -287,9 +336,9 @@ export function LightboxModal({
                   onClick={() => setIndex(idx)}
                   aria-label={`View image ${idx + 1}: ${photo.alt}`}
                   aria-current={idx === index ? 'true' : undefined}
-                  className={`h-14 w-20 rounded overflow-hidden border-2 shrink-0 cursor-pointer transition-opacity ${
+                  className={`h-14 w-20 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer transition-opacity ${
                     idx === index
-                      ? 'border-[#F7F7F5] opacity-100'
+                      ? 'border-[#D7FF38] opacity-100'
                       : 'border-transparent opacity-55 hover:opacity-85'
                   }`}
                 >
@@ -358,7 +407,7 @@ export function BottomSheet({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 lg:hidden overscroll-contain"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#151322]/60 backdrop-blur-[2px] lg:hidden overscroll-contain"
           onClick={onClose}
         >
           <motion.div
@@ -369,20 +418,20 @@ export function BottomSheet({
             exit={{ y: '100%' }}
             transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
             className={`w-full ${
-              expanded ? 'max-h-[90vh]' : 'max-h-[72vh]'
-            } rounded-t-2xl bg-white border-t border-[#E3E3DD] shadow-2xl flex flex-col overflow-hidden pb-safe focus:outline-none`}
+              expanded ? 'max-h-[90vh]' : 'max-h-[76vh]'
+            } rounded-t-3xl bg-white border-t-2 border-[#151322] shadow-[0_-12px_36px_rgba(21,19,34,0.28)] flex flex-col overflow-hidden pb-safe focus:outline-none`}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-label={expanded ? 'Collapse sheet' : 'Expand sheet'}
-              className="pt-2.5 pb-1 flex justify-center w-full cursor-pointer"
+              className="pt-3 pb-1 flex justify-center w-full cursor-pointer"
             >
-              <span className="h-1.5 w-10 rounded-full bg-[#D1D1CA]" aria-hidden="true" />
+              <span className="h-1.5 w-12 rounded-full bg-[#792EFF]/45" aria-hidden="true" />
             </button>
-            <div className="flex items-center justify-between px-5 py-2 border-b border-[#E3E3DD]">
-              <h3 className="font-display text-base font-semibold text-[#111111] truncate pr-2">
+            <div className="flex items-center justify-between px-5 py-2 border-b border-[#DDD6F6]">
+              <h3 className="font-display text-base font-extrabold text-[#151322] truncate pr-2">
                 {title}
               </h3>
               <div className="flex items-center gap-1 shrink-0">
@@ -390,7 +439,7 @@ export function BottomSheet({
                   type="button"
                   onClick={() => setExpanded((prev) => !prev)}
                   aria-label={expanded ? 'Reduce sheet height' : 'Expand sheet height'}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111] cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#4A4461] hover:text-[#792EFF] cursor-pointer"
                 >
                   {expanded ? (
                     <Minimize2 className="h-4 w-4" aria-hidden="true" />
@@ -402,7 +451,7 @@ export function BottomSheet({
                   type="button"
                   onClick={onClose}
                   aria-label={`Close ${title}`}
-                  className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-md text-[#575752] hover:text-[#111111] cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#4A4461] hover:text-[#FF3D9A] cursor-pointer"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -428,7 +477,7 @@ export function FilterButtonGroup<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+    <div role="group" aria-label={label} className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -437,10 +486,10 @@ export function FilterButtonGroup<T extends string>({
             type="button"
             onClick={() => onChange(opt.value)}
             aria-pressed={active}
-            className={`min-h-[44px] sm:min-h-[38px] px-3.5 py-2 text-xs font-medium rounded-sm whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer border active:scale-[0.98] ${
+            className={`min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-bold rounded-full whitespace-nowrap shrink-0 transition-[background-color,border-color,color,transform] duration-150 cursor-pointer border-2 active:scale-[0.98] ${
               active
-                ? 'bg-[#0A0A09] text-[#F4F1EA] border-[#0A0A09]'
-                : 'bg-white text-[#52504A] border-[#D8D3C8] hover:border-[#0A0A09] hover:text-[#0A0A09]'
+                ? 'bg-[#792EFF] text-white border-[#151322] shadow-[2px_2px_0px_#151322]'
+                : 'bg-white text-[#151322] border-[#151322]/15 hover:border-[#792EFF] hover:text-[#792EFF]'
             }`}
           >
             {opt.label}
@@ -452,16 +501,16 @@ export function FilterButtonGroup<T extends string>({
 }
 
 export function SkeletonBlock({ className = 'h-4 w-full' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-sm bg-[#E4E0D6] ${className}`} aria-hidden="true" />;
+  return <div className={`animate-pulse rounded-lg bg-[#E6DEFF] ${className}`} aria-hidden="true" />;
 }
 
 export function ShopGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" aria-label="Loading stores…">
       {Array.from({ length: count }).map((_, idx) => (
-        <div key={idx} className="bg-white border border-[#D8D3C8] rounded-sm overflow-hidden">
-          <SkeletonBlock className="aspect-[4/5] w-full rounded-none" />
-          <div className="p-4 space-y-3">
+        <div key={idx} className="bg-white border-2 border-[#151322]/12 rounded-2xl overflow-hidden">
+          <SkeletonBlock className="aspect-[4/3] w-full rounded-none" />
+          <div className="p-5 space-y-3">
             <SkeletonBlock className="h-3 w-1/2" />
             <SkeletonBlock className="h-5 w-3/4" />
             <SkeletonBlock className="h-4 w-full" />
@@ -484,12 +533,15 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <div className="rounded-sm border border-[#D8D3C8] bg-white px-6 py-14 text-center">
-      <h3 className="font-display text-xl font-bold tracking-tight text-[#0E0E0D]">{title}</h3>
-      <p className="mt-2 max-w-md mx-auto text-sm text-[#52504A] leading-relaxed">{description}</p>
+    <div className="rounded-3xl border-2 border-[#151322] bg-[#F8F7FF] px-6 py-12 text-center shadow-[5px_5px_0px_#792EFF]">
+      <div className="mx-auto mb-4 h-12 w-12 rounded-2xl bg-[#D7FF38] border-2 border-[#151322] flex items-center justify-center text-[#151322]">
+        <Sparkles className="h-6 w-6" aria-hidden="true" />
+      </div>
+      <h3 className="font-display text-xl font-extrabold text-[#151322]">{title}</h3>
+      <p className="mt-2 max-w-md mx-auto text-sm text-[#4A4461] leading-relaxed">{description}</p>
       {actionLabel && onAction ? (
-        <div className="mt-5">
-          <Button variant="secondary" onClick={onAction}>
+        <div className="mt-6">
+          <Button variant="primary" onClick={onAction}>
             {actionLabel}
           </Button>
         </div>
@@ -511,10 +563,10 @@ export function ErrorState({
     <div
       role="alert"
       aria-live="polite"
-      className="rounded-lg border border-[#F5C6C0] bg-[#FEF6F5] px-6 py-8 text-center"
+      className="rounded-2xl border-2 border-[#FF3D9A] bg-[#FFF0F7] px-6 py-8 text-center"
     >
-      <h3 className="font-display text-base font-semibold text-[#991B1B]">{title}</h3>
-      <p className="mt-1.5 max-w-md mx-auto text-sm text-[#7F1D1D]">{message}</p>
+      <h3 className="font-display text-base font-extrabold text-[#9D174D]">{title}</h3>
+      <p className="mt-1.5 max-w-md mx-auto text-sm text-[#831843]">{message}</p>
       {onRetry ? (
         <div className="mt-4">
           <Button variant="secondary" size="sm" onClick={onRetry}>
@@ -544,14 +596,14 @@ export function ResilientImage({
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#EAEAE4] text-[#575752] p-6 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#F0ECFF] text-[#4A4461] p-6 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
-        <span className="font-display text-sm font-semibold text-[#111111]">
+        <span className="font-display text-sm font-extrabold text-[#151322]">
           {fallbackTitle ?? 'LOCALFIT Saigon'}
         </span>
-        <span className="mt-1 text-xs text-[#575752]">Storefront photography</span>
+        <span className="mt-1 text-xs text-[#6E6787]">Storefront photography</span>
       </div>
     );
   }
@@ -561,9 +613,9 @@ export function ResilientImage({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
-      loading={priority ? 'eager' : 'lazy'}
+      loading="eager"
       fetchPriority={priority ? 'high' : 'auto'}
-      decoding="async"
+      decoding="sync"
       onError={() => setFailed(true)}
       className={className}
     />

@@ -19,18 +19,22 @@ import type {
 } from '../../src/types/domain';
 
 const IMAGES = {
-  editorialHero: '/src/assets/images/saigon_editorial_lookbook_1795966742394.jpg',
   hero: '/src/assets/images/hero_saigon_streetwear_1795928914171.jpg',
   vintage: '/src/assets/images/shop_vintage_archive_1795928914397.jpg',
   localBrand: '/src/assets/images/shop_local_brand_studio_1795928916221.jpg',
   thrift: '/src/assets/images/shop_thrift_alley_1795928915437.jpg',
   atelier: '/src/assets/images/shop_avant_garde_atelier_1795928916504.jpg',
+  dopamineY2k: '/src/assets/images/dopamine_hero_saigon_y2k_1795972726178.jpg',
+  dopamineSneaker: '/src/assets/images/dopamine_hero_sneaker_rack_1795972728696.jpg',
+  dopamineThrift: '/src/assets/images/dopamine_y2k_thrift_color_1795972728622.jpg',
+  dopamineDrop: '/src/assets/images/dopamine_streetwear_drop_1795972730878.jpg',
   consignment: '/src/assets/images/saigon_archive_consignment_1795966742657.jpg',
-  workwear: '/src/assets/images/saigon_workwear_denim_1795966743612.jpg',
-  collective: '/src/assets/images/saigon_streetwear_collective_1795966744677.jpg',
-  y2kThrift: '/src/assets/images/saigon_y2k_thrift_club_1795966747841.jpg',
+  depotBoots: '/src/assets/images/saigon_archive_depot_boots_1795970881897.jpg',
+  editorialLook: '/src/assets/images/saigon_editorial_lookbook_1795966742394.jpg',
   linenCourtyard: '/src/assets/images/saigon_linen_courtyard_1795966747583.jpg',
-  archiveDepot: '/src/assets/images/saigon_archive_depot_boots_1795970881897.jpg',
+  streetCollective: '/src/assets/images/saigon_streetwear_collective_1795966744677.jpg',
+  workwearDenim: '/src/assets/images/saigon_workwear_denim_1795966743612.jpg',
+  y2kThriftClub: '/src/assets/images/saigon_y2k_thrift_club_1795966747841.jpg',
 } as const;
 
 function standardHours(open = '10:00', close = '21:30', closedMonday = false): OpeningHour[] {
@@ -50,7 +54,7 @@ export const HCMC_CATEGORIES: Category[] = [
     slug: 'vintage',
     name: 'Vintage',
     description: 'Curated 1980s–2000s Americana, Japanese workwear, and archive denim.',
-    markerColor: '#B45309',
+    markerColor: '#FF6B24',
     shopCount: 3,
   },
   {
@@ -58,7 +62,7 @@ export const HCMC_CATEGORIES: Category[] = [
     slug: 'thrift',
     name: 'Thrift',
     description: 'High-turnover Saigon thrift lofts and alley racks with accessible pricing.',
-    markerColor: '#15803D',
+    markerColor: '#D7FF38',
     shopCount: 2,
   },
   {
@@ -66,7 +70,7 @@ export const HCMC_CATEGORIES: Category[] = [
     slug: 'secondhand',
     name: 'Secondhand',
     description: 'Consignment boutiques and lightly worn designer resale.',
-    markerColor: '#0F766E',
+    markerColor: '#20DFFF',
     shopCount: 2,
   },
   {
@@ -74,7 +78,7 @@ export const HCMC_CATEGORIES: Category[] = [
     slug: 'streetwear',
     name: 'Streetwear',
     description: 'Skate, technical outerwear, boxy heavy cotton, and sneaker culture.',
-    markerColor: '#111111',
+    markerColor: '#151322',
     shopCount: 2,
   },
   {
@@ -82,7 +86,7 @@ export const HCMC_CATEGORIES: Category[] = [
     slug: 'local-brand',
     name: 'Local Brand',
     description: 'Independent Ho Chi Minh City designers and cut-and-sew flagships.',
-    markerColor: '#C83E2B',
+    markerColor: '#FF3D9A',
     shopCount: 2,
   },
   {
@@ -90,7 +94,7 @@ export const HCMC_CATEGORIES: Category[] = [
     slug: 'avant-garde',
     name: 'Avant-Garde',
     description: 'Architectural tailoring, draped linen, and monochrome showrooms.',
-    markerColor: '#3730A3',
+    markerColor: '#792EFF',
     shopCount: 1,
   },
 ];
@@ -189,8 +193,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 118,
     saveCount: 304,
     photos: [
-      { id: 'p-1', url: IMAGES.vintage, alt: 'Khu 14 oak racks filled with vintage denim and canvas work jackets', caption: 'Illustrative demo preview — vintage archive interior', isPrimary: true, isIllustrative: true },
-      { id: 'p-2', url: IMAGES.workwear, alt: 'Sunlit Saigon denim shelving and heritage boots', caption: 'Illustrative demo preview — denim & workwear racks', isPrimary: false, isIllustrative: true },
+      { id: 'p-1', url: IMAGES.vintage, alt: 'Khu 14 oak racks filled with vintage denim and canvas work jackets', isPrimary: true },
+      { id: 'p-2', url: IMAGES.workwearDenim, alt: 'Selvedge denim and canvas chore coats inside Khu 14', isPrimary: false },
     ],
     openingHours: standardHours('10:30', '21:00', false),
     priceObservations: [
@@ -229,8 +233,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 94,
     saveCount: 267,
     photos: [
-      { id: 'p-3', url: IMAGES.localBrand, alt: 'Tinh Tram Studio skylight showroom with brushed stainless steel racks', caption: 'Illustrative demo preview — skylight local brand flagship', isPrimary: true, isIllustrative: true },
-      { id: 'p-4', url: IMAGES.collective, alt: 'Concrete display island and architectural garment rail', caption: 'Illustrative demo preview — showroom detail', isPrimary: false, isIllustrative: true },
+      { id: 'p-3', url: IMAGES.localBrand, alt: 'Tinh Tram Studio skylight showroom with brushed stainless steel racks', isPrimary: true },
+      { id: 'p-4', url: IMAGES.editorialLook, alt: 'Minimalist Saigon lookbook corner at Tinh Tram Studio', isPrimary: false },
     ],
     openingHours: standardHours('10:00', '21:30', false),
     priceObservations: [
@@ -268,8 +272,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 185,
     saveCount: 412,
     photos: [
-      { id: 'p-5', url: IMAGES.thrift, alt: 'Lau Ba Thrift Loft colonial louvered windows and vintage denim racks', caption: 'Illustrative demo preview — upstairs Saigon thrift loft', isPrimary: true, isIllustrative: true },
-      { id: 'p-5b', url: IMAGES.y2kThrift, alt: 'Color-sorted retro sportswear and graphic tees', caption: 'Illustrative demo preview — weekend restock rack', isPrimary: false, isIllustrative: true },
+      { id: 'p-5', url: IMAGES.dopamineThrift, alt: 'Lau Ba Thrift Loft colorful Y2K and vintage denim racks', isPrimary: true },
+      { id: 'p-5b', url: IMAGES.thrift, alt: 'Sunlit colonial louvered window loft at Lau Ba', isPrimary: false },
     ],
     openingHours: standardHours('11:00', '21:30', false),
     priceObservations: [
@@ -307,8 +311,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 52,
     saveCount: 189,
     photos: [
-      { id: 'p-6', url: IMAGES.atelier, alt: 'Monolith Atelier limestone pedestals and draped monochrome garments', caption: 'Illustrative demo preview — monochrome concept showroom', isPrimary: true, isIllustrative: true },
-      { id: 'p-6b', url: IMAGES.linenCourtyard, alt: 'Natural stone textures and tropical tailoring', caption: 'Illustrative demo preview — showroom corner', isPrimary: false, isIllustrative: true },
+      { id: 'p-6', url: IMAGES.atelier, alt: 'Monolith Atelier limestone pedestals and draped monochrome garments', isPrimary: true },
+      { id: 'p-6b', url: IMAGES.linenCourtyard, alt: 'Daylit tropical courtyard view at Monolith Atelier', isPrimary: false },
     ],
     openingHours: standardHours('10:00', '20:00', true),
     priceObservations: [
@@ -346,8 +350,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 129,
     saveCount: 256,
     photos: [
-      { id: 'p-7', url: IMAGES.hero, alt: 'Saigon Concrete Supply industrial garment racks and sunlit concrete floor', caption: 'Illustrative demo preview — concrete streetwear space', isPrimary: true, isIllustrative: true },
-      { id: 'p-7b', url: IMAGES.collective, alt: 'Stainless steel display counter and streetwear staples', caption: 'Illustrative demo preview — capsule drop table', isPrimary: false, isIllustrative: true },
+      { id: 'p-7', url: IMAGES.dopamineSneaker, alt: 'Saigon Concrete Supply vibrant sneaker wall and skate streetwear racks', isPrimary: true },
+      { id: 'p-7b', url: IMAGES.hero, alt: 'Saigon Concrete Supply sunlit concrete concept space', isPrimary: false },
     ],
     openingHours: standardHours('10:30', '22:00', false),
     priceObservations: [
@@ -385,8 +389,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 68,
     saveCount: 215,
     photos: [
-      { id: 'p-8', url: IMAGES.consignment, alt: 'Hem 214 matte black iron garment rails with monochrome designer blazers and courtyard greenery', caption: 'Illustrative demo preview — District 3 alleyway archive boutique', isPrimary: true, isIllustrative: true },
-      { id: 'p-8b', url: IMAGES.atelier, alt: 'Minimalist archival outerwear gallery wall', caption: 'Illustrative demo preview — consignment rack', isPrimary: false, isIllustrative: true },
+      { id: 'p-8', url: IMAGES.consignment, alt: 'Hem 214 curated Japanese designer consignment rack', isPrimary: true },
+      { id: 'p-8b', url: IMAGES.atelier, alt: 'Minimal archival tailoring rail at Hem 214', isPrimary: false },
     ],
     openingHours: standardHours('12:00', '20:30', true),
     priceObservations: [
@@ -423,8 +427,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 112,
     saveCount: 198,
     photos: [
-      { id: 'p-9', url: IMAGES.workwear, alt: 'Kho Cu Workwear dark timber denim shelves, canvas chore jackets, and heritage leather boots', caption: 'Illustrative demo preview — Phu Nhuan workwear & denim room', isPrimary: true, isIllustrative: true },
-      { id: 'p-9b', url: IMAGES.vintage, alt: 'Canvas jackets and heavyweight flannel racks', caption: 'Illustrative demo preview — vintage outerwear rail', isPrimary: false, isIllustrative: true },
+      { id: 'p-9', url: IMAGES.workwearDenim, alt: 'Kho Cu Workwear wooden racks with heritage canvas jackets and denim', isPrimary: true },
+      { id: 'p-9b', url: IMAGES.vintage, alt: 'Faded flannel and denim stacks at Kho Cu Workwear', isPrimary: false },
     ],
     openingHours: standardHours('10:00', '21:00', false),
     priceObservations: [
@@ -461,8 +465,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 86,
     saveCount: 174,
     photos: [
-      { id: 'p-10', url: IMAGES.collective, alt: 'Nhip Dieu Local House brushed steel racks, graphic hoodies, and independent print zines', caption: 'Illustrative demo preview — District 3 multi-brand collective', isPrimary: true, isIllustrative: true },
-      { id: 'p-10b', url: IMAGES.localBrand, alt: 'Emerging Vietnamese designer capsule rail', caption: 'Illustrative demo preview — showroom detail', isPrimary: false, isIllustrative: true },
+      { id: 'p-10', url: IMAGES.streetCollective, alt: 'Nhip Dieu Local House multi-brand Saigon streetwear collective', isPrimary: true },
+      { id: 'p-10b', url: IMAGES.dopamineDrop, alt: 'Weekend capsule drop rack at Nhip Dieu Local House', isPrimary: false },
     ],
     openingHours: standardHours('10:00', '21:30', false),
     priceObservations: [
@@ -499,8 +503,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 64,
     saveCount: 131,
     photos: [
-      { id: 'p-11', url: IMAGES.y2kThrift, alt: 'PXL Thrift Club color-sorted retro track jackets, washed denim, and wooden louvered windows', caption: 'Illustrative demo preview — Phu Nhuan Y2K thrift loft', isPrimary: true, isIllustrative: true },
-      { id: 'p-11b', url: IMAGES.thrift, alt: 'Upstairs rack room with weekend graphic tees', caption: 'Illustrative demo preview — secondhand racks', isPrimary: false, isIllustrative: true },
+      { id: 'p-11', url: IMAGES.y2kThriftClub, alt: 'PXL Thrift Club color-sorted retro sportswear and denim racks', isPrimary: true },
+      { id: 'p-11b', url: IMAGES.dopamineThrift, alt: 'Color-blocked thrift shirts at PXL Thrift Club', isPrimary: false },
     ],
     openingHours: standardHours('11:00', '21:00', false),
     priceObservations: [
@@ -537,8 +541,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 41,
     saveCount: 147,
     photos: [
-      { id: 'p-12', url: IMAGES.linenCourtyard, alt: 'The Second Edit sunlit plaster wall with brass rail of tropical linen shirts and summer blazers', caption: 'Illustrative demo preview — Thao Dien courtyard linen boutique', isPrimary: true, isIllustrative: true },
-      { id: 'p-12b', url: IMAGES.atelier, alt: 'Curated neutral tailoring and woven accessories', caption: 'Illustrative demo preview — summer tailoring edit', isPrimary: false, isIllustrative: true },
+      { id: 'p-12', url: IMAGES.linenCourtyard, alt: 'The Second Edit sunlit tropical linen courtyard rack in Thao Dien', isPrimary: true },
+      { id: 'p-12b', url: IMAGES.consignment, alt: 'Curated tailoring and accessories shelf at The Second Edit', isPrimary: false },
     ],
     openingHours: standardHours('09:30', '19:30', true),
     priceObservations: [
@@ -575,8 +579,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 73,
     saveCount: 164,
     photos: [
-      { id: 'p-13', url: IMAGES.archiveDepot, alt: 'Canal Archive Depot vintage military field jackets and heritage leather boots in Binh Thanh warehouse', caption: 'Illustrative demo preview — Binh Thanh archive depot', isPrimary: true, isIllustrative: true },
-      { id: 'p-13b', url: IMAGES.workwear, alt: 'Stacked selvedge denim and military surplus outerwear', caption: 'Illustrative demo preview — warehouse shelving', isPrimary: false, isIllustrative: true },
+      { id: 'p-13', url: IMAGES.depotBoots, alt: 'Canal Archive Depot vintage leather boots and military field jackets', isPrimary: true },
+      { id: 'p-13b', url: IMAGES.workwearDenim, alt: 'Warehouse denim tables at Canal Archive Depot', isPrimary: false },
     ],
     openingHours: standardHours('10:00', '20:30', false),
     priceObservations: [
@@ -613,8 +617,8 @@ export const HCMC_SHOPS: Shop[] = [
     checkinCount: 59,
     saveCount: 183,
     photos: [
-      { id: 'p-14', url: IMAGES.editorialHero, alt: 'Pasteur Utility Lab technical ripstop overshirt and wide-leg selvedge denim lookbook outside a Saigon stairwell', caption: 'Illustrative demo preview — Saigon street technical lookbook', isPrimary: true, isIllustrative: true },
-      { id: 'p-14b', url: IMAGES.hero, alt: 'Industrial concrete showroom and modular utility bags', caption: 'Illustrative demo preview — Pasteur showroom', isPrimary: false, isIllustrative: true },
+      { id: 'p-14', url: IMAGES.dopamineDrop, alt: 'Pasteur Utility Lab bold urban technical streetwear showroom', isPrimary: true },
+      { id: 'p-14b', url: IMAGES.editorialLook, alt: 'Modular outerwear display at Pasteur Utility Lab', isPrimary: false },
     ],
     openingHours: standardHours('10:00', '21:00', false),
     priceObservations: [
@@ -772,7 +776,7 @@ export const HCMC_CHECKINS: Checkin[] = [
     verificationStatus: 'community_unverified',
     visibility: 'public',
     note: 'Heavyweight skate hoodies and washed cargo pants restocked in M and L. Fitting room wait was under 5 minutes this afternoon.',
-    photoUrl: IMAGES.hero,
+    photoUrl: IMAGES.dopamineSneaker,
     photoExifStripped: true,
     likesCount: 6,
     comments: [],
@@ -808,7 +812,7 @@ export const HCMC_CHECKINS: Checkin[] = [
     verificationStatus: 'community_unverified',
     visibility: 'public',
     note: 'Quiet around 11:30 AM before the afternoon rush. Lots of Levi 550s in waist 30–34 on the rear rack under 260k VND.',
-    photoUrl: IMAGES.thrift,
+    photoUrl: IMAGES.dopamineThrift,
     photoExifStripped: true,
     likesCount: 3,
     comments: [],

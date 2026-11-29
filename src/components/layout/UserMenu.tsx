@@ -14,20 +14,13 @@ import {
 } from 'lucide-react';
 import { useAppState } from '../../hooks/useAppState';
 
-export function UserMenu({
-  compact = false,
-  tone = 'light',
-}: {
-  compact?: boolean;
-  tone?: 'light' | 'dark';
-}) {
+export function UserMenu({ compact = false }: { compact?: boolean }) {
   const { user, savedShopSlugs, signOutDemo } = useAppState();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   const isGuest = user.role === 'guest';
-  const isDark = tone === 'dark';
 
   useEffect(() => {
     if (!open) return;
@@ -63,15 +56,11 @@ export function UserMenu({
         aria-label={isGuest ? 'Open account menu' : `Open account menu for ${user.displayName}`}
         className={
           compact
-            ? isDark
-              ? 'min-h-[40px] min-w-[40px] rounded-sm border border-white/20 bg-white/10 text-[#F4F1EA] hover:bg-white/20 inline-flex items-center justify-center transition-colors cursor-pointer'
-              : 'min-h-[40px] min-w-[40px] rounded-sm border border-[#D8D3C8] bg-white text-[#0E0E0D] hover:border-[#0A0A09] inline-flex items-center justify-center transition-colors cursor-pointer'
-            : isDark
-              ? 'min-h-[36px] px-3 py-1.5 rounded-sm bg-[#F4F1EA] text-[#0A0A09] hover:bg-white font-mono text-[11px] uppercase tracking-[0.1em] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer'
-              : 'min-h-[36px] px-3 py-1.5 rounded-sm bg-[#0A0A09] text-[#F4F1EA] hover:bg-[#232320] font-mono text-[11px] uppercase tracking-[0.1em] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer'
+            ? 'min-h-[44px] min-w-[44px] rounded-xl border border-white/20 bg-[#211D31] text-white hover:bg-[#792EFF] hover:border-[#D7FF38] inline-flex items-center justify-center transition-colors cursor-pointer'
+            : 'min-h-[40px] px-3.5 py-2 rounded-xl bg-[#D7FF38] text-[#151322] border-2 border-[#151322] hover:bg-[#C6F01E] text-xs font-display font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer'
         }
       >
-        <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <User className="h-4 w-4 shrink-0" aria-hidden="true" />
         {!compact && (
           <>
             <span className="max-w-[96px] truncate">
@@ -89,20 +78,20 @@ export function UserMenu({
         <div
           role="menu"
           aria-label="User menu"
-          className="absolute right-0 top-[calc(100%+8px)] w-64 rounded-sm bg-white border border-[#0A0A09] shadow-[0_24px_48px_-14px_rgba(10,10,9,0.36)] overflow-hidden z-50 text-[#0E0E0D]"
+          className="absolute right-0 top-[calc(100%+10px)] w-64 rounded-2xl bg-white border-2 border-[#151322] shadow-[6px_6px_0px_#FF3D9A] overflow-hidden z-50 text-[#151322]"
         >
-          <div className="px-4 py-3 border-b border-[#EFEFEB] bg-[#FAF9F7]">
-            <p className="font-display text-sm font-semibold text-[#111111] truncate">
+          <div className="px-4 py-3 border-b border-[#DDD6F6] bg-[#151322] text-white">
+            <p className="font-display text-sm font-extrabold truncate">
               {isGuest ? 'Guest Explorer' : user.displayName}
             </p>
-            <p className="text-xs text-[#575752] truncate">
+            <p className="text-xs text-white/75 truncate">
               {isGuest
                 ? 'Explore freely · sign in to sync lists'
                 : `@${user.handle} · ${user.role.replace('_', ' ')}`}
             </p>
             {!isGuest && user.isDemoSession && (
-              <p className="mt-1 text-[11px] font-medium text-[#9A3412]">
-                Demo preview session (local only)
+              <p className="mt-1 inline-flex items-center rounded-full bg-[#D7FF38] text-[#151322] px-2 py-0.5 font-mono text-[10px] font-bold">
+                DEMO PREVIEW SESSION
               </p>
             )}
           </div>
@@ -112,9 +101,9 @@ export function UserMenu({
               to="/profile"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+              className="min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[#151322] hover:bg-[#F0ECFF] transition-colors"
             >
-              <User className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              <User className="h-4 w-4 text-[#792EFF]" aria-hidden="true" />
               Profile Overview
             </Link>
 
@@ -122,13 +111,13 @@ export function UserMenu({
               to="/profile/saved"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="min-h-[40px] px-3 py-2 rounded-md flex items-center justify-between text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+              className="min-h-[40px] px-3 py-2 rounded-xl flex items-center justify-between text-[#151322] hover:bg-[#F0ECFF] transition-colors"
             >
-              <span className="inline-flex items-center gap-2.5 text-xs font-medium">
-                <Bookmark className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2.5 text-xs font-bold">
+                <Bookmark className="h-4 w-4 text-[#FF3D9A]" aria-hidden="true" />
                 Saved Shops
               </span>
-              <span className="font-mono text-xs text-[#787872] tabular-nums">
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FF3D9A]/15 text-[#BE185D] tabular-nums">
                 {savedShopSlugs.length}
               </span>
             </Link>
@@ -137,9 +126,9 @@ export function UserMenu({
               to="/profile/collections"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+              className="min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[#151322] hover:bg-[#F0ECFF] transition-colors"
             >
-              <FolderOpen className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              <FolderOpen className="h-4 w-4 text-[#245BFF]" aria-hidden="true" />
               My Collections
             </Link>
 
@@ -147,9 +136,9 @@ export function UserMenu({
               to="/profile/checkins"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+              className="min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[#151322] hover:bg-[#F0ECFF] transition-colors"
             >
-              <Camera className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              <Camera className="h-4 w-4 text-[#0E7490]" aria-hidden="true" />
               Check-in Log
             </Link>
 
@@ -157,9 +146,9 @@ export function UserMenu({
               to="/profile/badges"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+              className="min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[#151322] hover:bg-[#F0ECFF] transition-colors"
             >
-              <Plus className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              <Plus className="h-4 w-4 text-[#FF6B24]" aria-hidden="true" />
               Explorer Badges
             </Link>
 
@@ -167,9 +156,9 @@ export function UserMenu({
               to="/profile/settings"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+              className="min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[#151322] hover:bg-[#F0ECFF] transition-colors"
             >
-              <Settings className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+              <Settings className="h-4 w-4 text-[#4A4461]" aria-hidden="true" />
               Account Settings
             </Link>
 
@@ -178,22 +167,22 @@ export function UserMenu({
                 to="/admin"
                 role="menuitem"
                 onClick={() => setOpen(false)}
-                className="min-h-[40px] px-3 py-2 rounded-md flex items-center gap-2.5 text-xs font-medium text-[#111111] hover:bg-[#F3F3EE] transition-colors"
+                className="min-h-[40px] px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[#151322] hover:bg-[#F0ECFF] transition-colors"
               >
-                <Shield className="h-4 w-4 text-[#575752]" aria-hidden="true" />
+                <Shield className="h-4 w-4 text-[#792EFF]" aria-hidden="true" />
                 Admin Control Center
               </Link>
             )}
           </div>
 
-          <div className="p-1.5 border-t border-[#EFEFEB]">
+          <div className="p-2 border-t border-[#DDD6F6] bg-[#F8F7FF]">
             {isGuest ? (
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-2">
                 <Link
                   to="/login"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="min-h-[40px] px-3 py-2 rounded-md bg-[#111111] text-[#F7F7F5] text-xs font-medium inline-flex items-center justify-center gap-1.5 hover:bg-[#2A2A27] transition-colors"
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-[#792EFF] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#621CE6] transition-colors"
                 >
                   <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                   Sign in
@@ -202,7 +191,7 @@ export function UserMenu({
                   to="/register"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="min-h-[40px] px-3 py-2 rounded-md border border-[#D8D8D1] bg-white text-[#111111] text-xs font-medium inline-flex items-center justify-center hover:bg-[#EFEFEB] transition-colors"
+                  className="min-h-[40px] px-3 py-2 rounded-xl border-2 border-[#151322] bg-white text-[#151322] text-xs font-bold inline-flex items-center justify-center hover:bg-[#D7FF38] transition-colors"
                 >
                   Register
                 </Link>
@@ -212,7 +201,7 @@ export function UserMenu({
                 type="button"
                 role="menuitem"
                 onClick={handleSignOut}
-                className="w-full min-h-[40px] px-3 py-2 rounded-md text-xs font-medium text-[#C83E2B] hover:bg-[#FEF2F2] flex items-center gap-2.5 transition-colors cursor-pointer"
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold text-[#BE185D] hover:bg-[#FFEAF4] flex items-center gap-2.5 transition-colors cursor-pointer"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Sign out

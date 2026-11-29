@@ -1,15 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Clock, ExternalLink, MapPin, Navigation, Share2, X } from 'lucide-react';
+import { Bookmark, Clock, ExternalLink, MapPin, Navigation, Share2, Star, X } from 'lucide-react';
 import type { Shop } from '../../types/domain';
 import {
   buildExternalDirectionsUrl,
   computeHcmcOpenStatus,
   formatVndRange,
 } from '../../lib/mapEngine';
+import { getCategoryTheme } from '../../config/designTokens';
 import { useAppState } from '../../hooks/useAppState';
 import { useToast } from '../ui/Toast';
-import { ResilientImage } from '../ui/Primitives';
+import { CategoryBadge, PriceBadge, ResilientImage } from '../ui/Primitives';
 
 interface ShopPreviewPanelProps {
   shop: Shop;
@@ -30,6 +31,7 @@ export function ShopPreviewPanel({
   const primaryPhoto = shop.photos.find((p) => p.isPrimary) ?? shop.photos[0];
   const openStatus = computeHcmcOpenStatus(shop);
   const directionsUrl = buildExternalDirectionsUrl(shop);
+  const catTheme = getCategoryTheme(shop.categorySlug);
 
   const handleShare = async () => {
     const shareUrl = `${window.location.origin}/shop/${shop.slug}`;
@@ -53,30 +55,33 @@ export function ShopPreviewPanel({
     <div className={compact ? 'space-y-2.5' : 'space-y-4'} data-testid="shop-preview-panel">
       <div
         className={`relative ${
-          compact ? 'h-[108px] lg:h-[164px]' : 'aspect-[16/10]'
-        } w-full rounded-sm overflow-hidden bg-[#141413] border border-[#D8D3C8]`}
+          compact ? 'h-[108px] lg:h-[152px]' : 'aspect-[16/10]'
+        } w-full rounded-xl overflow-hidden bg-[#F0ECFF] border-2 border-[#151322]`}
       >
+        <div
+          className="absolute inset-x-0 top-0 h-1.5 z-10"
+          style={{ backgroundColor: catTheme.bg }}
+          aria-hidden="true"
+        />
         <ResilientImage
           src={primaryPhoto?.url}
           alt={primaryPhoto?.alt ?? shop.name}
           fallbackTitle={shop.name}
           className="w-full h-full object-cover"
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent"
-        />
-        {primaryPhoto?.isIllustrative ? (
-          <span className="pointer-events-none absolute bottom-2 left-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-white/85">
-            Illustrative
+        <div className="absolute bottom-2 left-2 z-10 flex items-center gap-1.5">
+          <CategoryBadge categorySlug={shop.categorySlug} label={shop.categoryName} />
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#151322]/90 text-[#D7FF38] border border-white/15 px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums">
+            <Star className="h-3 w-3 fill-[#D7FF38] text-[#D7FF38]" aria-hidden="true" />
+            {shop.ratingAvg.toFixed(1)}
           </span>
-        ) : null}
+        </div>
         {onClose ? (
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${shop.name} preview`}
-            className="absolute top-2 right-2 min-h-[36px] min-w-[36px] rounded-sm bg-[#0A0A09]/85 text-[#F4F1EA] border border-white/15 hover:bg-[#E63B1E] flex items-center justify-center cursor-pointer transition-colors"
+            className="absolute top-2.5 right-2 z-10 min-h-[38px] min-w-[38px] rounded-xl bg-[#151322]/90 text-white border border-white/20 shadow-sm hover:bg-[#FF3D9A] hover:border-[#151322] flex items-center justify-center cursor-pointer transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -84,49 +89,59 @@ export function ShopPreviewPanel({
       </div>
 
       <div>
-        <div className="flex items-center flex-wrap gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A]">
-          <span className="font-semibold text-[#E63B1E]">{shop.categoryName}</span>
-          <span aria-hidden="true">/</span>
-          <span>{shop.district}</span>
-          <span aria-hidden="true">·</span>
-          <span className={openStatus.isOpen ? 'text-[#166534] font-semibold' : 'text-[#7A776F]'}>
+        <div className="flex items-center flex-wrap gap-1.5 text-[11px] font-semibold text-[#4A4461]">
+          <span className="font-mono uppercase tracking-[0.06em] text-[#151322]">
+            {shop.district}
+          </span>
+          <span aria-hidden="true" className="text-[#792EFF]">
+            •
+          </span>
+          <span
+            className={
+              openStatus.isOpen
+                ? 'text-[#15803D] font-bold'
+                : 'text-[#6E6787] font-medium'
+            }
+          >
             {openStatus.label}
           </span>
         </div>
         <h3
-          className={`mt-1 font-display font-extrabold tracking-[-0.025em] text-[#0E0E0D] ${
-            compact ? 'text-lg lg:text-xl leading-tight' : 'text-2xl leading-tight'
+          className={`mt-0.5 font-display font-extrabold tracking-tight text-[#151322] ${
+            compact ? 'text-base lg:text-lg leading-snug' : 'text-xl'
           }`}
         >
           {shop.name}
         </h3>
-        <p className="mt-1 text-xs lg:text-sm text-[#52504A] leading-relaxed line-clamp-2">
+        <p className="mt-0.5 text-xs text-[#4A4461] leading-relaxed line-clamp-2">
           {shop.tagline}
         </p>
       </div>
 
-      <dl className="space-y-1.5 text-xs text-[#52504A] border-y border-[#D8D3C8] py-2.5">
+      <dl className="space-y-1.5 text-xs text-[#4A4461] border-y border-[#DDD6F6] py-2">
         <div className="flex items-start gap-2">
-          <MapPin className="h-3.5 w-3.5 text-[#E63B1E] shrink-0 mt-0.5" aria-hidden="true" />
-          <dd className="text-[#0E0E0D] font-medium line-clamp-1">{shop.address}</dd>
+          <MapPin className="h-3.5 w-3.5 text-[#792EFF] shrink-0 mt-0.5" aria-hidden="true" />
+          <dd className="text-[#151322] font-medium line-clamp-1">{shop.address}</dd>
         </div>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Clock className="h-3.5 w-3.5 text-[#0E0E0D] shrink-0" aria-hidden="true" />
-            <dd className="truncate">{openStatus.todayHoursText}</dd>
+            <Clock className="h-3.5 w-3.5 text-[#245BFF] shrink-0" aria-hidden="true" />
+            <dd className="truncate font-medium">{openStatus.todayHoursText}</dd>
           </div>
-          <dd className="font-mono tabular-nums font-semibold text-[#0E0E0D] shrink-0">
-            {formatVndRange(shop.priceMinVnd, shop.priceMaxVnd)}
+          <dd className="shrink-0">
+            <PriceBadge tone="tangerine">
+              {formatVndRange(shop.priceMinVnd, shop.priceMaxVnd)}
+            </PriceBadge>
           </dd>
         </div>
       </dl>
 
-      <div className="flex flex-nowrap items-center gap-1.5">
+      <div className="flex flex-nowrap items-center gap-1.5 pt-0.5">
         <Link
           to={`/shop/${shop.slug}`}
           state={fromMap ? { fromMap: true } : undefined}
           data-control="MAP-SHOP-DETAIL"
-          className="flex-1 min-h-[44px] inline-flex items-center justify-center px-3 py-2 rounded-sm bg-[#0A0A09] text-[#F4F1EA] font-mono text-[11px] uppercase tracking-[0.12em] font-semibold hover:bg-[#E63B1E] transition-colors whitespace-nowrap"
+          className="flex-1 min-h-[44px] inline-flex items-center justify-center px-3 py-2 rounded-xl bg-[#792EFF] text-white border-2 border-[#151322] shadow-[2px_2px_0px_#151322] text-xs lg:text-sm font-bold hover:bg-[#621CE6] active:translate-y-px transition-all whitespace-nowrap"
         >
           View Profile
         </Link>
@@ -135,19 +150,19 @@ export function ShopPreviewPanel({
           target="_blank"
           rel="noopener noreferrer"
           data-control="MAP-DIRECTIONS"
-          className="min-h-[44px] inline-flex items-center justify-center gap-1 px-3 py-2 rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-[#0E0E0D] hover:border-[#0A0A09] hover:bg-white transition-colors whitespace-nowrap shrink-0"
+          className="min-h-[44px] inline-flex items-center justify-center gap-1 px-2.5 lg:px-3 py-2 rounded-xl border-2 border-[#151322] bg-[#245BFF] text-xs lg:text-sm font-bold text-white shadow-[2px_2px_0px_#151322] hover:bg-[#1A49DB] transition-colors whitespace-nowrap shrink-0"
         >
-          <Navigation className="h-3.5 w-3.5 text-[#E63B1E]" aria-hidden="true" />
+          <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
           Directions
-          <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />
+          <ExternalLink className="h-3 w-3 opacity-80 hidden sm:inline" aria-hidden="true" />
         </a>
         <button
           type="button"
           onClick={handleShare}
           aria-label={`Share ${shop.name}`}
-          className="min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-sm border border-[#D8D3C8] bg-white hover:border-[#0A0A09] cursor-pointer shrink-0 transition-colors"
+          className="min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-xl border-2 border-[#151322] bg-white text-[#151322] hover:bg-[#20DFFF] cursor-pointer transition-colors shrink-0"
         >
-          <Share2 className="h-4 w-4 text-[#0E0E0D]" aria-hidden="true" />
+          <Share2 className="h-4 w-4" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -157,10 +172,14 @@ export function ShopPreviewPanel({
           }}
           aria-label={isSaved ? `Unsave ${shop.name}` : `Save ${shop.name}`}
           aria-pressed={isSaved}
-          className="min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-sm border border-[#D8D3C8] bg-white hover:border-[#0A0A09] cursor-pointer shrink-0 transition-colors"
+          className={`min-h-[44px] min-w-[42px] inline-flex items-center justify-center rounded-xl border-2 border-[#151322] cursor-pointer transition-colors shrink-0 ${
+            isSaved
+              ? 'bg-[#FF3D9A] text-white'
+              : 'bg-white text-[#151322] hover:bg-[#FFEAF4] hover:text-[#FF3D9A]'
+          }`}
         >
           <Bookmark
-            className={`h-4 w-4 ${isSaved ? 'fill-[#E63B1E] text-[#E63B1E]' : 'text-[#0E0E0D]'}`}
+            className={`h-4 w-4 ${isSaved ? 'fill-white text-white' : ''}`}
             aria-hidden="true"
           />
         </button>

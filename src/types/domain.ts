@@ -73,7 +73,6 @@ export interface ShopPhoto {
   alt: string;
   caption?: string;
   isPrimary: boolean;
-  isIllustrative?: boolean;
 }
 
 export interface Shop {

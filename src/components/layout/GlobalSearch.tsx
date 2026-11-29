@@ -17,24 +17,42 @@ import {
 
 interface GlobalSearchProps {
   variant?: 'desktop' | 'mobile' | 'hero';
-  tone?: 'light' | 'dark';
   autoFocus?: boolean;
   placeholder?: string;
   onNavigateComplete?: () => void;
 }
 
 function SuggestionIcon({ kind }: { kind: SearchSuggestionKind }) {
-  if (kind === 'shop') return <Store className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
-  if (kind === 'area') return <MapPin className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
-  if (kind === 'collection') {
-    return <FolderOpen className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
+  if (kind === 'shop') {
+    return (
+      <span className="h-7 w-7 rounded-lg bg-[#792EFF]/12 text-[#792EFF] flex items-center justify-center shrink-0">
+        <Store className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+    );
   }
-  return <Compass className="h-4 w-4 text-[#52504A] shrink-0" aria-hidden="true" />;
+  if (kind === 'area') {
+    return (
+      <span className="h-7 w-7 rounded-lg bg-[#20DFFF]/20 text-[#0E7490] flex items-center justify-center shrink-0">
+        <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (kind === 'collection') {
+    return (
+      <span className="h-7 w-7 rounded-lg bg-[#FF3D9A]/15 text-[#FF3D9A] flex items-center justify-center shrink-0">
+        <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span className="h-7 w-7 rounded-lg bg-[#FF6B24]/15 text-[#FF6B24] flex items-center justify-center shrink-0">
+      <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+    </span>
+  );
 }
 
 export function GlobalSearch({
   variant = 'desktop',
-  tone = 'light',
   autoFocus = false,
   placeholder,
   onNavigateComplete,
@@ -154,36 +172,29 @@ export function GlobalSearch({
 
   const isDesktop = variant === 'desktop';
   const isHero = variant === 'hero';
-  const isDark = tone === 'dark';
   const effectivePlaceholder =
     placeholder ??
-    (isHero
-      ? 'Search vintage, Thảo Điền, District 1, workwear, denim…'
-      : 'Search shops, districts…');
+    (isHero ? 'Find vintage, thrift, streetwear, sneakers...' : 'Search Saigon shops...');
 
   return (
     <div
       ref={containerRef}
       className={
         isDesktop
-          ? 'relative w-full max-w-[220px] xl:max-w-[250px]'
+          ? 'relative w-full max-w-[210px] xl:max-w-[250px]'
           : isHero
-            ? 'relative w-full'
+            ? 'relative w-full max-w-xl'
             : 'relative w-full'
       }
     >
       <label htmlFor={inputId} className="sr-only">
         Search Saigon shops, styles, or districts
       </label>
-      <div className={`relative flex items-center ${isHero ? 'gap-0' : 'gap-2'}`}>
+      <div className="relative flex items-center gap-2">
         <div className="relative flex-1 flex items-center">
           <Search
             className={`h-4 w-4 absolute left-3.5 pointer-events-none ${
-              isHero && isDark
-                ? 'text-white/55'
-                : isDesktop && isDark
-                  ? 'text-white/50'
-                  : 'text-[#7A776F]'
+              isDesktop ? 'text-[#D7FF38]' : 'text-[#792EFF]'
             }`}
             aria-hidden="true"
           />
@@ -207,16 +218,12 @@ export function GlobalSearch({
             }}
             onKeyDown={handleKeyDown}
             placeholder={effectivePlaceholder}
-            className={`w-full border transition-colors ${
+            className={`w-full transition-all focus-visible:outline-none ${
               isDesktop
-                ? isDark
-                  ? 'h-9 rounded-sm pl-9 pr-8 text-xs bg-white/8 border-white/18 text-[#F4F1EA] placeholder:text-white/45 focus-visible:border-white/60'
-                  : 'h-9 rounded-sm pl-9 pr-8 text-xs bg-white border-[#D8D3C8] text-[#0E0E0D] placeholder:text-[#7A776F] focus-visible:border-[#0A0A09]'
+                ? 'h-10 pl-10 pr-8 rounded-xl border border-white/20 bg-[#211D31] text-white placeholder:text-white/55 text-xs focus-visible:border-[#20DFFF] focus-visible:ring-2 focus-visible:ring-[#20DFFF]/30'
                 : isHero
-                  ? isDark
-                    ? 'min-h-[54px] rounded-l-sm rounded-r-none pl-11 pr-10 text-sm bg-[#141413]/90 backdrop-blur-md border-white/25 border-r-0 text-[#F4F1EA] placeholder:text-white/50 focus-visible:border-[#E63B1E]'
-                    : 'min-h-[54px] rounded-l-sm rounded-r-none pl-11 pr-10 text-sm bg-[#F4F1EA] border-[#0A0A09] border-r-0 text-[#0E0E0D] placeholder:text-[#7A776F] focus-visible:border-[#E63B1E]'
-                  : 'min-h-[46px] rounded-sm pl-10 pr-11 text-sm bg-white border-[#D8D3C8] text-[#0E0E0D] placeholder:text-[#7A776F] focus-visible:border-[#0A0A09]'
+                  ? 'min-h-[54px] pl-11 pr-10 rounded-2xl border-2 border-[#151322] bg-white text-[#151322] placeholder:text-[#6E6787] text-sm font-medium shadow-[4px_4px_0px_#151322] focus-visible:border-[#245BFF] focus-visible:ring-4 focus-visible:ring-[#D7FF38]/60'
+                  : 'min-h-[48px] pl-11 pr-11 rounded-2xl border-2 border-[#151322] bg-white text-[#151322] placeholder:text-[#6E6787] text-sm font-medium focus-visible:border-[#245BFF] focus-visible:ring-4 focus-visible:ring-[#245BFF]/20'
             }`}
           />
           {hasQuery && (
@@ -224,12 +231,10 @@ export function GlobalSearch({
               type="button"
               onClick={handleClear}
               aria-label="Clear search"
-              className={`absolute right-1.5 flex items-center justify-center rounded-sm transition-colors cursor-pointer ${
-                isDesktop ? 'h-7 w-7' : 'h-10 w-10'
-              } ${
-                isDark
-                  ? 'text-white/70 hover:text-white hover:bg-white/10'
-                  : 'text-[#52504A] hover:text-[#0E0E0D] hover:bg-[#EAE6DC]'
+              className={`absolute right-1 flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                isDesktop
+                  ? 'h-8 w-8 text-white/70 hover:text-white hover:bg-white/10'
+                  : 'h-10 w-10 text-[#4A4461] hover:text-[#151322] hover:bg-[#F0ECFF]'
               }`}
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -241,9 +246,9 @@ export function GlobalSearch({
           <button
             type="button"
             onClick={() => submitFreeSearch()}
-            className="min-h-[54px] px-5 sm:px-7 rounded-r-sm rounded-l-none bg-[#E63B1E] text-white font-mono text-xs uppercase tracking-[0.14em] font-semibold hover:bg-[#C72E14] transition-colors whitespace-nowrap shrink-0 cursor-pointer border border-[#E63B1E]"
+            className="min-h-[54px] px-5 rounded-2xl bg-[#D7FF38] text-[#151322] border-2 border-[#151322] shadow-[4px_4px_0px_#151322] font-display text-sm font-extrabold uppercase tracking-[0.04em] hover:bg-[#C6F01E] hover:-translate-y-0.5 active:translate-y-0 transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Search
+            Find
           </button>
         )}
       </div>
@@ -252,30 +257,30 @@ export function GlobalSearch({
         <div
           className={
             isDesktop
-              ? 'absolute right-0 top-[calc(100%+8px)] w-[370px] rounded-sm bg-[#F4F1EA] border border-[#0A0A09] shadow-[0_24px_48px_-14px_rgba(10,10,9,0.42)] overflow-hidden z-50 text-[#0E0E0D]'
+              ? 'absolute right-0 top-[calc(100%+10px)] w-[370px] rounded-2xl bg-white border-2 border-[#151322] shadow-[6px_6px_0px_#792EFF] overflow-hidden z-50 text-[#151322]'
               : isHero
-                ? 'absolute left-0 right-0 top-[calc(100%+6px)] rounded-sm bg-[#F4F1EA] border border-[#0A0A09] shadow-[0_24px_48px_-14px_rgba(10,10,9,0.52)] overflow-hidden z-40 text-[#0E0E0D]'
-                : 'mt-3 rounded-sm bg-white border border-[#D8D3C8] overflow-hidden text-[#0E0E0D]'
+                ? 'absolute left-0 right-0 top-[calc(100%+10px)] rounded-2xl bg-white border-2 border-[#151322] shadow-[6px_6px_0px_#151322] overflow-hidden z-40 text-[#151322]'
+                : 'mt-3 rounded-2xl bg-white border-2 border-[#151322] overflow-hidden text-[#151322]'
           }
         >
           {!hasQuery && recentSearches.length > 0 && (
-            <div className="border-b border-[#D8D3C8]">
-              <div className="px-3.5 py-2 bg-[#EAE6DC] flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A]">
+            <div className="border-b border-[#DDD6F6]">
+              <div className="px-3.5 py-2 bg-[#F8F7FF] flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.06em] text-[#4A4461]">
                 <span>Recent searches</span>
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setRecentSearches(clearRecentSearches())}
-                  className="text-[#E63B1E] hover:underline font-semibold cursor-pointer"
+                  className="text-[#FF3D9A] hover:underline font-bold cursor-pointer"
                 >
                   Clear all
                 </button>
               </div>
-              <div className="px-3 py-2 flex flex-wrap gap-1.5 bg-white">
+              <div className="px-3 py-2 flex flex-wrap gap-1.5">
                 {recentSearches.map((term) => (
                   <div
                     key={term}
-                    className="inline-flex items-center rounded-sm border border-[#D8D3C8] bg-[#F4F1EA] text-xs text-[#0E0E0D]"
+                    className="inline-flex items-center rounded-full border border-[#792EFF]/30 bg-[#F0ECFF] text-xs font-medium text-[#151322]"
                   >
                     <button
                       type="button"
@@ -284,9 +289,9 @@ export function GlobalSearch({
                         setQuery(term);
                         submitFreeSearch(term);
                       }}
-                      className="min-h-[32px] pl-2.5 pr-1.5 inline-flex items-center gap-1.5 hover:text-[#E63B1E] cursor-pointer"
+                      className="min-h-[32px] pl-2.5 pr-1.5 inline-flex items-center gap-1.5 hover:text-[#792EFF] cursor-pointer"
                     >
-                      <Clock className="h-3 w-3 text-[#7A776F]" aria-hidden="true" />
+                      <Clock className="h-3 w-3 text-[#792EFF]" aria-hidden="true" />
                       <span>{term}</span>
                     </button>
                     <button
@@ -294,7 +299,7 @@ export function GlobalSearch({
                       aria-label={`Remove recent search ${term}`}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => setRecentSearches(removeRecentSearch(term))}
-                      className="min-h-[32px] px-1.5 text-[#7A776F] hover:text-[#0E0E0D] cursor-pointer"
+                      className="min-h-[32px] px-1.5 text-[#6E6787] hover:text-[#FF3D9A] cursor-pointer"
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -304,24 +309,26 @@ export function GlobalSearch({
             </div>
           )}
 
-          <div className="px-3.5 py-2 border-b border-[#D8D3C8] bg-[#EAE6DC] flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-[#52504A]">
-            <span>{hasQuery ? `Matches for “${query.trim()}”` : 'Popular in Ho Chi Minh City'}</span>
-            <span>↑↓ · Enter</span>
+          <div className="px-3.5 py-2 border-b border-[#DDD6F6] bg-[#F8F7FF] flex items-center justify-between text-[11px] font-mono text-[#4A4461]">
+            <span className="truncate pr-2">
+              {hasQuery ? `Matches for “${query.trim()}”` : 'Popular in Saigon'}
+            </span>
+            <span className="shrink-0 text-[#792EFF] font-bold">↑↓ · Enter</span>
           </div>
 
           {isNoResult ? (
-            <div className="p-5 bg-white text-center space-y-3" role="status" aria-live="polite">
-              <p className="font-display text-sm font-bold text-[#0E0E0D]">
+            <div className="p-5 text-center space-y-3" role="status" aria-live="polite">
+              <p className="font-display text-sm font-extrabold text-[#151322]">
                 No Saigon matches for “{query.trim()}”
               </p>
-              <p className="text-xs text-[#52504A]">
-                Try District 1, Thảo Điền, vintage, thrift, or denim.
+              <p className="text-xs text-[#4A4461]">
+                Try District 1, Thảo Điền, vintage, thrift, streetwear, or denim.
               </p>
               <div className="flex items-center justify-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-sm border border-[#D8D3C8] bg-white text-xs font-medium text-[#0E0E0D] hover:border-[#0A0A09] cursor-pointer"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-[#151322] bg-white text-xs font-bold text-[#151322] hover:bg-[#F0ECFF] cursor-pointer"
                 >
                   Reset search
                 </button>
@@ -332,7 +339,7 @@ export function GlobalSearch({
                     navigate('/discover');
                     onNavigateComplete?.();
                   }}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-sm bg-[#0A0A09] text-[#F4F1EA] text-xs font-medium hover:bg-[#E63B1E] cursor-pointer"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-[#792EFF] text-white text-xs font-bold hover:bg-[#621CE6] cursor-pointer"
                 >
                   Browse all shops
                 </button>
@@ -344,7 +351,7 @@ export function GlobalSearch({
                 id={listboxId}
                 role="listbox"
                 aria-label="Search suggestions"
-                className="divide-y divide-[#E4E0D6] bg-white max-h-[320px] overflow-y-auto overscroll-contain"
+                className="divide-y divide-[#F0ECFF] max-h-[320px] overflow-y-auto overscroll-contain"
               >
                 {suggestions.map((item, idx) => {
                   const isSelected = idx === activeIndex;
@@ -358,18 +365,18 @@ export function GlobalSearch({
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => selectSuggestion(item)}
                       className={`px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                        isSelected ? 'bg-[#EAE6DC]' : 'hover:bg-[#F4F1EA]'
+                        isSelected ? 'bg-[#F0ECFF]' : 'hover:bg-[#F8F7FF]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <SuggestionIcon kind={item.kind} />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#0E0E0D] truncate">{item.label}</p>
-                          <p className="text-xs text-[#52504A] truncate">{item.subtitle}</p>
+                          <p className="text-sm font-bold text-[#151322] truncate">{item.label}</p>
+                          <p className="text-xs text-[#4A4461] truncate">{item.subtitle}</p>
                         </div>
                       </div>
                       {item.meta && (
-                        <span className="font-mono text-[11px] text-[#7A776F] tabular-nums whitespace-nowrap shrink-0">
+                        <span className="font-mono text-[11px] font-bold text-[#792EFF] tabular-nums whitespace-nowrap shrink-0">
                           {item.meta}
                         </span>
                       )}
@@ -378,18 +385,18 @@ export function GlobalSearch({
                 })}
               </ul>
 
-              <div className="border-t border-[#D8D3C8] bg-[#EAE6DC] p-2">
+              <div className="border-t border-[#DDD6F6] bg-[#F8F7FF] p-2">
                 <button
                   type="button"
                   onClick={() => submitFreeSearch()}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-sm text-xs font-semibold text-[#0E0E0D] hover:bg-white flex items-center justify-between transition-colors cursor-pointer"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold text-[#151322] hover:bg-[#D7FF38] flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <span>
                     {hasQuery
                       ? `Explore results for “${query.trim()}”`
-                      : 'Open full Saigon discovery index'}
+                      : 'Explore full Saigon discovery directory'}
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#E63B1E]" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </button>
               </div>
             </>

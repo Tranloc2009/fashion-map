@@ -14,8 +14,8 @@ interface DraggableBottomSheetProps {
 
 const SNAP_HEIGHT_CLASS: Record<BottomSheetSnap, string> = {
   peek: 'h-[78px]',
-  half: 'h-[54dvh]',
-  full: 'h-[78dvh]',
+  half: 'h-[56dvh]',
+  full: 'h-[80dvh]',
 };
 
 /**
@@ -92,7 +92,7 @@ export function DraggableBottomSheet({
       style={{
         transform: dragOffsetY !== 0 ? `translate3d(0, ${dragOffsetY}px, 0)` : undefined,
       }}
-      className={`lg:hidden fixed left-0 right-0 bottom-[60px] z-30 bg-[#F4F1EA] border-t-2 border-[#0A0A09] rounded-t-xl shadow-[0_-12px_32px_rgba(10,10,9,0.28)] flex flex-col overflow-hidden ${
+      className={`lg:hidden fixed left-0 right-0 bottom-[60px] z-30 bg-white border-t-2 border-x-2 border-[#151322] rounded-t-3xl shadow-[0_-10px_32px_rgba(21,19,34,0.24)] flex flex-col overflow-hidden ${
         SNAP_HEIGHT_CLASS[snap]
       } ${isDragging ? '' : 'transition-[height,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]'}`}
     >
@@ -102,10 +102,10 @@ export function DraggableBottomSheet({
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
-        className="shrink-0 select-none touch-none border-b border-[#D8D3C8] bg-[#F4F1EA] px-4 pt-2 pb-2.5 cursor-grab active:cursor-grabbing"
+        className="shrink-0 select-none touch-none border-b border-[#DDD6F6] bg-white px-4 pt-2 pb-2.5 cursor-grab active:cursor-grabbing"
       >
         <div className="flex justify-center pb-1.5">
-          <span className="h-1 w-10 rounded-full bg-[#0A0A09]/35" aria-hidden="true" />
+          <span className="h-1.5 w-12 rounded-full bg-[#792EFF]/45" aria-hidden="true" />
         </div>
         <div className="flex items-center justify-between gap-2">
           <button
@@ -122,16 +122,12 @@ export function DraggableBottomSheet({
             className="flex-1 min-h-[44px] -my-2 flex items-center justify-between gap-2 text-left cursor-pointer"
           >
             <div className="min-w-0">
-              <p className="font-display text-sm font-extrabold tracking-[-0.02em] text-[#0E0E0D] truncate">
-                {title}
-              </p>
+              <p className="font-display text-sm font-extrabold text-[#151322] truncate">{title}</p>
               {subtitle ? (
-                <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#52504A] truncate">
-                  {subtitle}
-                </p>
+                <p className="text-[11px] font-medium text-[#4A4461] truncate">{subtitle}</p>
               ) : null}
             </div>
-            <span className="h-8 w-8 rounded-sm bg-[#0A0A09] text-[#F4F1EA] flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-xl bg-[#F0ECFF] border border-[#151322]/15 text-[#792EFF] flex items-center justify-center shrink-0">
               {snap === 'full' ? (
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
               ) : (
@@ -145,7 +141,7 @@ export function DraggableBottomSheet({
               type="button"
               onClick={onCloseSelection}
               aria-label="Close selected shop preview"
-              className="min-h-[44px] min-w-[44px] -my-2 -mr-1.5 flex items-center justify-center rounded-sm text-[#52504A] hover:text-[#0E0E0D] hover:bg-[#EAE6DC] cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] -my-2 -mr-1.5 flex items-center justify-center rounded-xl text-[#4A4461] hover:text-[#FF3D9A] hover:bg-[#FFEAF4] cursor-pointer shrink-0 transition-colors"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -155,7 +151,7 @@ export function DraggableBottomSheet({
 
       {/* Scrollable Sheet Body */}
       {snap !== 'peek' ? (
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-white px-4 py-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3">
           {children}
         </div>
       ) : null}

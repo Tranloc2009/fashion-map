@@ -191,26 +191,6 @@ export function formatShortLocationCue(address: string, district: string): strin
   return parts[0];
 }
 
-export type BudgetTierKey = 'under-100k' | 'under-200k' | 'under-500k';
-
-const BUDGET_TIER_MAX_VND: Record<BudgetTierKey, number> = {
-  'under-100k': 100_000,
-  'under-200k': 200_000,
-  'under-500k': 500_000,
-};
-
-export function selectBudgetTierShops(
-  shops: Shop[],
-  tier: BudgetTierKey,
-  limit = 4
-): Shop[] {
-  const maxStartVnd = BUDGET_TIER_MAX_VND[tier];
-  return [...shops]
-    .filter((shop) => !shop.priceUnknown && shop.priceMinVnd <= maxStartVnd)
-    .sort((a, b) => a.priceMinVnd - b.priceMinVnd || a.priceMaxVnd - b.priceMaxVnd)
-    .slice(0, limit);
-}
-
 export function selectBudgetHunterShops(shops: Shop[], limit = 3): Shop[] {
   const budgetPool = shops.filter((s) => s.priceTier === 'budget' || s.priceMinVnd <= 280_000);
   const source = budgetPool.length >= limit ? budgetPool : shops;

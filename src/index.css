@@ -8,28 +8,37 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-obsidian: #0A0A09;
-  --color-obsidian-surface: #141413;
-  --color-obsidian-border: #262623;
-  --color-canvas: #F4F1EA;
-  --color-surface: #FFFFFF;
-  --color-surface-muted: #EAE6DC;
-  --color-ink: #0E0E0D;
-  --color-ink-muted: #52504A;
-  --color-ink-subtle: #7A776F;
-  --color-hairline: #D8D3C8;
-  --color-accent: #E63B1E;
-  --color-accent-hover: #C72E14;
-  --color-cobalt: #1D4ED8;
+  /* Dopamine Fashion Universe Core Palette */
+  --color-electric-purple: #792EFF;
+  --color-hot-pink: #FF3D9A;
+  --color-electric-blue: #245BFF;
+  --color-tangerine: #FF6B24;
+  --color-acid-lime: #D7FF38;
+  --color-cyber-cyan: #20DFFF;
+  --color-violet: #B34DFF;
+  --color-deep-black: #151322;
+  --color-dark-surface: #211D31;
 
-  /* Semantic aliases mapped to LOCALFIT V2 tokens for installed Magic UI components */
+  /* Semantic App Surfaces mapped to Dopamine Neutrals */
+  --color-canvas: #F8F7FF;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F0ECFF;
+  --color-ink: #151322;
+  --color-ink-muted: #4A4461;
+  --color-ink-subtle: #6E6787;
+  --color-hairline: #DDD6F6;
+  --color-accent: #792EFF;
+  --color-accent-hover: #621CE6;
+  --color-cobalt: #245BFF;
+
+  /* Semantic aliases for installed Magic UI components */
   --color-background: #FFFFFF;
-  --color-foreground: #0E0E0D;
-  --color-border: #D8D3C8;
-  --color-input: #CFC9BC;
-  --color-primary-foreground: #F4F1EA;
-  --color-accent-foreground: #0E0E0D;
-  --color-muted-foreground: #52504A;
+  --color-foreground: #151322;
+  --color-border: #DDD6F6;
+  --color-input: #CFC5F2;
+  --color-primary-foreground: #FFFFFF;
+  --color-accent-foreground: #151322;
+  --color-muted-foreground: #4A4461;
 }
 
 @layer base {
@@ -38,7 +47,7 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     scroll-behavior: smooth;
-    -webkit-tap-highlight-color: rgba(10, 10, 9, 0.1);
+    -webkit-tap-highlight-color: rgba(121, 46, 255, 0.14);
   }
 
   @media (pointer: fine) {
@@ -58,7 +67,7 @@
   }
 
   :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid #245BFF;
     outline-offset: 2px;
   }
 }
@@ -80,37 +89,72 @@
   display: none;
 }
 
-/* Smooth editorial marquee for Category Discovery */
-@keyframes localfit-marquee {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
+/* Dopamine Signature Gradients */
+.bg-dopamine-purple-pink {
+  background: linear-gradient(135deg, #792EFF 0%, #FF3D9A 100%);
 }
 
-.animate-localfit-marquee {
-  animation: localfit-marquee 38s linear infinite;
-  will-change: transform;
+.bg-dopamine-blue-cyan {
+  background: linear-gradient(135deg, #245BFF 0%, #20DFFF 100%);
 }
 
-.group\/marquee:hover .animate-localfit-marquee,
-.group\/marquee:focus-within .animate-localfit-marquee {
-  animation-play-state: paused;
+.bg-dopamine-orange-pink {
+  background: linear-gradient(135deg, #FF6B24 0%, #FF3D9A 100%);
 }
 
-/* Editorial MapLibre overrides */
+.bg-dopamine-purple-blue {
+  background: linear-gradient(135deg, #B34DFF 0%, #245BFF 100%);
+}
+
+.bg-dopamine-lime-orange {
+  background: linear-gradient(135deg, #D7FF38 0%, #FFB52E 100%);
+}
+
+/* Colored Dopamine Elevation Shadows */
+.shadow-dopamine-purple {
+  box-shadow: 0 12px 32px rgba(121, 46, 255, 0.20);
+}
+
+.shadow-dopamine-pink {
+  box-shadow: 0 12px 32px rgba(255, 61, 154, 0.20);
+}
+
+.shadow-dopamine-blue {
+  box-shadow: 0 12px 32px rgba(36, 91, 255, 0.18);
+}
+
+.shadow-brutal {
+  box-shadow: 4px 4px 0px #151322;
+}
+
+.shadow-brutal-lg {
+  box-shadow: 6px 6px 0px #151322;
+}
+
+.shadow-brutal-lime {
+  box-shadow: 5px 5px 0px #D7FF38;
+}
+
+.shadow-brutal-pink {
+  box-shadow: 5px 5px 0px #FF3D9A;
+}
+
+.shadow-brutal-cyan {
+  box-shadow: 5px 5px 0px #20DFFF;
+}
+
+/* Dopamine MapLibre overrides */
 .maplibregl-ctrl-group {
-  border-radius: 0.25rem !important;
-  box-shadow: 0 8px 24px -10px rgba(10, 10, 9, 0.35) !important;
-  border: 1px solid #D8D3C8 !important;
+  border-radius: 0.75rem !important;
+  box-shadow: 0 8px 24px rgba(21, 19, 34, 0.16) !important;
+  border: 2px solid #151322 !important;
   overflow: hidden;
 }
 
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
-  background: rgba(244, 241, 234, 0.88) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #151322 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -119,9 +163,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-  .animate-localfit-marquee {
-    animation: none !important;
   }
 }
 
@@ -133,60 +174,57 @@
   transition-duration: 0.01ms !important;
 }
 
-[data-reduced-motion="true"] .animate-localfit-marquee {
-  animation: none !important;
-}
-
 @theme inline {
   --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
   --animate-spin-around: spin-around calc(var(--speed) * 2) infinite linear;
-  --animate-rainbow: rainbow var(--speed, 2s) infinite linear;
+  --animate-rainbow: rainbow var(--speed, 2.8s) infinite linear;
   --color-color-5: var(--color-5);
   --color-color-4: var(--color-4);
   --color-color-3: var(--color-3);
   --color-color-2: var(--color-2);
   --color-color-1: var(--color-1);
   @keyframes shimmer-slide {
-  to {
-    transform: translate(calc(100cqw - 100%), 0);
+    to {
+      transform: translate(calc(100cqw - 100%), 0);
     }
   }
   @keyframes spin-around {
-  0% {
-    transform: translateZ(0) rotate(0);
+    0% {
+      transform: translateZ(0) rotate(0);
     }
-  15%, 35% {
-    transform: translateZ(0) rotate(90deg);
+    15%, 35% {
+      transform: translateZ(0) rotate(90deg);
     }
-  65%, 85% {
-    transform: translateZ(0) rotate(270deg);
+    65%, 85% {
+      transform: translateZ(0) rotate(270deg);
     }
-  100% {
-    transform: translateZ(0) rotate(360deg);
+    100% {
+      transform: translateZ(0) rotate(360deg);
     }
   }
   @keyframes rainbow {
-  0% {
-    background-position: 0%;
+    0% {
+      background-position: 0% 50%;
     }
-  100% {
-    background-position: 200%;
+    100% {
+      background-position: 200% 50%;
     }
   }
 }
 
 :root {
-  --color-1: oklch(66.2% 0.225 25.9);
-  --color-2: oklch(60.4% 0.26 302);
-  --color-3: oklch(69.6% 0.165 251);
-  --color-4: oklch(80.2% 0.134 225);
-  --color-5: oklch(90.7% 0.231 133);
+  /* Vivid Dopamine 5-stop rainbow spectrum for Magic UI RainbowButton */
+  --color-1: #FF3D9A;
+  --color-2: #FF6B24;
+  --color-3: #D7FF38;
+  --color-4: #20DFFF;
+  --color-5: #792EFF;
 }
 
 .dark {
-  --color-1: oklch(66.2% 0.225 25.9);
-  --color-2: oklch(60.4% 0.26 302);
-  --color-3: oklch(69.6% 0.165 251);
-  --color-4: oklch(80.2% 0.134 225);
-  --color-5: oklch(90.7% 0.231 133);
+  --color-1: #FF3D9A;
+  --color-2: #FF6B24;
+  --color-3: #D7FF38;
+  --color-4: #20DFFF;
+  --color-5: #792EFF;
 }
