@@ -477,7 +477,7 @@ export function HomePage() {
                   data-testid="hero-explore-saigon"
                 >
                   <MapIcon className="h-4 w-4 text-[#D7FF38]" aria-hidden="true" />
-                  EXPLORE SAIGON
+                  EXPLORE MAP
                 </RainbowButton>
 
                 <ShimmerButton

@@ -107,12 +107,21 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-async function createApp() {
-  const env = getServerEnv();
+export interface CreateAppOptions {
+  rawEnv?: NodeJS.ProcessEnv;
+  disableVite?: boolean;
+}
+
+export async function createApp(options: CreateAppOptions = {}) {
+  const rawEnv = options.rawEnv ?? process.env;
+  const env = getServerEnv(rawEnv);
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '4mb' }));
+  if (env.NODE_ENV === 'production' || rawEnv.LOCALFIT_SCOUT_MODE === 'production') {
+    app.set('trust proxy', 1);
+  }
+  app.use(express.json({ limit: '6mb' }));
 
   // In-memory runtime stores for UI/UX preview while external Supabase is paused
   const shopsStore: Shop[] = HCMC_SHOPS.map((s) => ({
@@ -122,8 +131,31 @@ async function createApp() {
     priceObservations: [...s.priceObservations],
     styleSlugs: [...s.styleSlugs],
   }));
-  const scoutInbox = createScoutInbox(shopsStore);
-  if (scoutInbox) app.use('/api/scout', scoutInbox.router);
+  const scoutInbox = createScoutInbox(shopsStore, rawEnv);
+  if (scoutInbox) {
+    app.use('/api/scout', scoutInbox.router);
+  } else {
+    app.get('/api/scout/status', (_req, res) => {
+      res.json({
+        enabled: false,
+        mode: 'disabled',
+        requireHttps: false,
+        trustedEndpointsConfigured: false,
+        trustedMediaHostsConfigured: false,
+        localKeyAllowed: false,
+        staffSetupRequired: false,
+        connectionStatus: 'offline_catalog_ready',
+        lastScoutHeartbeatAt: null,
+        lastSyncAt: null,
+        counts: { pending: 0, published: 0, rejected: 0, retryQueued: 0 },
+      });
+    });
+    app.all('/api/scout/*', (_req, res) => {
+      res.status(503).json({
+        error: 'Scout synchronization is not configured on this LOCALFIT instance.',
+      });
+    });
+  }
   const campaignsStore: Campaign[] = [
     ...HCMC_CAMPAIGNS.map((c) => ({ ...c })),
     {
@@ -1067,9 +1099,6 @@ async function createApp() {
 
   app.patch('/api/admin/shops/:slug', (req, res) => {
     if (!assertAdminWrite(req, res)) return;
-    if (scoutInbox?.publishedSlugs.has(req.params.slug)) {
-      return res.status(409).json({ error: 'Hồ sơ Scout đã đăng được lưu riêng trong bản thử.' });
-    }
     const shop = shopsStore.find((s) => s.slug === req.params.slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -1096,15 +1125,13 @@ async function createApp() {
     shop.instagramHandle = parsed.data.instagramHandle || undefined;
     shop.isVerified = parsed.data.isVerified;
     shop.updatedAt = new Date().toISOString().slice(0, 10);
+    scoutInbox?.syncPublishedShopUpdate(shop);
 
     res.json({ shop });
   });
 
   app.post('/api/admin/shops/:slug/status', (req, res) => {
     if (!assertAdminWrite(req, res)) return;
-    if (scoutInbox?.publishedSlugs.has(req.params.slug)) {
-      return res.status(409).json({ error: 'Hồ sơ Scout đã đăng được lưu riêng trong bản thử.' });
-    }
     const shop = shopsStore.find((s) => s.slug === req.params.slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -1117,6 +1144,7 @@ async function createApp() {
     }
     shop.status = nextStatus;
     shop.updatedAt = new Date().toISOString().slice(0, 10);
+    scoutInbox?.syncPublishedShopUpdate(shop);
     res.json({ shop });
   });
 
@@ -1914,27 +1942,39 @@ async function createApp() {
   });
 
   // Mount Vite middleware in dev or serve static production build
-  if (env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+  if (!options.disableVite) {
+    if (env.NODE_ENV !== 'production') {
+      const vite = await createViteServer({
+        server: { middlewareMode: true },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distDir = path.resolve(__dirname, 'dist');
+      app.use(express.static(distDir));
+      app.get('*', (_req, res) => {
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
   }
 
-  const host = scoutInbox ? '127.0.0.1' : '0.0.0.0';
-  app.listen(env.PORT, host, () => {
-    console.log(`LOCALFIT server listening on http://${host}:${env.PORT}`);
-  });
+  const host = scoutInbox ? scoutInbox.bindHost : '0.0.0.0';
+  return { app, env, host, scoutInbox };
 }
 
-createApp().catch((err) => {
-  console.error('Failed to start LOCALFIT server:', err);
-  process.exit(1);
-});
+const isDirectExecution =
+  typeof process.argv[1] === 'string' &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectExecution) {
+  createApp()
+    .then(({ app, env, host }) => {
+      app.listen(env.PORT, host, () => {
+        console.log(`LOCALFIT server listening on http://${host}:${env.PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start LOCALFIT server:', err);
+      process.exit(1);
+    });
+}
