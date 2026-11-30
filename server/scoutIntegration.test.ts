@@ -540,3 +540,60 @@ test('LOCAL PILOT MIGRATION: Preserves localhost-only binding & local review key
     rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+test('Windows Scout can verify credentials and send private inline photos with sourced prices and hours', async () => {
+  const temp = mkdtempSync(path.join(os.tmpdir(), 'localfit-desktop-'));
+  const importKey = 'test-windows-import-key-unique';
+  const reviewKey = 'test-windows-review-key-unique';
+  const { app } = await createApp({
+    disableVite: true,
+    rawEnv: { LOCALFIT_SCOUT_MODE: 'local', LOCALFIT_SCOUT_DATA_FILE: path.join(temp, 'drafts.json'),
+      LOCALFIT_SCOUT_IMPORT_KEY: importKey, LOCALFIT_SCOUT_REVIEW_KEY: reviewKey },
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => server.on('listening', resolve));
+  const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  const scout = { Authorization: 'Bearer ' + importKey, 'Content-Type': 'application/json' };
+  const reviewer = { Authorization: 'Bearer ' + reviewKey, 'Content-Type': 'application/json' };
+  try {
+    assert.equal((await fetch(base + '/api/scout/status', { headers: scout }).then(r => r.json())).importAuthorized, true);
+    assert.equal((await fetch(base + '/api/scout/status', { headers: reviewer }).then(r => r.json())).importAuthorized, false);
+    const source = 'https://desktop-scout-test.example.com/shop';
+    const body = JSON.stringify({
+      scoutId: 'desktop-scout-test:branch',
+      name: 'Desktop Scout Integration Fixture',
+      categorySlug: 'vintage',
+      location: { address: '42 Thu Khoa Huan, Ho Chi Minh City', lat: 10.7759, lng: 106.6975,
+        city: 'Ho Chi Minh City', source, precision: 'approximate_area' },
+      phone: '+842800011122', phoneSource: source, sources: [source],
+      openingHoursRaw: '10:00–20:00',
+      price: { minVnd: 150000, maxVnd: 450000, source },
+      photos: [{ content: 'UklGRjAAAABXRUJQVlA4ICQAAABQAQCdASoCAAIAAUAmJQBOgCgAAP7cUf3Q99XlT2CtJpJIAAA=', source }],
+    });
+    const send = () => fetch(base + '/api/scout/drafts', { method: 'POST', headers: scout, body });
+    const created = await send();
+    assert.equal(created.status, 201);
+    const initial = await created.json();
+    const repeated = await send().then(r => r.json());
+    assert.equal(repeated.id, initial.id);
+    assert.equal(repeated.outcome, 'unchanged');
+    const { drafts } = await fetch(base + '/api/scout/drafts', { headers: reviewer }).then(r => r.json());
+    const [draft] = drafts;
+    assert.equal(draft.data.priceSource, source);
+    assert.equal(draft.data.priceMinVnd, 150000);
+    const photo = base + draft.data.images[0].url;
+    assert.equal((await fetch(photo)).status, 404);
+    assert.equal((await fetch(photo, { headers: reviewer })).headers.get('content-type'), 'image/webp');
+    const published = await fetch(base + '/api/scout/drafts/' + draft.id + '/publish', {
+      method: 'POST', headers: reviewer, body: JSON.stringify({ updatedAt: draft.updatedAt }),
+    });
+    assert.equal(published.status, 200);
+    const { shop } = await published.json();
+    assert.equal(shop.openingHoursRaw, '10:00–20:00');
+    assert.equal(shop.isVerified, false);
+    assert.equal((await fetch(photo)).status, 200);
+  } finally {
+    await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    rmSync(temp, { recursive: true, force: true });
+  }
+});

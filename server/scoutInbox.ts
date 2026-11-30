@@ -46,6 +46,41 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_HISTORY_ENTRIES = 120;
 const MAX_MEDIA_BYTES = 2 * 1024 * 1024; // 2 MB compressed image cap
 
+const desktopDraftFields = z.object({
+  photos: z.array(z.object({
+    content: z.string().min(20).max(640_000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+    source: z.string().max(1600),
+    alt: z.string().max(180).optional(),
+    attribution: z.string().max(180).optional(),
+  })).max(4).default([]),
+  price: z.object({
+    minVnd: z.number().int().min(1).max(100_000_000),
+    maxVnd: z.number().int().min(1).max(100_000_000),
+    source: z.string().max(1600),
+  }).optional(),
+});
+
+function prepareDesktopPhotos(photos: z.infer<typeof desktopDraftFields>['photos'], shopName: unknown) {
+  const result = new Map<string, { bytes: Buffer; image: NonNullable<ScoutDraftData['images']>[number] }>();
+  for (const photo of photos) {
+    const bytes = Buffer.from(photo.content, 'base64');
+    if (bytes.toString('base64') !== photo.content || bytes.length < 20 || bytes.length > 480_000 ||
+        !verifyMagicBytes(bytes, 'image/webp') || bytes.readUInt32LE(4) + 8 !== bytes.length) return null;
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    if (result.has(sha256)) continue;
+    const id = [sha256.slice(0, 8), sha256.slice(8, 12), sha256.slice(12, 16),
+      sha256.slice(16, 20), sha256.slice(20, 32)].join('-');
+    const alt = photo.alt?.trim() || '';
+    result.set(sha256, { bytes, image: {
+      id, url: '/api/scout/media/' + id + '.webp',
+      alt: alt.length >= 2 ? alt : String(shopName || 'Scout shop'),
+      caption: photo.attribution, sourceUrl: photo.source, usageRights: 'scout_reviewed',
+      sha256, isPrimary: result.size === 0,
+    } });
+  }
+  return [...result.values()];
+}
+
 const MIME_TO_EXT: Record<'image/jpeg' | 'image/png' | 'image/webp', string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -106,6 +141,7 @@ export function createScoutInbox(
   const mediaDir = path.resolve(
     config.mediaDir || path.join(path.dirname(targetFile), 'scout-media')
   );
+  const desktopMediaDir = path.join(mediaDir, 'desktop');
   mkdirSync(path.dirname(targetFile), { recursive: true });
   mkdirSync(mediaDir, { recursive: true });
 
@@ -436,7 +472,7 @@ export function createScoutInbox(
       websiteUrl: input.website,
       instagramHandle: input.instagramHandle,
       socialLinks: input.socials.map(({ platform, url }) => ({ platform, url })),
-      isVerified: true,
+      isVerified: input.location.precision === 'exact_storefront',
       isClaimed: false,
       status: 'published',
       priceTier: derivePriceTier(priceMinVnd, priceMaxVnd, priceUnknown),
@@ -445,6 +481,7 @@ export function createScoutInbox(
       priceUnknown,
       photos: buildPublishedPhotos(input.images, input.name),
       openingHours: [],
+      openingHoursRaw: input.openingHoursRaw,
       priceObservations: [],
       ratingAvg: 0,
       reviewCount: 0,
@@ -505,16 +542,19 @@ export function createScoutInbox(
   // 1. PUBLIC NON-SECRET STATUS & PERSISTENT MEDIA SERVING
   // =========================================================================
 
-  router.get('/status', (_req, res) => {
+  router.get('/status', (req, res) => {
     const counts = computeCounts();
+    res.set('Cache-Control', 'no-store');
     return res.json({
       enabled: true,
+      importAuthorized: timingSafeSecretMatch(extractBearerToken(req), config.importKey) &&
+        (!config.requireHttps || isHttpsRequest(req)) && isRequestOnTrustedEndpoint(req, config.trustedEndpoints),
       mode: config.mode,
       requireHttps: config.requireHttps,
       trustedEndpointsConfigured: config.trustedEndpoints.length > 0,
       trustedMediaHostsConfigured: config.trustedMediaHosts.length > 0,
       localKeyAllowed: config.mode === 'local',
-      staffSetupRequired: !hasConfiguredStaffAuth(),
+      staffSetupRequired: config.mode === 'local' && !hasConfiguredStaffAuth(),
       connectionStatus: computeConnectionStatus(),
       lastScoutHeartbeatAt: store.lastScoutHeartbeatAt || null,
       lastSyncAt: store.syncHistory[0]?.receivedAt || null,
@@ -527,6 +567,15 @@ export function createScoutInbox(
     const filename = req.params.filename || '';
     if (!/^[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$/i.test(filename)) {
       return res.status(400).json({ error: 'Invalid media asset identifier.' });
+    }
+    const desktopPhoto = path.join(desktopMediaDir, filename);
+    if (existsSync(desktopPhoto)) {
+      const url = '/api/scout/media/' + filename;
+      const isPublished = store.drafts.some((entry) => entry.published?.photos.some((photo) => photo.url === url));
+      if (!isPublished && !authenticateStaff(req).ok) return res.sendStatus(404);
+      res.set({ 'Cache-Control': isPublished ? 'public, max-age=31536000, immutable' : 'private, no-store',
+        'X-Content-Type-Options': 'nosniff' });
+      return res.type('image/webp').sendFile(desktopPhoto);
     }
     const resolved = path.resolve(mediaDir, filename);
     if (!resolved.startsWith(mediaDir + path.sep) || !existsSync(resolved)) {
@@ -556,6 +605,7 @@ export function createScoutInbox(
   });
 
   router.post('/staff/setup', (req, res) => {
+    if (config.mode === 'production') return res.status(403).json({ error: 'Configure staff credentials on the server.' });
     if (hasConfiguredStaffAuth()) {
       return res.status(409).json({
         error: 'Staff admin account is already configured. Please sign in instead.',
@@ -720,7 +770,18 @@ export function createScoutInbox(
     const now = new Date().toISOString();
     const batchId = req.get('x-scout-idempotency-key')?.trim() || `single-${randomUUID().slice(0, 8)}`;
 
-    const parsed = scoutDraftPayloadSchema.safeParse(req.body);
+    const desktop = desktopDraftFields.safeParse(req.body);
+    if (!desktop.success) return res.status(400).json({ error: 'Invalid Scout Desktop photo or price data.' });
+    const desktopPhotos = prepareDesktopPhotos(desktop.data.photos, req.body?.name);
+    if (!desktopPhotos) return res.status(400).json({ error: 'Scout Desktop photos must contain valid WebP data.' });
+    if (desktopPhotos.length && req.body.images?.length) {
+      return res.status(400).json({ error: 'Send either Scout Desktop photos or persistent images.' });
+    }
+    const price = desktop.data.price;
+    const parsed = scoutDraftPayloadSchema.safeParse({ ...req.body,
+      ...(price && { priceMinVnd: price.minVnd, priceMaxVnd: price.maxVnd, priceSource: price.source }),
+      ...(desktopPhotos.length && { images: desktopPhotos.map((item) => item.image) }),
+    });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       const errMsg = `Invalid draft payload (${issue?.path.join('.') || 'body'}): ${issue?.message}`;
@@ -753,6 +814,19 @@ export function createScoutInbox(
       return res.status(400).json({ error: imgErr });
     }
 
+    const previous = findExistingDraftMatch(parsed.data, store.drafts);
+    if (desktopPhotos.length && !previous?.published) {
+      mkdirSync(desktopMediaDir, { recursive: true });
+      for (const { image, bytes } of desktopPhotos) {
+        const target = path.join(desktopMediaDir, image.id + '.webp');
+        if (existsSync(target)) continue;
+        const temporary = target + '.' + randomUUID() + '.tmp';
+        try {
+          writeFileSync(temporary, bytes, { flag: 'wx', mode: 0o600 });
+          renameSync(temporary, target);
+        } finally { rmSync(temporary, { force: true }); }
+      }
+    }
     const result = ingestValidatedDraft(parsed.data, now);
     resolveRetryQueueForScoutId(parsed.data.scoutId, now);
 
@@ -988,6 +1062,8 @@ export function createScoutInbox(
       branchLabel: parsed.data.branchLabel || undefined,
       priceMinVnd: parsed.data.priceMinVnd,
       priceMaxVnd: parsed.data.priceMaxVnd,
+      priceSource: parsed.data.priceMinVnd === entry.data.priceMinVnd && parsed.data.priceMaxVnd === entry.data.priceMaxVnd
+        ? entry.data.priceSource : undefined,
       priceUnknown:
         parsed.data.priceMinVnd === undefined && parsed.data.priceMaxVnd === undefined
           ? entry.data.priceUnknown

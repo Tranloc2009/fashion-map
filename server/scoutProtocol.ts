@@ -60,13 +60,7 @@ export function isPrivateOrLoopbackHost(hostname: string): boolean {
 }
 
 export function isHttpsRequest(req: Request): boolean {
-  if (req.secure) return true;
-  const forwarded = req.get('x-forwarded-proto');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim().toLowerCase();
-    return first === 'https';
-  }
-  return false;
+  return req.secure;
 }
 
 function parseCsvEnv(raw?: string): string[] {
@@ -230,6 +224,7 @@ export const scoutImageSchema = z.object({
     'public_storefront',
     'creative_commons',
     'editorial_licensed',
+    'scout_reviewed',
   ]),
   sourceUrl: safeWebUrl,
   width: z.number().int().min(100).max(6000).optional(),
@@ -268,9 +263,11 @@ const baseDraftFields = z.object({
   ]),
   styleSlugs: z.array(z.string().trim().min(1).max(40)).max(10).optional().default([]),
   location: scoutLocationSchema,
-  priceMinVnd: z.number().int().min(0).max(50_000_000).optional(),
+  priceMinVnd: z.number().int().min(0).max(100_000_000).optional(),
   priceMaxVnd: z.number().int().min(0).max(100_000_000).optional(),
   priceUnknown: z.boolean().optional(),
+  priceSource: safeWebUrl.optional(),
+  openingHoursRaw: z.string().trim().max(400).optional(),
   website: safeWebUrl.optional(),
   phone: z.string().regex(/^\+\d{8,15}$/).optional(),
   instagramHandle: z.string().regex(/^[\w.]{1,60}$/).optional(),
@@ -453,6 +450,8 @@ export function computeDraftContentHash(data: ScoutDraftData): string {
     },
     priceMinVnd: data.priceMinVnd ?? null,
     priceMaxVnd: data.priceMaxVnd ?? null,
+    priceSource: data.priceSource || '',
+    openingHoursRaw: data.openingHoursRaw || '',
     phone: data.phone || '',
     website: data.website || '',
     instagramHandle: data.instagramHandle || '',

@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createServer as createViteServer } from 'vite';
 import { createScoutInbox } from './server/scoutInbox';
 import {
   getSafePublicConfig,
@@ -119,7 +118,7 @@ export async function createApp(options: CreateAppOptions = {}) {
 
   app.disable('x-powered-by');
   if (env.NODE_ENV === 'production' || rawEnv.LOCALFIT_SCOUT_MODE === 'production') {
-    app.set('trust proxy', 1);
+    app.set('trust proxy', rawEnv.LOCALFIT_SCOUT_TRUST_PROXY?.trim() || 1);
   }
   app.use(express.json({ limit: '6mb' }));
 
@@ -1944,6 +1943,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   // Mount Vite middleware in dev or serve static production build
   if (!options.disableVite) {
     if (env.NODE_ENV !== 'production') {
+      const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
         server: { middlewareMode: true },
         appType: 'spa',

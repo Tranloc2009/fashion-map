@@ -127,7 +127,7 @@ test('image URL validator blocks Scout localhost/private URLs and enforces HTTPS
 
 test('HTTPS and trusted endpoint verification blocks untrusted hosts and plain HTTP', () => {
   assert.equal(isHttpsRequest(mockReq({}, false)), false);
-  assert.equal(isHttpsRequest(mockReq({ 'x-forwarded-proto': 'https' }, false)), true);
+  assert.equal(isHttpsRequest(mockReq({ 'x-forwarded-proto': 'https' }, false)), false);
   assert.equal(isHttpsRequest(mockReq({}, true)), true);
 
   const allowed = ['https://api.localfit.vn'];

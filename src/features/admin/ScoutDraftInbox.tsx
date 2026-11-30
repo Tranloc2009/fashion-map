@@ -31,6 +31,30 @@ type ScoutImage = {
   height?: number;
 };
 
+function ScoutDraftPhoto({ image, token, className }: { image: ScoutImage; token: string; className: string }) {
+  const [preview, setPreview] = useState<string>();
+  const needsToken = image.usageRights === 'scout_reviewed' && /^\/api\/scout\/media\/[a-f0-9-]{36}\.webp$/i.test(image.url);
+  useEffect(() => {
+    setPreview(undefined);
+    if (!needsToken) return;
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    fetch(image.url, { headers: { Authorization: 'Bearer ' + token }, signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const blob = await response.blob();
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPreview(objectUrl);
+      }).catch(() => {});
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [image.url, needsToken, token]);
+  return <img src={needsToken ? preview : image.url} alt={image.alt} className={className} />;
+}
+
 type DuplicateInfo = {
   slug: string;
   shopName: string;
@@ -72,6 +96,8 @@ type ScoutDraft = {
     };
     priceMinVnd?: number;
     priceMaxVnd?: number;
+    priceSource?: string;
+    openingHoursRaw?: string;
     website?: string;
     phone?: string;
     phoneSource?: string;
@@ -1022,6 +1048,7 @@ export function ScoutDraftInbox({ onPublish }: { onPublish: () => Promise<void> 
                           {data.description && (
                             <p className="mt-1 text-xs text-[#575752] leading-relaxed">{data.description}</p>
                           )}
+                          {data.openingHoursRaw && <p className="mt-1 text-xs">{data.openingHoursRaw}</p>}
                         </div>
                       </div>
 
@@ -1030,6 +1057,7 @@ export function ScoutDraftInbox({ onPublish }: { onPublish: () => Promise<void> 
                         {data.priceMinVnd !== undefined && data.priceMaxVnd !== undefined && (
                           <div className="mt-0.5 font-semibold text-[#151322]">
                             {data.priceMinVnd.toLocaleString()}–{data.priceMaxVnd.toLocaleString()} VND
+                            {data.priceSource && <a href={data.priceSource} target="_blank" rel="noreferrer" className="ml-2 underline">Nguồn giá</a>}
                           </div>
                         )}
                       </div>
@@ -1078,11 +1106,10 @@ export function ScoutDraftInbox({ onPublish }: { onPublish: () => Promise<void> 
                                 key={`${img.url}-${idx}`}
                                 className="rounded-md border border-[#D8D8D1] bg-white overflow-hidden"
                               >
-                                <img
-                                  src={img.url}
-                                  alt={img.alt}
+                                <ScoutDraftPhoto
+                                  image={img}
+                                  token={authToken}
                                   className="h-20 w-full object-cover"
-                                  loading="eager"
                                 />
                                 <figcaption className="px-1.5 py-1 text-[9px] font-mono text-[#4A4461] truncate">
                                   {img.usageRights}
@@ -1400,7 +1427,7 @@ export function ScoutDraftInbox({ onPublish }: { onPublish: () => Promise<void> 
                           checked ? 'border-[#792EFF] bg-[#F8F7FF]' : 'border-[#E3E3DD] opacity-60'
                         }`}
                       >
-                        <img src={img.url} alt={img.alt} className="h-16 w-full object-cover rounded" />
+                        <ScoutDraftPhoto image={img} token={authToken} className="h-16 w-full object-cover rounded" />
                         <div className="flex items-center gap-1 text-[10px]">
                           <input
                             type="checkbox"

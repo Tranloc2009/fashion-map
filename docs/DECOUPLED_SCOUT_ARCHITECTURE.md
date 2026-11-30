@@ -46,7 +46,7 @@ Security safeguards enforced automatically in `production` mode:
 1. **HTTPS Mandatory**: Plain HTTP requests to Scout sync routes are rejected (`403`).
 2. **Trusted Destination Endpoints**: Requests whose host does not match `LOCALFIT_SCOUT_TRUSTED_ENDPOINTS` are rejected (`403`).
 3. **Dedicated Import Credential**: Verified with constant-time `timingSafeEqual`. Never accepted on admin routes and never bundled into frontend code (`VITE_*` is never used).
-4. **Real Staff Authentication**: Local review keys are disabled. Staff sign in with scrypt-verified credentials (env-configured or one-time first-run admin claim) using in-memory `Authorization: Bearer stf_...` session tokens (never persisted to `localStorage`/`sessionStorage`).
+4. **Real Staff Authentication**: Local review keys are disabled. Staff sign in with scrypt-verified credentials (env-configured in production, with first-run claims available in the local pilot) using in-memory `Authorization: Bearer stf_...` session tokens (never persisted to `localStorage`/`sessionStorage`).
 5. **No Auto-Publication**: Every synced store enters `status: "pending"` and requires explicit staff approval in `ScoutDraftInbox`.
 
 ---
