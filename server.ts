@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createServer as createViteServer } from 'vite';
 import { createScoutInbox } from './server/scoutInbox';
 import {
   getSafePublicConfig,
@@ -110,6 +109,8 @@ const __dirname = path.dirname(__filename);
 async function createApp() {
   const env = getServerEnv();
   const app = express();
+  const publicScout = process.env.LOCALFIT_SCOUT_PUBLIC === 'true' && env.NODE_ENV === 'production';
+  if (publicScout) app.set('trust proxy', process.env.LOCALFIT_SCOUT_TRUST_PROXY || 'loopback');
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '4mb' }));
@@ -122,7 +123,7 @@ async function createApp() {
     priceObservations: [...s.priceObservations],
     styleSlugs: [...s.styleSlugs],
   }));
-  const scoutInbox = createScoutInbox(shopsStore);
+  const scoutInbox = createScoutInbox(shopsStore, { requireHttps: publicScout });
   if (scoutInbox) app.use('/api/scout', scoutInbox.router);
   const campaignsStore: Campaign[] = [
     ...HCMC_CAMPAIGNS.map((c) => ({ ...c })),
@@ -1915,6 +1916,7 @@ async function createApp() {
 
   // Mount Vite middleware in dev or serve static production build
   if (env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -1928,7 +1930,7 @@ async function createApp() {
     });
   }
 
-  const host = scoutInbox ? '127.0.0.1' : '0.0.0.0';
+  const host = scoutInbox && !publicScout ? '127.0.0.1' : '0.0.0.0';
   app.listen(env.PORT, host, () => {
     console.log(`LOCALFIT server listening on http://${host}:${env.PORT}`);
   });

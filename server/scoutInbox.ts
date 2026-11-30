@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Router, type Request } from 'express';
@@ -18,6 +18,17 @@ const point = z.object({
   source: webUrl,
   precision: z.enum(['exact_storefront', 'approximate_area']),
 });
+const price = z.object({
+  minVnd: z.number().int().min(1).max(100_000_000),
+  maxVnd: z.number().int().min(1).max(100_000_000),
+  source: webUrl,
+}).refine((item) => item.minVnd <= item.maxVnd);
+const photo = z.object({
+  content: z.string().min(20).max(640_000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+  source: webUrl,
+  alt: z.string().max(180).optional(),
+  attribution: z.string().max(180).optional(),
+});
 const payload = z.object({
   scoutId: z.string().min(3).max(100).regex(/^[\w:-]+$/),
   name: z.string().trim().min(2).max(120),
@@ -30,17 +41,22 @@ const payload = z.object({
   socials: z.array(z.object({ platform: z.string().max(30), url: webUrl, source: webUrl })).max(20),
   phoneSource: webUrl.optional(),
   sources: z.array(webUrl).min(1).max(20),
+  price: price.optional(),
+  openingHoursRaw: z.string().max(400).optional(),
+  photos: z.array(photo).max(4).default([]),
 }).refine((entry) => Boolean(entry.phone || entry.socials.length), {
   message: 'Cần ít nhất một số điện thoại hoặc liên kết mạng xã hội.',
 }).refine((entry) => !entry.phone || Boolean(entry.phoneSource), {
   message: 'Số điện thoại cần có nguồn.',
 });
 
-type DraftData = z.infer<typeof payload>;
+type DraftData = Omit<z.infer<typeof payload>, 'photos'>;
+type DraftPhoto = Omit<z.infer<typeof photo>, 'content'> & { id: string };
 type Draft = {
   id: string;
   data: DraftData;
   updatedAt: string;
+  photos?: DraftPhoto[];
   published?: Shop;
 };
 
@@ -50,7 +66,7 @@ function authorized(req: Request, secret: string) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export function createScoutInbox(shops: Shop[]) {
+export function createScoutInbox(shops: Shop[], { requireHttps = false } = {}) {
   const dataFile = process.env.LOCALFIT_SCOUT_DATA_FILE?.trim();
   const importKey = process.env.LOCALFIT_SCOUT_IMPORT_KEY?.trim();
   const reviewKey = process.env.LOCALFIT_SCOUT_REVIEW_KEY?.trim();
@@ -60,6 +76,7 @@ export function createScoutInbox(shops: Shop[]) {
   }
 
   const target = path.resolve(dataFile);
+  const mediaDir = target + '.media';
   let drafts: Draft[] = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')) : [];
   const publishedSlugs = new Set<string>();
   for (const entry of drafts) {
@@ -96,7 +113,14 @@ export function createScoutInbox(shops: Shop[]) {
   }
 
   const router = Router();
-  router.get('/status', (_req, res) => res.json({ enabled: true }));
+  if (requireHttps) router.use((req, res, next) => {
+    if (req.secure) return next();
+    return res.status(400).json({ error: 'Kết nối Scout cần HTTPS.' });
+  });
+  router.get('/status', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return res.json({ enabled: true, importAuthorized: authorized(req, importKey) });
+  });
   router.post('/drafts', (req, res) => {
     if (!authorized(req, importKey)) return res.status(401).json({ error: 'Khóa gửi Scout không hợp lệ.' });
     const result = payload.safeParse(req.body);
@@ -104,19 +128,56 @@ export function createScoutInbox(shops: Shop[]) {
       const issue = result.error.issues[0];
       return res.status(400).json({ error: 'Bản nháp thiếu dữ liệu hợp lệ (' + issue.path.join('.') + '). ' + issue.message });
     }
-    const data = result.data;
+    const { photos, ...data } = result.data;
     const existing = drafts.find((entry) => entry.data.scoutId === data.scoutId || (
       normalizeVietnameseSearch(entry.data.name) === normalizeVietnameseSearch(data.name) &&
       normalizeVietnameseSearch(entry.data.location.address) === normalizeVietnameseSearch(data.location.address)
     ));
     if (existing?.published) return res.json({ id: existing.id, status: 'published', slug: existing.published.slug });
-    const entry = { id: existing?.id || randomUUID(), data, updatedAt: new Date().toISOString() };
+    const images = new Map<string, { bytes: Buffer; metadata: DraftPhoto }>();
+    for (const { content, ...metadata } of photos) {
+      const bytes = Buffer.from(content, 'base64');
+      if (bytes.toString('base64') !== content || bytes.length > 480_000 ||
+          bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP' ||
+          bytes.length < 20 || bytes.readUInt32LE(4) + 8 !== bytes.length) {
+        return res.status(400).json({ error: 'Ảnh gửi kèm phải là WebP hợp lệ.' });
+      }
+      const id = createHash('sha256').update(bytes).digest('hex');
+      images.set(id, { bytes, metadata: { ...metadata, id } });
+    }
+    if (images.size) {
+      mkdirSync(mediaDir, { recursive: true });
+      for (const [id, { bytes }] of images) {
+        const file = path.join(mediaDir, id + '.webp');
+        if (!existsSync(file)) {
+          const temporary = file + '.' + randomUUID() + '.tmp';
+          try {
+            writeFileSync(temporary, bytes, { flag: 'wx', mode: 0o600 });
+            renameSync(temporary, file);
+          } finally {
+            rmSync(temporary, { force: true });
+          }
+        }
+      }
+    }
+    const entry = { id: existing?.id || randomUUID(), data, updatedAt: new Date().toISOString(),
+      photos: Array.from(images.values(), (image) => image.metadata) };
     save([...drafts.filter((draft) => draft.id !== entry.id), entry]);
     return res.status(existing ? 200 : 201).json({ id: entry.id, status: 'draft' });
   });
   router.get('/drafts', (req, res) => {
     if (!authorized(req, reviewKey)) return res.status(401).json({ error: 'Khóa duyệt không hợp lệ.' });
+    res.set('Cache-Control', 'no-store');
     return res.json({ drafts: drafts.map((entry) => ({ ...entry, duplicate: entry.published ? null : duplicate(entry.data)?.slug || null })) });
+  });
+  router.get('/media/:draftId/:photoId', (req, res) => {
+    const entry = drafts.find((draft) => draft.id === req.params.draftId);
+    if (!entry || (!entry.published && !authorized(req, reviewKey))) return res.sendStatus(404);
+    const image = entry.photos?.find((item) => item.id === req.params.photoId);
+    if (!image || !/^[a-f0-9]{64}$/.test(image.id)) return res.sendStatus(404);
+    res.set({ 'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': entry.published ? 'public, max-age=86400' : 'private, no-store' });
+    return res.type('image/webp').sendFile(path.join(mediaDir, image.id + '.webp'));
   });
   router.post('/drafts/:id/publish', (req, res) => {
     if (!authorized(req, reviewKey)) return res.status(401).json({ error: 'Khóa duyệt không hợp lệ.' });
@@ -142,8 +203,13 @@ export function createScoutInbox(shops: Shop[]) {
       phone: input.phone, websiteUrl: input.website, instagramHandle: input.instagramHandle,
       socialLinks: input.socials.map(({ platform, url }) => ({ platform, url })),
       isVerified: true, isClaimed: false, status: 'published',
-      priceTier: 'mid', priceMinVnd: 0, priceMaxVnd: 0, priceUnknown: true,
-      styleSlugs: [], photos: [], openingHours: [], priceObservations: [],
+      priceTier: input.price && input.price.minVnd <= 280_000 ? 'budget' : 'mid',
+      priceMinVnd: input.price?.minVnd ?? 0, priceMaxVnd: input.price?.maxVnd ?? 0, priceUnknown: !input.price,
+      styleSlugs: [], openingHours: [], priceObservations: [],
+      photos: (entry.photos || []).map((image, index) => ({
+        id: image.id, url: '/api/scout/media/' + entry.id + '/' + image.id,
+        alt: image.alt || input.name, caption: image.attribution, isPrimary: index === 0,
+      })),
       ratingAvg: 0, reviewCount: 0, checkinCount: 0, saveCount: 0, createdAt: now, updatedAt: now,
     };
     save(drafts.map((draft) => draft.id === entry.id ? { ...entry, published: shop } : draft));
