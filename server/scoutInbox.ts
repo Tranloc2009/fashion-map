@@ -202,10 +202,10 @@ export function createScoutInbox(shops: Shop[], { requireHttps = false } = {}) {
       city: 'Ho Chi Minh City', address: input.location.address, lat: input.location.lat, lng: input.location.lng,
       phone: input.phone, websiteUrl: input.website, instagramHandle: input.instagramHandle,
       socialLinks: input.socials.map(({ platform, url }) => ({ platform, url })),
-      isVerified: true, isClaimed: false, status: 'published',
+      isVerified: input.location.precision === 'exact_storefront', isClaimed: false, status: 'published',
       priceTier: input.price && input.price.minVnd <= 280_000 ? 'budget' : 'mid',
       priceMinVnd: input.price?.minVnd ?? 0, priceMaxVnd: input.price?.maxVnd ?? 0, priceUnknown: !input.price,
-      styleSlugs: [], openingHours: [], priceObservations: [],
+      styleSlugs: [], openingHours: [], openingHoursRaw: input.openingHoursRaw, priceObservations: [],
       photos: (entry.photos || []).map((image, index) => ({
         id: image.id, url: '/api/scout/media/' + entry.id + '/' + image.id,
         alt: image.alt || input.name, caption: image.attribution, isPrimary: index === 0,

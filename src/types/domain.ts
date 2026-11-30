@@ -107,6 +107,7 @@ export interface Shop {
   saveCount: number;
   photos: ShopPhoto[];
   openingHours: OpeningHour[];
+  openingHoursRaw?: string;
   priceObservations: PriceObservation[];
   createdAt: string;
   updatedAt: string;

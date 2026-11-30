@@ -1153,6 +1153,9 @@ export function ShopProfilePage() {
                 <p className="mt-1.5 font-mono text-[11px] text-[#6E6787]">
                   Ho Chi Minh City local time (GMT+7)
                 </p>
+                {shop.openingHours.length === 0 && shop.openingHoursRaw && (
+                  <p className="mt-3 whitespace-pre-line text-sm text-[#4A4461]">{shop.openingHoursRaw}</p>
+                )}
                 <dl className="mt-3 divide-y divide-[#DDD6F6] text-sm">
                   {shop.openingHours.map((hr) => {
                     const isToday = hr.dayOfWeek === openStatus.dayOfWeek;
