@@ -34,6 +34,14 @@ export function getSupabaseClient(): SupabaseClient | null {
   return browserClient;
 }
 
+export async function getSupabaseAccessToken(): Promise<string | null> {
+  const client = getSupabaseClient();
+  if (!client) return null;
+  const { data, error } = await client.auth.getSession();
+  if (error) return null;
+  return data.session?.access_token ?? null;
+}
+
 export interface SupabaseConnectionStatus {
   configured: boolean;
   paused: boolean;

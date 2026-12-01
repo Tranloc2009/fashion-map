@@ -55,6 +55,7 @@ import type {
   ShopReportInput,
   ShopSubmissionInput,
 } from '../lib/validators';
+import { getSupabaseAccessToken } from '../lib/supabase';
 
 export interface HealthStatus {
   status: 'ok';
@@ -145,10 +146,12 @@ export interface BusinessOverviewResponse {
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const accessToken = await getSupabaseAccessToken().catch(() => null);
   const response = await fetch(url, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...(init?.headers ?? {}),
     },
   });

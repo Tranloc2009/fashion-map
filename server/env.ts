@@ -6,7 +6,7 @@ const serverEnvSchema = z.object({
   APP_URL: z.string().optional().default('http://localhost:3000'),
   ENABLE_EXTERNAL_INTEGRATIONS: z.enum(['true', 'false', '']).optional().default('false'),
   VITE_ENABLE_EXTERNAL_INTEGRATIONS: z.enum(['true', 'false', '']).optional().default('false'),
-  VITE_SUPABASE_URL: z.string().optional().default(''),
+  VITE_SUPABASE_URL: z.string().url().optional().or(z.literal('')).default(''),
   VITE_SUPABASE_ANON_KEY: z.string().optional().default(''),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional().default(''),
   VITE_MAP_PROVIDER: z.enum(['geoapify', 'carto-fallback']).default('carto-fallback'),
@@ -18,22 +18,21 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 export function getServerEnv(raw: NodeJS.ProcessEnv = process.env): ServerEnv {
   const parsed = serverEnvSchema.safeParse(raw);
-  if (parsed.success) {
-    return parsed.data;
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => issue.path.join('.') || 'environment')
+      .join(', ');
+    throw new Error(`Invalid server environment configuration: ${issues}`);
   }
-  return {
-    NODE_ENV: 'development',
-    PORT: 3000,
-    APP_URL: 'http://localhost:3000',
-    ENABLE_EXTERNAL_INTEGRATIONS: 'false',
-    VITE_ENABLE_EXTERNAL_INTEGRATIONS: 'false',
-    VITE_SUPABASE_URL: '',
-    VITE_SUPABASE_ANON_KEY: '',
-    SUPABASE_SERVICE_ROLE_KEY: '',
-    VITE_MAP_PROVIDER: 'carto-fallback',
-    VITE_GEOAPIFY_API_KEY: '',
-    GEOAPIFY_API_KEY: '',
-  };
+  return parsed.data;
+}
+
+export function isServerSupabaseConfigured(env: ServerEnv): boolean {
+  return Boolean(
+    isServerExternalIntegrationsEnabled(env) &&
+      env.VITE_SUPABASE_URL &&
+      env.VITE_SUPABASE_ANON_KEY
+  );
 }
 
 export function isServerExternalIntegrationsEnabled(env: ServerEnv): boolean {
@@ -57,7 +56,7 @@ export function getSafePublicConfig(env: ServerEnv) {
   const externalEnabled = isServerExternalIntegrationsEnabled(env);
   const geoapifyKey = env.GEOAPIFY_API_KEY || env.VITE_GEOAPIFY_API_KEY;
   const geoapifyActive = Boolean(externalEnabled && geoapifyKey && geoapifyKey.trim().length > 0);
-  const supabaseActive = Boolean(externalEnabled && env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY);
+  const supabaseActive = isServerSupabaseConfigured(env);
 
   return {
     environment: env.NODE_ENV,
