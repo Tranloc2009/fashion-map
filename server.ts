@@ -9,6 +9,7 @@ import {
   paginate,
   parsePagination,
 } from './server/repositories';
+import { FixedWindowRateLimiter, createRateLimitMiddleware } from './server/rateLimit';
 import {
   getSafePublicConfig,
   getServerEnv,
@@ -144,6 +145,39 @@ export async function createApp(options: CreateAppOptions = {}) {
     styleSlugs: [...s.styleSlugs],
   }));
   const coreRepository = createCoreRepository(env);
+
+  // Abuse controls: per-instance fixed-window limits (distributed limiting
+  // is a follow-up for multi-instance production). Limits are configurable
+  // via RATE_LIMIT_* env vars; see server/rateLimit.ts.
+  const rateLimitEnabled = env.RATE_LIMIT_ENABLED !== 'false';
+  const writeLimiter = new FixedWindowRateLimiter({
+    limit: env.RATE_LIMIT_WRITE_MAX,
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+  });
+  const strictLimiter = new FixedWindowRateLimiter({
+    limit: env.RATE_LIMIT_STRICT_MAX,
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+  });
+  const writeLimit = createRateLimitMiddleware({
+    bucket: 'write',
+    limiter: writeLimiter,
+    enabled: rateLimitEnabled,
+  });
+  const engagementLimit = createRateLimitMiddleware({
+    bucket: 'engagement',
+    limiter: writeLimiter,
+    enabled: rateLimitEnabled,
+  });
+  const strictLimit = createRateLimitMiddleware({
+    bucket: 'strict',
+    limiter: strictLimiter,
+    enabled: rateLimitEnabled,
+  });
+
+  // In-memory engagement state (used only when Supabase is not configured).
+  // likedCheckinsByUser enforces one like per user per check-in.
+  const likedCheckinsByUser = new Map<string, Set<string>>();
+  const savedShopsByUser = new Map<string, Set<string>>();
   const scoutInbox = createScoutInbox(shopsStore, rawEnv);
   if (scoutInbox) {
     app.use('/api/scout', scoutInbox.router);
@@ -431,10 +465,37 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ shop, reviews, checkins, relatedShops, activeDeal });
   });
 
-  app.post('/api/shops/:slug/report', async (req, res) => {
+  app.post('/api/shops/:slug/report', engagementLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res);
     if (!principal) return;
     const slug = req.params.slug;
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      const parsedDb = shopReportSchema.safeParse({ ...req.body, shopSlug: slug });
+      if (!parsedDb.success) {
+        res.status(400).json({ error: parsedDb.error.issues[0]?.message ?? 'Invalid report payload.' });
+        return;
+      }
+      try {
+        const shopDb = await coreRepository.getShopBySlug(slug);
+        if (!shopDb) {
+          res.status(404).json({ error: 'Shop not found.' });
+          return;
+        }
+        const report = await coreRepository.createShopReport({
+          shop: shopDb,
+          userId: principal.id,
+          userName: principal.displayName,
+          reason: parsedDb.data.reason,
+          details: parsedDb.data.details,
+        });
+        reportsStore.unshift(report);
+        res.status(201).json({ report });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
     const shop = HCMC_SHOPS.find((item) => item.slug === slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -465,7 +526,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ report });
   });
 
-  app.post('/api/shops/:slug/suggest-edit', async (req, res) => {
+  app.post('/api/shops/:slug/suggest-edit', engagementLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res);
     if (!principal) return;
     const slug = req.params.slug;
@@ -506,6 +567,58 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ collections: HCMC_COLLECTIONS });
   });
 
+  app.get('/api/me/saved-shops', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      try {
+        const savedShopSlugs = await coreRepository.listSavedShopSlugs(principal.id);
+        res.json({ savedShopSlugs });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
+    res.json({ savedShopSlugs: [...(savedShopsByUser.get(principal.id) ?? [])] });
+  });
+
+  app.post('/api/shops/:slug/save', engagementLimit, async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
+    const slug = req.params.slug;
+    const saved = req.body?.saved !== false;
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      try {
+        const shopDb = await coreRepository.getShopBySlug(slug);
+        if (!shopDb) {
+          res.status(404).json({ error: 'Shop not found.' });
+          return;
+        }
+        const savedShopSlugs = await coreRepository.setSavedShop({
+          userId: principal.id,
+          shop: shopDb,
+          saved,
+        });
+        res.json({ savedShopSlugs, saved });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
+    const shop = HCMC_SHOPS.find((item) => item.slug === slug);
+    if (!shop) {
+      res.status(404).json({ error: 'Shop not found.' });
+      return;
+    }
+    const set = savedShopsByUser.get(principal.id) ?? new Set<string>();
+    if (saved) set.add(slug);
+    else set.delete(slug);
+    savedShopsByUser.set(principal.id, set);
+    res.json({ savedShopSlugs: [...set], saved });
+  });
+
   app.get('/api/deals', (_req, res) => {
     const publishedOwnerDeals: Deal[] = ownerDealsStore
       .filter(isDealVisiblePublicly)
@@ -543,7 +656,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   });
 
-  app.post('/api/checkins', async (req, res) => {
+  app.post('/api/checkins', writeLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res);
     if (!principal) return;
     const parsed = createCheckinPostSchema.safeParse(req.body);
@@ -614,22 +727,80 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ checkin });
   });
 
-  app.post('/api/checkins/:id/like', async (req, res) => {
+  app.post('/api/checkins/:id/like', engagementLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res);
     if (!principal) return;
+    const liked = req.body?.liked !== false;
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      try {
+        const updated = await coreRepository.setCheckinLike(req.params.id, principal.id, liked);
+        if (!updated) {
+          res.status(404).json({ error: 'Check-in not found.' });
+          return;
+        }
+        res.json({
+          checkin: sanitizePublicCheckin(updated as Checkin & Record<string, unknown>),
+          liked,
+        });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
     const checkin = checkinsStore.find((c) => c.id === req.params.id);
     if (!checkin) {
       res.status(404).json({ error: 'Check-in not found.' });
       return;
     }
-    const delta = req.body?.liked === false ? -1 : 1;
-    checkin.likesCount = Math.max(0, checkin.likesCount + delta);
-    res.json({ checkin: sanitizePublicCheckin(checkin as Checkin & Record<string, unknown>) });
+    // One like per user per check-in: repeated requests are idempotent and
+    // only an actual state transition changes the count.
+    const userLikes = likedCheckinsByUser.get(principal.id) ?? new Set<string>();
+    const alreadyLiked = userLikes.has(checkin.id);
+    if (liked && !alreadyLiked) {
+      userLikes.add(checkin.id);
+      checkin.likesCount += 1;
+    } else if (!liked && alreadyLiked) {
+      userLikes.delete(checkin.id);
+      checkin.likesCount = Math.max(0, checkin.likesCount - 1);
+    }
+    likedCheckinsByUser.set(principal.id, userLikes);
+    res.json({
+      checkin: sanitizePublicCheckin(checkin as Checkin & Record<string, unknown>),
+      liked,
+    });
   });
 
-  app.post('/api/checkins/:id/comments', async (req, res) => {
+  app.post('/api/checkins/:id/comments', engagementLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res);
     if (!principal) return;
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      const parsedDb = checkinCommentSchema.safeParse(req.body);
+      if (!parsedDb.success) {
+        res.status(400).json({ error: parsedDb.error.issues[0]?.message ?? 'Invalid comment.' });
+        return;
+      }
+      try {
+        const result = await coreRepository.createCheckinComment({
+          checkinId: req.params.id,
+          userId: principal.id,
+          userName: principal.displayName,
+          body: parsedDb.data.body,
+        });
+        if (!result) {
+          res.status(404).json({ error: 'Check-in not found.' });
+          return;
+        }
+        res.status(201).json({
+          comment: result.comment,
+          checkin: sanitizePublicCheckin(result.checkin as Checkin & Record<string, unknown>),
+        });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
     const checkin = checkinsStore.find((c) => c.id === req.params.id);
     if (!checkin) {
       res.status(404).json({ error: 'Check-in not found.' });
@@ -657,9 +828,36 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   });
 
-  app.post('/api/checkins/:id/report', async (req, res) => {
+  app.post('/api/checkins/:id/report', engagementLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res);
     if (!principal) return;
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      const parsedDb = checkinReportSchema.safeParse(req.body);
+      if (!parsedDb.success) {
+        res.status(400).json({ error: parsedDb.error.issues[0]?.message ?? 'Invalid report payload.' });
+        return;
+      }
+      try {
+        const checkinDb = await coreRepository.getCheckinById(req.params.id);
+        if (!checkinDb) {
+          res.status(404).json({ error: 'Check-in not found.' });
+          return;
+        }
+        const report = await coreRepository.createCheckinReport({
+          checkin: checkinDb,
+          userId: principal.id,
+          userName: principal.displayName,
+          reason: parsedDb.data.reason,
+          details: parsedDb.data.details,
+        });
+        reportsStore.unshift(report);
+        res.status(201).json({ report });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
     const checkin = checkinsStore.find((c) => c.id === req.params.id);
     if (!checkin) {
       res.status(404).json({ error: 'Check-in not found.' });
@@ -689,7 +887,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ report });
   });
 
-  app.post('/api/reviews', async (req, res) => {
+  app.post('/api/reviews', writeLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res);
     if (!principal) return;
     const parsed = reviewSchema.safeParse(req.body);
@@ -763,7 +961,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ submissions: submissionsStore });
   });
 
-  app.post('/api/submissions', async (req, res) => {
+  app.post('/api/submissions', writeLimit, async (req, res) => {
     const principal = await authorizeAuthenticated(req, res, 'contributor');
     if (!principal) return;
     const parsed = shopSubmissionSchema.safeParse(req.body);
@@ -1010,7 +1208,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // Contributor recruitment, invitation flow, and task lifecycle endpoints
-  app.post('/api/contributors/applications', (req, res) => {
+  app.post('/api/contributors/applications', strictLimit, (req, res) => {
     const parsed = contributorApplicationSchema.safeParse(req.body);
     if (!parsed.success) {
       res
@@ -1044,7 +1242,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ invitation, evaluation });
   });
 
-  app.post('/api/contributors/invitations/:token/register', (req, res) => {
+  app.post('/api/contributors/invitations/:token/register', strictLimit, (req, res) => {
     const normalized = req.params.token.trim().toUpperCase();
     const invitation =
       invitationsStore.find((item) => item.token.toUpperCase() === normalized) ?? null;
@@ -1884,7 +2082,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   });
 
-  app.post('/api/business/claims', (req, res) => {
+  app.post('/api/business/claims', strictLimit, (req, res) => {
     const saveAsDraft = Boolean(req.body?.saveAsDraft);
     const targetShop = shopsStore.find((s) => s.slug === req.body?.shopSlug);
     if (!targetShop) {

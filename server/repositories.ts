@@ -1,7 +1,8 @@
-import { filterShops } from '../src/lib/mapEngine';
 import type { PriceFilterValue } from '../src/lib/searchEngine';
 import type {
   Checkin,
+  CheckinComment,
+  ModerationReport,
   OpeningHour,
   PriceObservation,
   Review,
@@ -102,6 +103,66 @@ export function paginate<T>(items: T[], pagination: Pagination): PaginatedResult
     limit: pagination.limit,
     offset: pagination.offset,
     hasMore: pagination.offset + pageItems.length < total,
+  };
+}
+
+/**
+ * Build the PostgREST query for shop listing with filtering and pagination
+ * pushed into the database query. Search text uses case-insensitive ILIKE
+ * across name/tagline/address/district; Vietnamese diacritic-insensitive
+ * matching is not equivalent in plain ILIKE and remains a follow-up
+ * (unaccent/pg_trgm) for full parity with the in-memory search.
+ */
+export function buildShopListQuery(filters: ShopListFilters, pagination: Pagination): string {
+  const category = filters.category && filters.category !== 'all' ? filters.category : '';
+  const style = filters.style && filters.style !== 'all' ? filters.style : '';
+  const area = filters.area && filters.area !== 'all' ? filters.area : '';
+  const select =
+    '*,categories' +
+    (category ? '!inner' : '') +
+    '(slug,name),shop_styles' +
+    (style ? '!inner' : '') +
+    '(styles' +
+    (style ? '!inner' : '') +
+    '(slug)),shop_photos(*),opening_hours(*),price_observations(*),reviews(rating),checkins(id)';
+  const parts: string[] = [
+    `select=${encodeURIComponent(select)}`,
+    'status=eq.published',
+    'order=name.asc',
+    `limit=${pagination.limit}`,
+    `offset=${pagination.offset}`,
+  ];
+  if (category) parts.push(`categories.slug=eq.${encodeURIComponent(category)}`);
+  if (style) parts.push(`shop_styles.styles.slug=eq.${encodeURIComponent(style)}`);
+  if (area) parts.push(`area_slug=eq.${encodeURIComponent(area)}`);
+  const price = filters.priceTier ?? 'all';
+  if (price === 'budget' || price === 'mid' || price === 'premium' || price === 'luxury') {
+    parts.push(`price_tier=eq.${price}`);
+  } else if (price === 'under-100k') {
+    parts.push('price_min_vnd=lte.100000');
+  } else if (price === 'under-200k') {
+    parts.push('price_min_vnd=lte.200000');
+  } else if (price === 'under-500k') {
+    parts.push('price_min_vnd=lte.500000');
+  }
+  const q = (filters.q ?? '').replace(/[,()*%]/g, ' ').trim();
+  if (q) {
+    const pattern = encodeURIComponent(`*${q}*`);
+    parts.push(
+      `or=(name.ilike.${pattern},tagline.ilike.${pattern},address.ilike.${pattern},district.ilike.${pattern})`
+    );
+  }
+  return `shops?${parts.join('&')}`;
+}
+
+export function mapCommentRow(rowInput: unknown, fallbackUserName = 'LOCALFIT User'): CheckinComment {
+  const row = asRecord(rowInput);
+  return {
+    id: asString(row.id),
+    checkinId: asString(row.checkin_id),
+    userName: asString(asRecord(row.profiles).display_name, fallbackUserName),
+    body: asString(row.body),
+    createdAt: asString(row.created_at),
   };
 }
 
@@ -335,23 +396,47 @@ export class SupabaseCoreRepository {
     return data;
   }
 
+  private async requestWithCount(
+    path: string
+  ): Promise<{ data: unknown; total: number | null }> {
+    let response: Response;
+    try {
+      response = await this.fetchFn(`${this.baseUrl}/rest/v1/${path}`, {
+        headers: {
+          apikey: this.apiKey,
+          Authorization: `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'count=exact,return=representation',
+        },
+        signal: AbortSignal.timeout(6000),
+      });
+    } catch {
+      throw new RepositoryError('Database unavailable.', 503);
+    }
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new RepositoryError('Database request failed.', response.status === 409 ? 409 : 502);
+    }
+    const range = response.headers.get('content-range') ?? '';
+    const totalPart = range.split('/')[1];
+    const total = totalPart && totalPart !== '*' ? Number(totalPart) : null;
+    return { data, total: Number.isFinite(total) ? total : null };
+  }
+
   async listShops(
     filters: ShopListFilters,
     pagination: Pagination
   ): Promise<PaginatedResult<Shop>> {
-    const data = await this.request(
-      `shops?select=${encodeURIComponent(SHOP_SELECT)}&status=eq.published&order=name.asc`,
-      { headers: { Range: '0-999' } }
-    );
-    const shops = asArray(data).map(mapShopRow);
-    const filtered = filterShops(shops, {
-      query: filters.q ?? '',
-      category: filters.category ?? 'all',
-      style: filters.style ?? 'all',
-      area: filters.area ?? 'all',
-      priceTier: filters.priceTier ?? 'all',
-    });
-    return paginate(filtered, pagination);
+    const { data, total } = await this.requestWithCount(buildShopListQuery(filters, pagination));
+    const items = asArray(data).map(mapShopRow);
+    const resolvedTotal = total ?? pagination.offset + items.length;
+    return {
+      items,
+      total: resolvedTotal,
+      limit: pagination.limit,
+      offset: pagination.offset,
+      hasMore: pagination.offset + items.length < resolvedTotal,
+    };
   }
 
   async getShopBySlug(slug: string): Promise<Shop | null> {
@@ -415,6 +500,175 @@ export class SupabaseCoreRepository {
       comments: [],
       createdAt: asString(row.created_at, new Date().toISOString()),
     };
+  }
+
+  async getCheckinById(id: string): Promise<Checkin | null> {
+    const data = await this.request(
+      `checkins?select=${encodeURIComponent(CHECKIN_SELECT)}&id=eq.${encodeURIComponent(id)}&limit=1`
+    );
+    const rows = asArray(data);
+    return rows.length > 0 ? mapCheckinRow(rows[0]) : null;
+  }
+
+  /**
+   * Set or clear the caller's like. The (checkin_id, user_id) primary key
+   * plus ignore-duplicates upsert makes repeated likes idempotent.
+   */
+  async setCheckinLike(
+    checkinId: string,
+    userId: string,
+    liked: boolean
+  ): Promise<Checkin | null> {
+    const existing = await this.getCheckinById(checkinId);
+    if (!existing) return null;
+    if (liked) {
+      await this.request('checkin_likes', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify({ checkin_id: checkinId, user_id: userId }),
+      });
+    } else {
+      await this.request(
+        `checkin_likes?checkin_id=eq.${encodeURIComponent(checkinId)}&user_id=eq.${encodeURIComponent(userId)}`,
+        { method: 'DELETE', headers: { Prefer: 'return=minimal' } }
+      );
+    }
+    return this.getCheckinById(checkinId);
+  }
+
+  async createCheckinComment(input: {
+    checkinId: string;
+    userId: string;
+    userName: string;
+    body: string;
+  }): Promise<{ comment: CheckinComment; checkin: Checkin } | null> {
+    const existing = await this.getCheckinById(input.checkinId);
+    if (!existing) return null;
+    const data = await this.request('checkin_comments', {
+      method: 'POST',
+      body: JSON.stringify({
+        checkin_id: input.checkinId,
+        user_id: input.userId,
+        body: input.body,
+      }),
+    });
+    const row = asArray(data)[0] ?? {};
+    const comment = { ...mapCommentRow(row, input.userName), checkinId: input.checkinId };
+    const checkin = (await this.getCheckinById(input.checkinId)) ?? existing;
+    return { comment, checkin };
+  }
+
+  async createCheckinReport(input: {
+    checkin: Checkin;
+    userId: string;
+    userName: string;
+    reason: string;
+    details?: string;
+  }): Promise<ModerationReport> {
+    const data = await this.request('checkin_reports', {
+      method: 'POST',
+      body: JSON.stringify({
+        checkin_id: input.checkin.id,
+        reported_by: input.userId,
+        reason: input.reason,
+        details: input.details ?? null,
+      }),
+    });
+    const row = asArray(data)[0] ?? {};
+    return {
+      id: asString(row.id),
+      targetType: 'checkin',
+      targetId: input.checkin.id,
+      targetLabel: `Check-in at ${input.checkin.shopName}`,
+      shopSlug: input.checkin.shopSlug,
+      reason: input.reason,
+      details: input.details ?? '',
+      reportedBy: input.userName,
+      status: 'open',
+      createdAt: asString(row.created_at, new Date().toISOString()),
+    };
+  }
+
+  async createShopReport(input: {
+    shop: Shop;
+    userId: string;
+    userName: string;
+    reason: string;
+    details?: string;
+  }): Promise<ModerationReport> {
+    const data = await this.request('shop_reports', {
+      method: 'POST',
+      body: JSON.stringify({
+        shop_id: input.shop.id,
+        reported_by: input.userId,
+        reason: input.reason,
+        details: input.details ?? null,
+      }),
+    });
+    const row = asArray(data)[0] ?? {};
+    return {
+      id: asString(row.id),
+      targetType: 'shop',
+      targetId: input.shop.slug,
+      targetLabel: input.shop.name,
+      shopSlug: input.shop.slug,
+      reason: input.reason,
+      details: input.details ?? '',
+      reportedBy: input.userName,
+      status: 'open',
+      createdAt: asString(row.created_at, new Date().toISOString()),
+    };
+  }
+
+  private savedCollectionSlug(userId: string): string {
+    return `saved-${userId}`;
+  }
+
+  async listSavedShopSlugs(userId: string): Promise<string[]> {
+    const slug = this.savedCollectionSlug(userId);
+    const data = await this.request(
+      `collection_items?select=shops(slug),collections!inner(owner_id,slug)&collections.owner_id=eq.${encodeURIComponent(userId)}&collections.slug=eq.${encodeURIComponent(slug)}`
+    );
+    return asArray(data)
+      .map((row) => asString(asRecord(row.shops).slug))
+      .filter(Boolean);
+  }
+
+  async setSavedShop(input: {
+    userId: string;
+    shop: Shop;
+    saved: boolean;
+  }): Promise<string[]> {
+    const slug = this.savedCollectionSlug(input.userId);
+    await this.request('collections', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify({
+        owner_id: input.userId,
+        slug,
+        title: 'Saved shops',
+        description: 'Shops saved by the user.',
+        is_public: false,
+      }),
+    });
+    const collections = await this.request(
+      `collections?select=id&owner_id=eq.${encodeURIComponent(input.userId)}&slug=eq.${encodeURIComponent(slug)}&limit=1`
+    );
+    const collectionId = asString(asArray(collections)[0]?.id);
+    if (!collectionId) throw new RepositoryError('Saved-shops collection unavailable.', 502);
+    if (input.saved) {
+      await this.request('collection_items', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify({ collection_id: collectionId, shop_id: input.shop.id }),
+      });
+    } else {
+      await this.request(
+        `collection_items?collection_id=eq.${encodeURIComponent(collectionId)}&shop_id=eq.${encodeURIComponent(input.shop.id)}`,
+        { method: 'DELETE', headers: { Prefer: 'return=minimal' } }
+      );
+    }
+    return this.listSavedShopSlugs(input.userId);
   }
 
   async listReviews(shopId: string): Promise<Review[]> {

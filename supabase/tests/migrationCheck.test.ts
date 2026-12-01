@@ -17,6 +17,10 @@ const BOOTSTRAP_SQL = fs.readFileSync(
   path.resolve(process.cwd(), 'supabase/migrations/202612010001_profile_bootstrap_policies.sql'),
   'utf8'
 );
+const ENGAGEMENT_SQL = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/202612010002_engagement_persistence.sql'),
+  'utf8'
+);
 
 const REQUIRED_TABLES = [
   // Core (10)
@@ -66,4 +70,14 @@ test('profile bootstrap migration allows only self profile and default user role
   assert.match(BOOTSTRAP_SQL, /user_roles_self_insert_user_only/i);
   assert.match(BOOTSTRAP_SQL, /role = 'user'/i);
   assert.match(BOOTSTRAP_SQL, /granted_by IS NULL/i);
+});
+
+
+test('engagement migration enforces like uniqueness and adds shop reports', () => {
+  assert.match(ENGAGEMENT_SQL, /CREATE UNIQUE INDEX IF NOT EXISTS idx_checkin_likes_unique_user/i);
+  assert.match(ENGAGEMENT_SQL, /CREATE TABLE IF NOT EXISTS public\.shop_reports/i);
+  assert.match(ENGAGEMENT_SQL, /UNIQUE \(shop_id, reported_by\)/i);
+  assert.match(ENGAGEMENT_SQL, /ADD COLUMN IF NOT EXISTS details TEXT/i);
+  assert.match(ENGAGEMENT_SQL, /shop_reports_self_insert/i);
+  assert.match(ENGAGEMENT_SQL, /auth\.uid\(\) = reported_by/i);
 });

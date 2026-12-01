@@ -206,6 +206,14 @@ export const api = {
 
   getCollections: () => requestJson<{ collections: Collection[] }>('/api/collections'),
 
+  getSavedShops: () => requestJson<{ savedShopSlugs: string[] }>('/api/me/saved-shops'),
+
+  setSavedShop: (slug: string, saved: boolean) =>
+    requestJson<{ savedShopSlugs: string[]; saved: boolean }>(
+      `/api/shops/${encodeURIComponent(slug)}/save`,
+      { method: 'POST', body: JSON.stringify({ saved }) }
+    ),
+
   getDeals: () => requestJson<{ deals: Deal[] }>('/api/deals'),
 
   getCheckins: () => requestJson<{ checkins: Checkin[] }>('/api/checkins'),

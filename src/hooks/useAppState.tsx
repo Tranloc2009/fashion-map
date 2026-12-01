@@ -357,6 +357,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const reportedCheckinSet = useMemo(() => new Set(reportedCheckinIds), [reportedCheckinIds]);
   const claimedTaskSet = useMemo(() => new Set(claimedTaskIds), [claimedTaskIds]);
 
+  const savedShopSetRef = useRef<ReadonlySet<string>>(savedShopSet);
+  savedShopSetRef.current = savedShopSet;
+
   const likedCheckinSetRef = useRef<ReadonlySet<string>>(likedCheckinSet);
   likedCheckinSetRef.current = likedCheckinSet;
 
@@ -613,19 +616,41 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const toggleSaveShop = useCallback((slug: string) => {
-    setSavedShopSlugs((prev) => {
-      const next = prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug];
-      try {
-        if (typeof window !== 'undefined') {
-          window.localStorage.setItem(SAVED_SHOPS_STORAGE_KEY, JSON.stringify(next));
+  const toggleSaveShop = useCallback(
+    (slug: string) => {
+      const willSave = !savedShopSetRef.current.has(slug);
+      setSavedShopSlugs((prev) => {
+        const next = willSave ? [...prev, slug] : prev.filter((item) => item !== slug);
+        try {
+          if (typeof window !== 'undefined') {
+            window.localStorage.setItem(SAVED_SHOPS_STORAGE_KEY, JSON.stringify(next));
+          }
+        } catch {
+          // Ignore storage quota or private-mode errors
         }
-      } catch {
-        // Ignore storage quota or private-mode errors
+        return next;
+      });
+      // Real sessions persist saved shops server-side; demo/guest stays local.
+      if (!user.isDemoSession) {
+        void api.setSavedShop(slug, willSave).catch(() => undefined);
       }
-      return next;
-    });
-  }, []);
+    },
+    [user.isDemoSession]
+  );
+
+  useEffect(() => {
+    if (user.isDemoSession) return;
+    let cancelled = false;
+    void api
+      .getSavedShops()
+      .then((res) => {
+        if (!cancelled) setSavedShopSlugs(res.savedShopSlugs);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user.id, user.isDemoSession]);
 
   const createUserCollection = useCallback(
     (title: string, description = '', initialShopSlug?: string): Collection => {
