@@ -34,8 +34,17 @@ import type { UserRoleName } from '../../types/domain';
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, demoSimulationAllowed, signInDemo, registerDemo, setDemoRole, signOutDemo } =
-    useAppState();
+  const {
+    user,
+    demoSimulationAllowed,
+    supabaseConfigured,
+    signInDemo,
+    registerDemo,
+    signInAccount,
+    registerAccount,
+    setDemoRole,
+    signOutDemo,
+  } = useAppState();
   const { pushToast } = useToast();
   const supaStatus = getSupabaseConnectionStatus();
 
@@ -109,13 +118,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setFieldErrors({});
     setLoading(true);
     try {
-      const supabase = getSupabaseClient();
-      if (supabase) {
-        const { error: signInErr } = await supabase.auth.signInWithPassword({
-          email: parsed.data.email,
-          password: parsed.data.password,
-        });
-        if (signInErr) throw signInErr;
+      if (supabaseConfigured) {
+        const result = await signInAccount(parsed.data.email, parsed.data.password);
+        if (result.error || !result.user) {
+          throw new Error(result.error ?? 'Unable to sign in right now.');
+        }
         pushToast('Signed in to your LOCALFIT account', 'success');
       } else {
         pushToast(
@@ -124,9 +131,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             : 'Demo preview session started for this tab (not real authentication)',
           'neutral'
         );
+        signInDemo(parsed.data.email, 'user', parsed.data.rememberSession);
       }
 
-      signInDemo(parsed.data.email, 'user', parsed.data.rememberSession);
       navigate(returnTo);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Unable to sign in right now.');
@@ -172,33 +179,33 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setFieldErrors({});
     setLoading(true);
     try {
-      const supabase = getSupabaseClient();
-      if (supabase) {
-        const { error: signUpErr } = await supabase.auth.signUp({
+      if (supabaseConfigured) {
+        const result = await registerAccount({
+          displayName: parsed.data.displayName,
+          username: parsed.data.username,
           email: parsed.data.email,
           password: parsed.data.password,
-          options: {
-            data: {
-              display_name: parsed.data.displayName,
-              username: parsed.data.username,
-            },
-          },
         });
-        if (signUpErr) throw signUpErr;
-        pushToast('Registration submitted. Check your inbox to verify your email.', 'success');
+        if (result.error) throw new Error(result.error);
+        if (result.needsEmailConfirmation || !result.user) {
+          pushToast('Registration submitted. Check your inbox to verify your email.', 'success');
+          navigate('/login');
+          return;
+        }
+        pushToast('Your LOCALFIT account is ready', 'success');
       } else {
         pushToast(
           `Demo preview profile created for @${parsed.data.username} (local preview only — not real authentication)`,
           'neutral'
         );
+        registerDemo({
+          displayName: parsed.data.displayName,
+          username: parsed.data.username,
+          email: parsed.data.email,
+          rememberSession: true,
+        });
       }
 
-      registerDemo({
-        displayName: parsed.data.displayName,
-        username: parsed.data.username,
-        email: parsed.data.email,
-        rememberSession: true,
-      });
       navigate('/profile');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Unable to create account right now.');
@@ -207,7 +214,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     }
   };
 
-  const handleForgotSubmit = (e: React.FormEvent) => {
+  const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setForgotError(null);
     const parsed = forgotPasswordSchema.safeParse({ email: forgotEmail });
@@ -215,6 +222,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       setForgotError(parsed.error.issues[0]?.message ?? 'Enter a valid email address.');
       document.getElementById('forgot-email-input')?.focus();
       return;
+    }
+    if (supabaseConfigured) {
+      const supabase = getSupabaseClient();
+      const { error } = supabase
+        ? await supabase.auth.resetPasswordForEmail(parsed.data.email)
+        : { error: new Error('Supabase is not configured.') };
+      if (error) {
+        setForgotError(error.message);
+        return;
+      }
     }
     setForgotSent(true);
     pushToast(

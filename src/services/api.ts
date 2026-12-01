@@ -178,6 +178,8 @@ export const api = {
     style?: string;
     area?: string;
     priceTier?: string;
+    limit?: number;
+    offset?: number;
   }) => {
     const search = new URLSearchParams();
     if (params?.q) search.set('q', params.q);
@@ -185,8 +187,16 @@ export const api = {
     if (params?.style && params.style !== 'all') search.set('style', params.style);
     if (params?.area && params.area !== 'all') search.set('area', params.area);
     if (params?.priceTier && params.priceTier !== 'all') search.set('priceTier', params.priceTier);
+    if (params?.limit !== undefined) search.set('limit', String(params.limit));
+    if (params?.offset !== undefined) search.set('offset', String(params.offset));
     const qs = search.toString();
-    return requestJson<{ shops: Shop[]; total: number }>(`/api/shops${qs ? `?${qs}` : ''}`);
+    return requestJson<{
+      shops: Shop[];
+      total: number;
+      limit?: number;
+      offset?: number;
+      hasMore?: boolean;
+    }>(`/api/shops${qs ? `?${qs}` : ''}`);
   },
 
   getShopBySlug: (slug: string) =>

@@ -13,6 +13,11 @@ const RLS_SQL = fs.readFileSync(
   'utf8'
 );
 
+const BOOTSTRAP_SQL = fs.readFileSync(
+  path.resolve(process.cwd(), 'supabase/migrations/202612010001_profile_bootstrap_policies.sql'),
+  'utf8'
+);
+
 const REQUIRED_TABLES = [
   // Core (10)
   'profiles', 'user_roles', 'shops', 'categories', 'styles', 'shop_styles',
@@ -52,4 +57,13 @@ test('RLS migration enables Row Level Security on all 40 tables and blocks self-
   assert.match(RLS_SQL, /submission_reviews_staff_no_self_approval/i);
   assert.match(RLS_SQL, /reviewer_id <> submitted_by/i);
   assert.match(RLS_SQL, /public_read_published_shops/i);
+});
+
+
+test('profile bootstrap migration allows only self profile and default user role inserts', () => {
+  assert.match(BOOTSTRAP_SQL, /profiles_self_insert/i);
+  assert.match(BOOTSTRAP_SQL, /auth\.uid\(\) = id/i);
+  assert.match(BOOTSTRAP_SQL, /user_roles_self_insert_user_only/i);
+  assert.match(BOOTSTRAP_SQL, /role = 'user'/i);
+  assert.match(BOOTSTRAP_SQL, /granted_by IS NULL/i);
 });
