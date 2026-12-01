@@ -58,3 +58,11 @@ test('server env runs with zero API keys and strictly disables demo admin in pro
   assert.equal(isServerDemoAdminAllowed(prodServer), false);
   assert.equal(getSafePublicConfig(prodServer).demoRoleSimulationAllowed, false);
 });
+
+test('server env fails closed on invalid production-relevant configuration', () => {
+  assert.throws(() => getServerEnv({ NODE_ENV: 'staging' }), /Invalid server environment/);
+  assert.throws(
+    () => getServerEnv({ NODE_ENV: 'production', VITE_SUPABASE_URL: 'not-a-url' }),
+    /Invalid server environment/
+  );
+});

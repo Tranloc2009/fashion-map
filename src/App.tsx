@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
-import { AppStateProvider } from './hooks/useAppState';
+import { AppStateProvider, useAppState } from './hooks/useAppState';
+import { getRouteAccessDecision } from './lib/routeGuard';
 import { ToastProvider } from './components/ui/Toast';
 import { AppShell } from './components/layout/AppShell';
 import { HomePage } from './features/discovery/HomePage';
@@ -97,6 +98,21 @@ const BusinessPortalPage = lazy(() =>
   import('./features/business/BusinessPages').then((m) => ({ default: m.BusinessPortalPage }))
 );
 
+function ProtectedRoute({
+  path,
+  children,
+}: {
+  path: string;
+  children: React.ReactNode;
+}) {
+  const { user } = useAppState();
+  const decision = getRouteAccessDecision(path, user.role);
+  if (!decision.allowed) {
+    return <Navigate to={decision.redirectTo} replace state={{ from: path }} />;
+  }
+  return <>{children}</>;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -183,85 +199,85 @@ export default function App() {
                 {/* USER ROUTES (8) */}
                 <Route path="/login" element={<AuthPage mode="login" />} />
                 <Route path="/register" element={<AuthPage mode="register" />} />
-                <Route path="/profile" element={<ProfileSectionPage section="overview" />} />
-                <Route path="/profile/saved" element={<ProfileSectionPage section="saved" />} />
-                <Route path="/profile/checkins" element={<ProfileSectionPage section="checkins" />} />
+                <Route path="/profile" element={<ProtectedRoute path="/profile"><ProfileSectionPage section="overview" /></ProtectedRoute>} />
+                <Route path="/profile/saved" element={<ProtectedRoute path="/profile/saved"><ProfileSectionPage section="saved" /></ProtectedRoute>} />
+                <Route path="/profile/checkins" element={<ProtectedRoute path="/profile/checkins"><ProfileSectionPage section="checkins" /></ProtectedRoute>} />
                 <Route
                   path="/profile/collections"
-                  element={<ProfileSectionPage section="collections" />}
+                  element={<ProtectedRoute path="/profile/collections"><ProfileSectionPage section="collections" /></ProtectedRoute>}
                 />
-                <Route path="/profile/badges" element={<ProfileSectionPage section="badges" />} />
-                <Route path="/profile/settings" element={<ProfileSectionPage section="settings" />} />
+                <Route path="/profile/badges" element={<ProtectedRoute path="/profile/badges"><ProfileSectionPage section="badges" /></ProtectedRoute>} />
+                <Route path="/profile/settings" element={<ProtectedRoute path="/profile/settings"><ProfileSectionPage section="settings" /></ProtectedRoute>} />
 
                 {/* CONTRIBUTOR ROUTES (5) */}
                 <Route
                   path="/contributor/dashboard"
-                  element={<ContributorPortalPage section="dashboard" />}
+                  element={<ProtectedRoute path="/contributor/dashboard"><ContributorPortalPage section="dashboard" /></ProtectedRoute>}
                 />
                 <Route
                   path="/contributor/tasks"
-                  element={<ContributorPortalPage section="tasks" />}
+                  element={<ProtectedRoute path="/contributor/tasks"><ContributorPortalPage section="tasks" /></ProtectedRoute>}
                 />
                 <Route
                   path="/contributor/submissions"
-                  element={<ContributorPortalPage section="submissions" />}
+                  element={<ProtectedRoute path="/contributor/submissions"><ContributorPortalPage section="submissions" /></ProtectedRoute>}
                 />
                 <Route
                   path="/contributor/rewards"
-                  element={<ContributorPortalPage section="rewards" />}
+                  element={<ProtectedRoute path="/contributor/rewards"><ContributorPortalPage section="rewards" /></ProtectedRoute>}
                 />
                 <Route
                   path="/contributor/campaigns"
-                  element={<ContributorPortalPage section="campaigns" />}
+                  element={<ProtectedRoute path="/contributor/campaigns"><ContributorPortalPage section="campaigns" /></ProtectedRoute>}
                 />
 
                 {/* ADMIN ROUTES (16) */}
-                <Route path="/admin" element={<AdminPortalPage section="overview" />} />
-                <Route path="/admin/shops" element={<AdminPortalPage section="shops" />} />
-                <Route path="/admin/users" element={<AdminPortalPage section="users" />} />
+                <Route path="/admin" element={<ProtectedRoute path="/admin"><AdminPortalPage section="overview" /></ProtectedRoute>} />
+                <Route path="/admin/shops" element={<ProtectedRoute path="/admin/shops"><AdminPortalPage section="shops" /></ProtectedRoute>} />
+                <Route path="/admin/users" element={<ProtectedRoute path="/admin/users"><AdminPortalPage section="users" /></ProtectedRoute>} />
                 <Route
                   path="/admin/contributors"
-                  element={<AdminPortalPage section="contributors" />}
+                  element={<ProtectedRoute path="/admin/contributors"><AdminPortalPage section="contributors" /></ProtectedRoute>}
                 />
                 <Route
                   path="/admin/applications"
-                  element={<AdminPortalPage section="applications" />}
+                  element={<ProtectedRoute path="/admin/applications"><AdminPortalPage section="applications" /></ProtectedRoute>}
                 />
                 <Route
                   path="/admin/invitations"
-                  element={<AdminPortalPage section="invitations" />}
+                  element={<ProtectedRoute path="/admin/invitations"><AdminPortalPage section="invitations" /></ProtectedRoute>}
                 />
-                <Route path="/admin/campaigns" element={<AdminPortalPage section="campaigns" />} />
-                <Route path="/admin/tasks" element={<AdminPortalPage section="tasks" />} />
+                <Route path="/admin/campaigns" element={<ProtectedRoute path="/admin/campaigns"><AdminPortalPage section="campaigns" /></ProtectedRoute>} />
+                <Route path="/admin/tasks" element={<ProtectedRoute path="/admin/tasks"><AdminPortalPage section="tasks" /></ProtectedRoute>} />
                 <Route
                   path="/admin/submissions"
-                  element={<AdminPortalPage section="submissions" />}
+                  element={<ProtectedRoute path="/admin/submissions"><AdminPortalPage section="submissions" /></ProtectedRoute>}
                 />
-                <Route path="/admin/checkins" element={<AdminPortalPage section="checkins" />} />
-                <Route path="/admin/reviews" element={<AdminPortalPage section="reviews" />} />
-                <Route path="/admin/reports" element={<AdminPortalPage section="reports" />} />
-                <Route path="/admin/rewards" element={<AdminPortalPage section="rewards" />} />
-                <Route path="/admin/payouts" element={<AdminPortalPage section="payouts" />} />
+                <Route path="/admin/checkins" element={<ProtectedRoute path="/admin/checkins"><AdminPortalPage section="checkins" /></ProtectedRoute>} />
+                <Route path="/admin/reviews" element={<ProtectedRoute path="/admin/reviews"><AdminPortalPage section="reviews" /></ProtectedRoute>} />
+                <Route path="/admin/reports" element={<ProtectedRoute path="/admin/reports"><AdminPortalPage section="reports" /></ProtectedRoute>} />
+                <Route path="/admin/rewards" element={<ProtectedRoute path="/admin/rewards"><AdminPortalPage section="rewards" /></ProtectedRoute>} />
+                <Route path="/admin/payouts" element={<ProtectedRoute path="/admin/payouts"><AdminPortalPage section="payouts" /></ProtectedRoute>} />
                 <Route
                   path="/admin/data-quality"
-                  element={<AdminPortalPage section="data-quality" />}
+                  element={<ProtectedRoute path="/admin/data-quality"><AdminPortalPage section="data-quality" /></ProtectedRoute>}
                 />
-                <Route path="/admin/settings" element={<AdminPortalPage section="settings" />} />
+                <Route path="/admin/settings" element={<ProtectedRoute path="/admin/settings"><AdminPortalPage section="settings" /></ProtectedRoute>} />
 
                 {/* BUSINESS ROUTES (5) */}
                 <Route path="/business/claim" element={<BusinessPortalPage section="claim" />} />
                 <Route
                   path="/business/dashboard"
-                  element={<BusinessPortalPage section="dashboard" />}
+                  element={<ProtectedRoute path="/business/dashboard"><BusinessPortalPage section="dashboard" /></ProtectedRoute>}
                 />
                 <Route
                   path="/business/profile"
-                  element={<BusinessPortalPage section="profile" />}
+                  element={<ProtectedRoute path="/business/profile"><BusinessPortalPage section="profile" /></ProtectedRoute>}
                 />
-                <Route path="/business/deals" element={<BusinessPortalPage section="deals" />} />
+                <Route path="/business/deals" element={<ProtectedRoute path="/business/deals"><BusinessPortalPage section="deals" /></ProtectedRoute>} />
                 <Route
                   path="/business/analytics"
-                  element={<BusinessPortalPage section="analytics" />}
+                  element={<ProtectedRoute path="/business/analytics"><BusinessPortalPage section="analytics" /></ProtectedRoute>}
                 />
 
                 {DEV_SHOWCASE_ENABLED && MagicUiShowcasePage ? (

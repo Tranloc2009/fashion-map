@@ -6,9 +6,15 @@ import { createScoutInbox } from './server/scoutInbox';
 import {
   getSafePublicConfig,
   getServerEnv,
-  isServerDemoAdminAllowed,
   isServerExternalIntegrationsEnabled,
 } from './server/env';
+import {
+  authenticateOptional,
+  authorizeRequest,
+  canManageClaimedShop,
+  hasAnyRole,
+  type AuthPrincipal,
+} from './server/auth';
 import {
   HCMC_AREAS,
   HCMC_CAMPAIGNS,
@@ -101,6 +107,7 @@ import type {
   ShopCategorySlug,
   ShopClaimRecord,
   ShopSubmission,
+  UserRoleName,
 } from './src/types/domain';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -222,40 +229,44 @@ export async function createApp(options: CreateAppOptions = {}) {
   const ownerDealsStore: OwnerDeal[] = INITIAL_OWNER_DEALS.map((d) => ({ ...d }));
   const ownerActivityStore: OwnerActivityItem[] = INITIAL_OWNER_ACTIVITY.map((a) => ({ ...a }));
 
-  function assertAdminWrite(req: express.Request, res: express.Response): boolean {
-    if (!isServerDemoAdminAllowed(env) && !req.headers.authorization?.startsWith('Bearer ')) {
-      res.status(403).json({
-        error:
-          'Demo admin simulation is disabled in production. Authenticated staff credentials are required.',
-      });
-      return false;
-    }
-    const actorRole = typeof req.body?.actorRole === 'string' ? req.body.actorRole : '';
-    if (actorRole && actorRole !== 'admin' && actorRole !== 'moderator') {
-      res.status(403).json({
-        error: 'Only Admin or Moderator roles may perform this control center action.',
-      });
-      return false;
-    }
-    return true;
+  async function authorizeAdmin(
+    req: express.Request,
+    res: express.Response,
+    allowedRoles: UserRoleName[] = ['admin', 'moderator']
+  ): Promise<AuthPrincipal | null> {
+    return authorizeRequest(req, res, env, allowedRoles, { demoFallbackRole: 'admin' });
   }
 
-  function assertBusinessWrite(req: express.Request, res: express.Response): boolean {
-    if (!isServerDemoAdminAllowed(env) && !req.headers.authorization?.startsWith('Bearer ')) {
-      res.status(403).json({
-        error:
-          'Demo owner simulation is disabled in production. Verified shop owner credentials are required.',
-      });
-      return false;
-    }
-    const actorRole = typeof req.body?.actorRole === 'string' ? req.body.actorRole : '';
-    if (actorRole && actorRole !== 'shop_owner' && actorRole !== 'admin') {
-      res.status(403).json({
-        error: 'Switch to Shop Owner (or Admin) role to edit verified storefront profiles or deals.',
-      });
-      return false;
-    }
-    return true;
+  async function authorizeBusiness(
+    req: express.Request,
+    res: express.Response
+  ): Promise<AuthPrincipal | null> {
+    return authorizeRequest(req, res, env, ['shop_owner', 'admin'], {
+      demoFallbackRole: 'shop_owner',
+    });
+  }
+
+  async function authorizeContributor(
+    req: express.Request,
+    res: express.Response
+  ): Promise<AuthPrincipal | null> {
+    return authorizeRequest(req, res, env, ['contributor', 'admin'], {
+      demoFallbackRole: 'contributor',
+    });
+  }
+
+  async function authorizeAuthenticated(
+    req: express.Request,
+    res: express.Response,
+    demoFallbackRole: UserRoleName = 'user'
+  ): Promise<AuthPrincipal | null> {
+    return authorizeRequest(
+      req,
+      res,
+      env,
+      ['user', 'contributor', 'shop_owner', 'moderator', 'admin'],
+      { demoFallbackRole }
+    );
   }
 
   // Health & safe config status (never returns keys)
@@ -334,7 +345,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ shop, reviews, checkins, relatedShops, activeDeal });
   });
 
-  app.post('/api/shops/:slug/report', (req, res) => {
+  app.post('/api/shops/:slug/report', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
     const slug = req.params.slug;
     const shop = HCMC_SHOPS.find((item) => item.slug === slug);
     if (!shop) {
@@ -348,10 +361,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const reportedBy =
-      typeof req.body?.reportedBy === 'string' && req.body.reportedBy.trim()
-        ? req.body.reportedBy.trim().slice(0, 60)
-        : 'Saigon Explorer';
+    const reportedBy = principal.displayName;
 
     const report: ModerationReport = {
       id: `rep-${Date.now()}`,
@@ -369,7 +379,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ report });
   });
 
-  app.post('/api/shops/:slug/suggest-edit', (req, res) => {
+  app.post('/api/shops/:slug/suggest-edit', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
     const slug = req.params.slug;
     const shop = HCMC_SHOPS.find((item) => item.slug === slug);
     if (!shop) {
@@ -385,10 +397,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const submittedBy =
-      typeof req.body?.submittedBy === 'string' && req.body.submittedBy.trim()
-        ? req.body.submittedBy.trim().slice(0, 60)
-        : 'Saigon Explorer';
+    const submittedBy = principal.displayName;
 
     const editSuggestion = {
       id: `edit-${Date.now()}`,
@@ -435,7 +444,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   });
 
-  app.post('/api/checkins', (req, res) => {
+  app.post('/api/checkins', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
     const parsed = createCheckinPostSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid check-in payload.' });
@@ -448,14 +459,8 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const userId =
-      typeof req.body.userId === 'string' && req.body.userId.trim()
-        ? req.body.userId.trim().slice(0, 60)
-        : 'user-guest';
-    const userName =
-      typeof req.body.userName === 'string' && req.body.userName.trim()
-        ? req.body.userName.trim().slice(0, 60)
-        : 'Saigon Explorer';
+    const userId = principal.id;
+    const userName = principal.displayName;
 
     // Privacy rule: NEVER store or expose raw GPS coordinates on public check-in records.
     // Prototype rule: GPS check-ins are explicitly marked as simulated ('gps_simulated').
@@ -482,7 +487,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ checkin });
   });
 
-  app.post('/api/checkins/:id/like', (req, res) => {
+  app.post('/api/checkins/:id/like', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
     const checkin = checkinsStore.find((c) => c.id === req.params.id);
     if (!checkin) {
       res.status(404).json({ error: 'Check-in not found.' });
@@ -493,7 +500,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ checkin: sanitizePublicCheckin(checkin as Checkin & Record<string, unknown>) });
   });
 
-  app.post('/api/checkins/:id/comments', (req, res) => {
+  app.post('/api/checkins/:id/comments', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
     const checkin = checkinsStore.find((c) => c.id === req.params.id);
     if (!checkin) {
       res.status(404).json({ error: 'Check-in not found.' });
@@ -505,10 +514,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const userName =
-      typeof req.body?.userName === 'string' && req.body.userName.trim()
-        ? req.body.userName.trim().slice(0, 60)
-        : 'Saigon Explorer';
+    const userName = principal.displayName;
 
     const comment: CheckinComment = {
       id: `cmt-${Date.now()}`,
@@ -524,7 +530,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   });
 
-  app.post('/api/checkins/:id/report', (req, res) => {
+  app.post('/api/checkins/:id/report', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
     const checkin = checkinsStore.find((c) => c.id === req.params.id);
     if (!checkin) {
       res.status(404).json({ error: 'Check-in not found.' });
@@ -536,10 +544,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const reportedBy =
-      typeof req.body?.reportedBy === 'string' && req.body.reportedBy.trim()
-        ? req.body.reportedBy.trim().slice(0, 60)
-        : 'Saigon Explorer';
+    const reportedBy = principal.displayName;
 
     const report: ModerationReport = {
       id: `chkrep-${Date.now()}`,
@@ -557,7 +562,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ report });
   });
 
-  app.post('/api/reviews', (req, res) => {
+  app.post('/api/reviews', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res);
+    if (!principal) return;
     const parsed = reviewSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid review payload.' });
@@ -570,10 +577,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const userName =
-      typeof req.body.userName === 'string' && req.body.userName.trim()
-        ? req.body.userName.trim().slice(0, 60)
-        : 'Saigon Explorer';
+    const userName = principal.displayName;
 
     const review: Review = {
       id: `rev-${Date.now()}`,
@@ -590,25 +594,23 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // Shop Submissions
-  app.get('/api/submissions', (_req, res) => {
+  app.get('/api/submissions', async (req, res) => {
+    const principal = await authorizeRequest(req, res, env, ['contributor', 'moderator', 'admin'], { demoFallbackRole: 'contributor' });
+    if (!principal) return;
     res.json({ submissions: submissionsStore });
   });
 
-  app.post('/api/submissions', (req, res) => {
+  app.post('/api/submissions', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res, 'contributor');
+    if (!principal) return;
     const parsed = shopSubmissionSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid shop submission.' });
       return;
     }
 
-    const submittedBy =
-      typeof req.body.submittedBy === 'string' && req.body.submittedBy.trim()
-        ? req.body.submittedBy.trim()
-        : 'user-contributor-01';
-    const submittedByName =
-      typeof req.body.submittedByName === 'string' && req.body.submittedByName.trim()
-        ? req.body.submittedByName.trim().slice(0, 60)
-        : 'Community Contributor';
+    const submittedBy = principal.id;
+    const submittedByName = principal.displayName;
 
     const submission: ShopSubmission = {
       id: `sub-${Date.now()}`,
@@ -624,13 +626,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // Admin submission moderation with strict anti-self-approval and production demo-mode block
-  app.post('/api/admin/submissions/:id/review', (req, res) => {
-    if (!isServerDemoAdminAllowed(env) && !req.headers.authorization?.startsWith('Bearer ')) {
-      res.status(403).json({
-        error: 'Demo admin simulation is disabled in production. Authenticated staff credentials are required.',
-      });
-      return;
-    }
+  app.post('/api/admin/submissions/:id/review', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
 
     const submission = submissionsStore.find((item) => item.id === req.params.id);
     if (!submission) {
@@ -644,8 +642,8 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const reviewerId = typeof req.body?.reviewerId === 'string' ? req.body.reviewerId.trim() : '';
-    const reviewerRole = typeof req.body?.reviewerRole === 'string' ? req.body.reviewerRole.trim() : '';
+    const reviewerId = principal.id;
+    const reviewerRole = hasAnyRole(principal, ['admin']) ? 'admin' : 'moderator';
     const reviewNote = typeof req.body?.reviewNote === 'string' ? req.body.reviewNote.trim().slice(0, 400) : '';
 
     const permission = canReviewSubmission({
@@ -877,7 +875,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     });
   });
 
-  app.post('/api/contributor/tasks/:id/action', (req, res) => {
+  app.post('/api/contributor/tasks/:id/action', async (req, res) => {
+    const principal = await authorizeContributor(req, res);
+    if (!principal) return;
     const task = tasksStore.find((item) => item.id === req.params.id);
     if (!task) {
       res.status(404).json({ error: 'Contributor task not found.' });
@@ -954,7 +954,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       const campaign = HCMC_CAMPAIGNS.find((c) => c.id === task.campaignId);
       rewardLedgerStore.unshift({
         id: `rwd-task-${task.id}`,
-        contributorId: 'user-contributor-01',
+        contributorId: principal.id,
         campaignId: task.campaignId,
         campaignCode: campaign?.code,
         amountVnd: task.monetaryRewardVnd,
@@ -969,18 +969,31 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // Contributor & Admin overview endpoints
-  app.get('/api/contributor/overview', (_req, res) => {
+  app.get('/api/contributor/overview', async (req, res) => {
+    const authResult = await authenticateOptional(req, env, {
+      demoFallbackRole: 'contributor',
+    });
+    if (!authResult.ok) {
+      res.status(authResult.status).json({ error: authResult.error });
+      return;
+    }
+    const principal = authResult.principal;
+    const canSeeContributorData = Boolean(
+      principal && hasAnyRole(principal, ['contributor', 'admin'])
+    );
     res.json({
       campaigns: campaignsStore,
       tasks: tasksStore,
-      submissions: submissionsStore,
-      pointsLedger: pointsLedgerStore,
-      rewardLedger: rewardLedgerStore,
+      submissions: canSeeContributorData ? submissionsStore : [],
+      pointsLedger: canSeeContributorData ? pointsLedgerStore : [],
+      rewardLedger: canSeeContributorData ? rewardLedgerStore : [],
       applicationsCount: applicationsStore.length,
     });
   });
 
-  app.get('/api/admin/overview', (_req, res) => {
+  app.get('/api/admin/overview', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const metrics = computeAdminDashboardMetrics({
       shops: shopsStore,
       submissions: submissionsStore,
@@ -1014,8 +1027,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ADMIN SHOP MANAGEMENT (Create, Edit, Archive, Restore)
-  app.post('/api/admin/shops', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/shops', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const parsed = adminShopFormSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid shop payload.' });
@@ -1096,8 +1110,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ shop: newShop });
   });
 
-  app.patch('/api/admin/shops/:slug', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.patch('/api/admin/shops/:slug', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const shop = shopsStore.find((s) => s.slug === req.params.slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -1129,8 +1144,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ shop });
   });
 
-  app.post('/api/admin/shops/:slug/status', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/shops/:slug/status', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const shop = shopsStore.find((s) => s.slug === req.params.slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -1148,8 +1164,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ADMIN CONTRIBUTOR & APPLICATION MANAGEMENT
-  app.post('/api/admin/contributors/:id/action', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/contributors/:id/action', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const contributor = contributorsStore.find((c) => c.id === req.params.id);
     if (!contributor) {
       res.status(404).json({ error: 'Contributor not found.' });
@@ -1178,8 +1195,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ contributor });
   });
 
-  app.post('/api/admin/applications/:id/decision', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/applications/:id/decision', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const idx = applicationsStore.findIndex((a) => a.id === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: 'Application not found.' });
@@ -1215,8 +1233,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ADMIN INVITATIONS (Create, Set expiry, Set usage limit, Revoke)
-  app.post('/api/admin/invitations', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/invitations', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const parsed = adminInvitationCreateSchema.safeParse({
       ...req.body,
       token: typeof req.body?.token === 'string' ? req.body.token.trim().toUpperCase() : '',
@@ -1232,10 +1251,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     const created: ContributorInvitation = {
       token: parsed.data.token,
       status: 'valid',
-      invitedBy:
-        typeof req.body?.actorName === 'string' && req.body.actorName.trim()
-          ? req.body.actorName.trim()
-          : 'Operations Admin',
+      invitedBy: principal.displayName,
       districtFocus: parsed.data.districtFocus,
       campaignTitle: parsed.data.campaignTitle,
       expiresAt: `${parsed.data.expiresAt.slice(0, 10)}T23:59:59Z`,
@@ -1247,8 +1263,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ invitation: created });
   });
 
-  app.patch('/api/admin/invitations/:token', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.patch('/api/admin/invitations/:token', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const inv = invitationsStore.find(
       (i) => i.token.toUpperCase() === req.params.token.trim().toUpperCase()
     );
@@ -1276,8 +1293,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ invitation: inv });
   });
 
-  app.post('/api/admin/invitations/:token/revoke', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/invitations/:token/revoke', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const inv = invitationsStore.find(
       (i) => i.token.toUpperCase() === req.params.token.trim().toUpperCase()
     );
@@ -1290,8 +1308,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ADMIN CAMPAIGNS (Create, Edit, Pause, Resume, Close, Assign Contributors)
-  app.post('/api/admin/campaigns', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/campaigns', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const parsed = adminCampaignFormSchema.safeParse({
       ...req.body,
       code: typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '',
@@ -1311,8 +1330,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ campaign: created });
   });
 
-  app.patch('/api/admin/campaigns/:id', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.patch('/api/admin/campaigns/:id', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const camp = campaignsStore.find((c) => c.id === req.params.id);
     if (!camp) {
       res.status(404).json({ error: 'Campaign not found.' });
@@ -1330,8 +1350,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ campaign: camp });
   });
 
-  app.post('/api/admin/campaigns/:id/status', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/campaigns/:id/status', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const camp = campaignsStore.find((c) => c.id === req.params.id);
     if (!camp) {
       res.status(404).json({ error: 'Campaign not found.' });
@@ -1348,8 +1369,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ campaign: camp });
   });
 
-  app.post('/api/admin/campaigns/:id/assign', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/campaigns/:id/assign', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const camp = campaignsStore.find((c) => c.id === req.params.id);
     if (!camp) {
       res.status(404).json({ error: 'Campaign not found.' });
@@ -1370,8 +1392,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ADMIN TASKS CREATE
-  app.post('/api/admin/tasks', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/tasks', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const campaign = campaignsStore.find((c) => c.id === req.body?.campaignId);
     if (!campaign) {
       res.status(404).json({ error: 'Target campaign not found.' });
@@ -1420,8 +1443,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ADMIN MODERATION (Reports, Check-ins, Reviews)
-  app.post('/api/admin/reports/:id/action', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/reports/:id/action', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const report = reportsStore.find((r) => r.id === req.params.id);
     if (!report) {
       res.status(404).json({ error: 'Report not found.' });
@@ -1438,8 +1462,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ report });
   });
 
-  app.post('/api/admin/moderation/toggle', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/moderation/toggle', async (req, res) => {
+    const principal = await authorizeAdmin(req, res);
+    if (!principal) return;
     const targetType = req.body?.targetType;
     const id = typeof req.body?.id === 'string' ? req.body.id : '';
     const hide = Boolean(req.body?.hide);
@@ -1459,8 +1484,9 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // ADMIN FINANCIAL REWARDS & DEMO PAYOUT SIMULATION (Confirmation + Audit Reason Required)
-  app.post('/api/admin/rewards/:id/action', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/rewards/:id/action', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const entry = rewardLedgerStore.find((r) => r.id === req.params.id);
     if (!entry) {
       res.status(404).json({ error: 'Reward ledger entry not found.' });
@@ -1474,10 +1500,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const actorName =
-      typeof req.body?.actorName === 'string' && req.body.actorName.trim()
-        ? req.body.actorName.trim()
-        : 'Operations Admin';
+    const actorName = principal.displayName;
 
     switch (parsed.data.action) {
       case 'approve':
@@ -1520,8 +1543,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ entry, auditRecord });
   });
 
-  app.post('/api/admin/payouts/simulate', (req, res) => {
-    if (!assertAdminWrite(req, res)) return;
+  app.post('/api/admin/payouts/simulate', async (req, res) => {
+    const principal = await authorizeAdmin(req, res, ['admin']);
+    if (!principal) return;
     const parsed = adminFinancialActionSchema.safeParse({
       action: 'simulate_payout',
       confirmed: req.body?.confirmed,
@@ -1545,10 +1569,7 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    const actorName =
-      typeof req.body?.actorName === 'string' && req.body.actorName.trim()
-        ? req.body.actorName.trim()
-        : 'Operations Admin';
+    const actorName = principal.displayName;
     const nowIso = new Date().toISOString();
     const totalAmountVnd = targetEntries.reduce((sum, e) => sum + e.amountVnd, 0);
     const recipientCount = new Set(targetEntries.map((e) => e.contributorId)).size;
@@ -1591,9 +1612,11 @@ export async function createApp(options: CreateAppOptions = {}) {
 
   // SHOP OWNER PORTAL (UI-09): Claims, Managed Profile Editor, Deal Manager & DEMO Analytics
   // Strictly NO review removal endpoint for shop owners — community reviews remain independent.
-  app.get('/api/business/overview', (_req, res) => {
+  app.get('/api/business/overview', async (req, res) => {
+    const principal = await authorizeBusiness(req, res);
+    if (!principal) return;
     const publishedShops = shopsStore.filter((s) => s.status !== 'archived');
-    const managedShops = publishedShops.filter((s) => s.isClaimed);
+    const managedShops = publishedShops.filter((s) => canManageClaimedShop(principal, s, shopClaimsStore));
     const managedSlugs = new Set(managedShops.map((s) => s.slug));
 
     const managedCheckins = checkinsStore
@@ -1635,8 +1658,14 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({
       managedShops,
       allShops: publishedShops,
-      claims: shopClaimsStore,
-      deals: ownerDealsStore,
+      claims: hasAnyRole(principal, ['admin'])
+        ? shopClaimsStore
+        : shopClaimsStore.filter(
+            (claim) =>
+              principal.source === 'demo' ||
+              claim.workEmail.trim().toLowerCase() === principal.email.trim().toLowerCase()
+          ),
+      deals: ownerDealsStore.filter((deal) => managedSlugs.has(deal.shopSlug)),
       checkins: managedCheckins,
       reviews: managedReviews,
       recentActivity,
@@ -1724,10 +1753,20 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ claim });
   });
 
-  app.patch('/api/business/claims/:id', (req, res) => {
+  app.patch('/api/business/claims/:id', async (req, res) => {
+    const principal = await authorizeAuthenticated(req, res, 'shop_owner');
+    if (!principal) return;
     const claim = shopClaimsStore.find((c) => c.id === req.params.id);
     if (!claim) {
       res.status(404).json({ error: 'Shop claim not found.' });
+      return;
+    }
+    if (
+      principal.source === 'supabase' &&
+      !hasAnyRole(principal, ['admin']) &&
+      claim.workEmail.trim().toLowerCase() !== principal.email.trim().toLowerCase()
+    ) {
+      res.status(403).json({ error: 'You can only edit your own shop claim.' });
       return;
     }
     if (!['draft', 'needs_more_info', 'rejected'].includes(claim.status)) {
@@ -1777,18 +1816,22 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ claim });
   });
 
-  app.patch('/api/business/shops/:slug/profile', (req, res) => {
-    if (!assertBusinessWrite(req, res)) return;
+  app.patch('/api/business/shops/:slug/profile', async (req, res) => {
+    const principal = await authorizeBusiness(req, res);
+    if (!principal) return;
     const shop = shopsStore.find((s) => s.slug === req.params.slug);
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
       return;
     }
-    const actorRole = typeof req.body?.actorRole === 'string' ? req.body.actorRole : '';
-    if (!shop.isClaimed && actorRole !== 'admin') {
+    if (!shop.isClaimed && !hasAnyRole(principal, ['admin'])) {
       res.status(403).json({
         error: 'This shop has not been claimed yet. Submit an ownership claim first.',
       });
+      return;
+    }
+    if (shop.isClaimed && !canManageClaimedShop(principal, shop, shopClaimsStore)) {
+      res.status(403).json({ error: 'You can only manage shops you own.' });
       return;
     }
 
@@ -1828,17 +1871,16 @@ export async function createApp(options: CreateAppOptions = {}) {
       shopSlug: shop.slug,
       shopName: shop.name,
       summary: `Updated storefront description, opening hours, and ${shop.priceObservations.length} VND price observation(s).`,
-      actor: typeof req.body?.actorName === 'string' && req.body.actorName.trim()
-        ? req.body.actorName.trim()
-        : shop.name,
+      actor: principal.displayName,
       createdAt: nowDate,
     });
 
     res.json({ shop });
   });
 
-  app.post('/api/business/deals', (req, res) => {
-    if (!assertBusinessWrite(req, res)) return;
+  app.post('/api/business/deals', async (req, res) => {
+    const principal = await authorizeBusiness(req, res);
+    if (!principal) return;
     const parsed = ownerDealSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid deal payload.' });
@@ -1847,6 +1889,10 @@ export async function createApp(options: CreateAppOptions = {}) {
     const shop = shopsStore.find((s) => s.slug === parsed.data.shopSlug);
     if (!shop) {
       res.status(404).json({ error: 'Managed shop not found.' });
+      return;
+    }
+    if (!canManageClaimedShop(principal, shop, shopClaimsStore)) {
+      res.status(403).json({ error: 'You can only manage shops you own.' });
       return;
     }
     const publishNow = Boolean(req.body?.publishNow);
@@ -1881,8 +1927,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.status(201).json({ deal: created });
   });
 
-  app.patch('/api/business/deals/:id', (req, res) => {
-    if (!assertBusinessWrite(req, res)) return;
+  app.patch('/api/business/deals/:id', async (req, res) => {
+    const principal = await authorizeBusiness(req, res);
+    if (!principal) return;
     const deal = ownerDealsStore.find((d) => d.id === req.params.id);
     if (!deal) {
       res.status(404).json({ error: 'Deal not found.' });
@@ -1898,6 +1945,15 @@ export async function createApp(options: CreateAppOptions = {}) {
       res.status(404).json({ error: 'Managed shop not found.' });
       return;
     }
+    const currentShop = shopsStore.find((s) => s.slug === deal.shopSlug);
+    if (
+      !currentShop ||
+      !canManageClaimedShop(principal, currentShop, shopClaimsStore) ||
+      !canManageClaimedShop(principal, shop, shopClaimsStore)
+    ) {
+      res.status(403).json({ error: 'You can only manage shops you own.' });
+      return;
+    }
     deal.shopSlug = shop.slug;
     deal.shopName = shop.name;
     deal.district = shop.district;
@@ -1911,11 +1967,17 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ deal });
   });
 
-  app.post('/api/business/deals/:id/status', (req, res) => {
-    if (!assertBusinessWrite(req, res)) return;
+  app.post('/api/business/deals/:id/status', async (req, res) => {
+    const principal = await authorizeBusiness(req, res);
+    if (!principal) return;
     const deal = ownerDealsStore.find((d) => d.id === req.params.id);
     if (!deal) {
       res.status(404).json({ error: 'Deal not found.' });
+      return;
+    }
+    const dealShop = shopsStore.find((s) => s.slug === deal.shopSlug);
+    if (!dealShop || !canManageClaimedShop(principal, dealShop, shopClaimsStore)) {
+      res.status(403).json({ error: 'You can only manage shops you own.' });
       return;
     }
     const action = req.body?.action;
