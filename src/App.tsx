@@ -105,7 +105,10 @@ function ProtectedRoute({
   path: string;
   children: React.ReactNode;
 }) {
-  const { user } = useAppState();
+  const { user, authReady } = useAppState();
+  if (!authReady) {
+    return <RouteFallback />;
+  }
   const decision = getRouteAccessDecision(path, user.role);
   if (!decision.allowed) {
     return <Navigate to={decision.redirectTo} replace state={{ from: path }} />;

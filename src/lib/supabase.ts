@@ -4,6 +4,7 @@ import {
   isExternalIntegrationsEnabled,
   isSupabaseConfigured,
 } from '../config/env';
+import { mapSupabaseSessionToAppUser } from './session';
 
 let browserClient: SupabaseClient | null = null;
 
@@ -40,6 +41,83 @@ export async function getSupabaseAccessToken(): Promise<string | null> {
   const { data, error } = await client.auth.getSession();
   if (error) return null;
   return data.session?.access_token ?? null;
+}
+
+export async function loadSupabaseAppUser(
+  client: SupabaseClient | null = getSupabaseClient()
+): Promise<import('../types/domain').AppUser | null> {
+  if (!client) return null;
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  const user = sessionData.session?.user;
+  if (sessionError || !user) return null;
+
+  const [{ data: profile }, { data: roles }] = await Promise.all([
+    client.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    client.from('user_roles').select('role').eq('user_id', user.id),
+  ]);
+  return mapSupabaseSessionToAppUser(user, profile ?? null, roles ?? []);
+}
+
+export async function signInWithSupabase(email: string, password: string) {
+  const client = getSupabaseClient();
+  if (!client) return { user: null, error: new Error('Supabase is not configured.') };
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) return { user: null, error };
+  return { user: await loadSupabaseAppUser(client), error: null };
+}
+
+export async function registerWithSupabase(params: {
+  displayName: string;
+  username: string;
+  email: string;
+  password: string;
+}) {
+  const client = getSupabaseClient();
+  if (!client) {
+    return { user: null, needsEmailConfirmation: false, error: new Error('Supabase is not configured.') };
+  }
+  const { data, error } = await client.auth.signUp({
+    email: params.email,
+    password: params.password,
+    options: {
+      data: {
+        display_name: params.displayName,
+        username: params.username,
+      },
+    },
+  });
+  if (error) return { user: null, needsEmailConfirmation: false, error };
+
+  if (data.session?.user) {
+    // Best-effort profile bootstrap. The bootstrap RLS migration allows a
+    // signed-in user to insert only their own profile and default user role.
+    await client.from('profiles').upsert(
+      {
+        id: data.session.user.id,
+        handle: params.username.trim().toLowerCase(),
+        display_name: params.displayName.trim(),
+        city: 'Ho Chi Minh City',
+      },
+      { onConflict: 'id' }
+    );
+    await client.from('user_roles').upsert(
+      { user_id: data.session.user.id, role: 'user' },
+      { onConflict: 'user_id,role' }
+    );
+    return {
+      user: await loadSupabaseAppUser(client),
+      needsEmailConfirmation: false,
+      error: null,
+    };
+  }
+
+  return { user: null, needsEmailConfirmation: true, error: null };
+}
+
+export async function signOutSupabase(): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) return;
+  await client.auth.signOut();
 }
 
 export interface SupabaseConnectionStatus {

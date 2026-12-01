@@ -4,6 +4,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createScoutInbox } from './server/scoutInbox';
 import {
+  RepositoryError,
+  createCoreRepository,
+  paginate,
+  parsePagination,
+} from './server/repositories';
+import {
   getSafePublicConfig,
   getServerEnv,
   isServerExternalIntegrationsEnabled,
@@ -137,6 +143,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     priceObservations: [...s.priceObservations],
     styleSlugs: [...s.styleSlugs],
   }));
+  const coreRepository = createCoreRepository(env);
   const scoutInbox = createScoutInbox(shopsStore, rawEnv);
   if (scoutInbox) {
     app.use('/api/scout', scoutInbox.router);
@@ -269,6 +276,22 @@ export async function createApp(options: CreateAppOptions = {}) {
     );
   }
 
+  function sendRepositoryError(res: express.Response, error: unknown) {
+    const status = error instanceof RepositoryError ? error.status : 502;
+    res.status(status).json({
+      error: status === 409 ? 'This record already exists.' : 'Database unavailable.',
+    });
+  }
+
+  function requireSupabasePrincipal(
+    principal: AuthPrincipal,
+    res: express.Response
+  ): boolean {
+    if (!coreRepository || principal.source === 'supabase') return true;
+    res.status(401).json({ error: 'Authentication required.' });
+    return false;
+  }
+
   // Health & safe config status (never returns keys)
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -288,7 +311,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   // Public shop directory & spatial filter (excludes archived shops)
-  app.get('/api/shops', (req, res) => {
+  app.get('/api/shops', async (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     const category =
       typeof req.query.category === 'string' ? (req.query.category as ShopCategorySlug | 'all') : 'all';
@@ -296,21 +319,84 @@ export async function createApp(options: CreateAppOptions = {}) {
     const area = typeof req.query.area === 'string' ? req.query.area : 'all';
     const priceTier =
       typeof req.query.priceTier === 'string' ? (req.query.priceTier as PriceFilterValue) : 'all';
+    const pagination = parsePagination(req.query as Record<string, unknown>);
+
+    if (coreRepository) {
+      try {
+        const result = await coreRepository.listShops(
+          { q, category, style, area, priceTier },
+          pagination
+        );
+        res.json({
+          shops: result.items,
+          total: result.total,
+          limit: result.limit,
+          offset: result.offset,
+          hasMore: result.hasMore,
+        });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
 
     const publishedShops = shopsStore.filter((s) => s.status === 'published');
-    const shops = filterShops(publishedShops, {
+    const filtered = filterShops(publishedShops, {
       query: q,
       category,
       style,
       area,
       priceTier,
     });
-
-    res.json({ shops, total: shops.length });
+    const result = paginate(filtered, pagination);
+    res.json({
+      shops: result.items,
+      total: result.total,
+      limit: result.limit,
+      offset: result.offset,
+      hasMore: result.hasMore,
+    });
   });
 
-  app.get('/api/shops/:slug', (req, res) => {
+  app.get('/api/shops/:slug', async (req, res) => {
     const slug = req.params.slug;
+
+    if (coreRepository) {
+      try {
+        const shop = await coreRepository.getShopBySlug(slug);
+        if (!shop) {
+          res.status(404).json({ error: 'Shop not found.' });
+          return;
+        }
+        const [reviews, allCheckins, catalog] = await Promise.all([
+          coreRepository.listReviews(shop.id),
+          coreRepository.listCheckins(),
+          coreRepository.listShops({}, { limit: 100, offset: 0 }),
+        ]);
+        const checkins = allCheckins.filter((c) => c.shopSlug === shop.slug);
+        const relatedShops = selectSimilarShops(shop, catalog.items, 3).map((item) => item.shop);
+        const ownerActiveDeal = ownerDealsStore.find(
+          (d) => d.shopSlug === shop.slug && isDealVisiblePublicly(d)
+        );
+        const activeDeal: Deal | null = ownerActiveDeal
+          ? {
+              id: ownerActiveDeal.id,
+              shopSlug: ownerActiveDeal.shopSlug,
+              shopName: ownerActiveDeal.shopName,
+              district: ownerActiveDeal.district,
+              title: `${ownerActiveDeal.title} (DEMO)`,
+              summary: ownerActiveDeal.summary,
+              validUntil: ownerActiveDeal.endsAt,
+              terms: ownerActiveDeal.terms,
+            }
+          : (HCMC_DEALS.find((d) => d.shopSlug === shop.slug) ?? null);
+        res.json({ shop, reviews, checkins, relatedShops, activeDeal });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
+
     const shop = shopsStore.find((item) => item.slug === slug && item.status === 'published');
     if (!shop) {
       res.status(404).json({ error: 'Shop not found.' });
@@ -436,7 +522,20 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json({ deals: [...publishedOwnerDeals, ...HCMC_DEALS] });
   });
 
-  app.get('/api/checkins', (_req, res) => {
+  app.get('/api/checkins', async (_req, res) => {
+    if (coreRepository) {
+      try {
+        const checkins = await coreRepository.listCheckins();
+        res.json({
+          checkins: checkins.map((item) =>
+            sanitizePublicCheckin(item as Checkin & Record<string, unknown>)
+          ),
+        });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
     res.json({
       checkins: checkinsStore.map((item) =>
         sanitizePublicCheckin(item as Checkin & Record<string, unknown>)
@@ -450,6 +549,34 @@ export async function createApp(options: CreateAppOptions = {}) {
     const parsed = createCheckinPostSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid check-in payload.' });
+      return;
+    }
+
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      try {
+        const shop = await coreRepository.getShopBySlug(parsed.data.shopSlug);
+        if (!shop) {
+          res.status(404).json({ error: 'Target shop not found.' });
+          return;
+        }
+        const created = await coreRepository.createCheckin({
+          shop,
+          userId: principal.id,
+          userName: principal.displayName,
+          method: parsed.data.method,
+          note: parsed.data.note,
+          photoUrl: parsed.data.photoUrl,
+        });
+        const checkin = sanitizePublicCheckin({
+          ...created,
+          visibility: parsed.data.visibility,
+          photoExifStripped: Boolean(parsed.data.photoExifStripped),
+        } as Checkin & Record<string, unknown>);
+        res.status(201).json({ checkin });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
       return;
     }
 
@@ -571,6 +698,29 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      try {
+        const shop = await coreRepository.getShopBySlug(parsed.data.shopSlug);
+        if (!shop) {
+          res.status(404).json({ error: 'Target shop not found.' });
+          return;
+        }
+        const review = await coreRepository.createReview({
+          shop,
+          userId: principal.id,
+          userName: principal.displayName,
+          rating: parsed.data.rating,
+          title: parsed.data.title,
+          body: parsed.data.body,
+        });
+        res.status(201).json({ review });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
+
     const shop = HCMC_SHOPS.find((s) => s.slug === parsed.data.shopSlug);
     if (!shop) {
       res.status(404).json({ error: 'Target shop not found.' });
@@ -597,6 +747,19 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.get('/api/submissions', async (req, res) => {
     const principal = await authorizeRequest(req, res, env, ['contributor', 'moderator', 'admin'], { demoFallbackRole: 'contributor' });
     if (!principal) return;
+    if (coreRepository) {
+      try {
+        const submissions = await coreRepository.listSubmissions();
+        const visible =
+          principal.source === 'supabase' && !hasAnyRole(principal, ['moderator', 'admin'])
+            ? submissions.filter((item) => item.submittedBy === principal.id)
+            : submissions;
+        res.json({ submissions: visible });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
+      return;
+    }
     res.json({ submissions: submissionsStore });
   });
 
@@ -606,6 +769,30 @@ export async function createApp(options: CreateAppOptions = {}) {
     const parsed = shopSubmissionSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid shop submission.' });
+      return;
+    }
+
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      try {
+        const submission = await coreRepository.createSubmission({
+          submittedBy: principal.id,
+          submittedByName: principal.displayName,
+          shopName: parsed.data.shopName,
+          categorySlug: parsed.data.categorySlug,
+          areaSlug: parsed.data.areaSlug,
+          address: parsed.data.address,
+          lat: parsed.data.lat,
+          lng: parsed.data.lng,
+          priceMinVnd: parsed.data.priceMinVnd,
+          priceMaxVnd: parsed.data.priceMaxVnd,
+          instagramHandle: parsed.data.instagramHandle,
+          notes: parsed.data.notes,
+        });
+        res.status(201).json({ submission });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
       return;
     }
 
@@ -630,7 +817,16 @@ export async function createApp(options: CreateAppOptions = {}) {
     const principal = await authorizeAdmin(req, res);
     if (!principal) return;
 
-    const submission = submissionsStore.find((item) => item.id === req.params.id);
+    let submission = submissionsStore.find((item) => item.id === req.params.id);
+    if (coreRepository) {
+      if (!requireSupabasePrincipal(principal, res)) return;
+      try {
+        submission = (await coreRepository.getSubmissionById(req.params.id)) ?? undefined;
+      } catch (error) {
+        sendRepositoryError(res, error);
+        return;
+      }
+    }
     if (!submission) {
       res.status(404).json({ error: 'Submission not found.' });
       return;
@@ -654,6 +850,21 @@ export async function createApp(options: CreateAppOptions = {}) {
 
     if (!permission.allowed) {
       res.status(403).json({ error: permission.reason });
+      return;
+    }
+
+    if (coreRepository) {
+      try {
+        const reviewed = await coreRepository.reviewSubmission({
+          submission,
+          decision,
+          reviewerId,
+          reviewNote,
+        });
+        res.json({ submission: reviewed });
+      } catch (error) {
+        sendRepositoryError(res, error);
+      }
       return;
     }
 

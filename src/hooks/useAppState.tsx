@@ -7,7 +7,14 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { isDemoRoleSimulationAllowed } from '../config/env';
+import { isDemoRoleSimulationAllowed, isSupabaseConfigured } from '../config/env';
+import {
+  getSupabaseClient,
+  loadSupabaseAppUser,
+  registerWithSupabase,
+  signInWithSupabase,
+  signOutSupabase,
+} from '../lib/supabase';
 import { DEFAULT_USER_PREFERENCES } from '../lib/authProfileEngine';
 import { api } from '../services/api';
 import type {
@@ -261,6 +268,19 @@ interface AppStateContextValue {
     city: string;
   }) => void;
   signOutDemo: () => void;
+  authReady: boolean;
+  supabaseConfigured: boolean;
+  signInAccount: (
+    email: string,
+    password: string
+  ) => Promise<{ user: AppUser | null; error: string | null }>;
+  registerAccount: (params: {
+    displayName: string;
+    username: string;
+    email: string;
+    password: string;
+  }) => Promise<{ user: AppUser | null; needsEmailConfirmation: boolean; error: string | null }>;
+  signOutAccount: () => Promise<void>;
   preferences: UserPreferences;
   updatePreferences: (updater: (prev: UserPreferences) => UserPreferences) => void;
   resetPreferences: () => void;
@@ -297,8 +317,12 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const demoSimulationAllowed = isDemoRoleSimulationAllowed();
+  const supabaseConfigured = isSupabaseConfigured();
 
-  const [user, setUser] = useState<AppUser>(() => readPersistedDemoProfile(demoSimulationAllowed));
+  const [user, setUser] = useState<AppUser>(() =>
+    supabaseConfigured ? ROLE_PRESETS.guest : readPersistedDemoProfile(demoSimulationAllowed)
+  );
+  const [authReady, setAuthReady] = useState(!supabaseConfigured);
   const [preferences, setPreferences] = useState<UserPreferences>(() => readPersistedPreferences());
   const [shops, setShops] = useState<Shop[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
@@ -347,7 +371,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setCatalogError(null);
     try {
       const [shopsRes, taxRes, dealsRes] = await Promise.all([
-        api.getShops(),
+        api.getShops({ limit: 100, offset: 0 }),
         api.getTaxonomy(),
         api.getDeals().catch(() => ({ deals: [] as Deal[] })),
       ]);
@@ -367,8 +391,49 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     void reloadCatalog();
   }, [reloadCatalog]);
 
+  useEffect(() => {
+    if (!supabaseConfigured) {
+      setAuthReady(true);
+      return;
+    }
+    const client = getSupabaseClient();
+    if (!client) {
+      setAuthReady(true);
+      return;
+    }
+
+    let cancelled = false;
+    const applySession = async () => {
+      const realUser = await loadSupabaseAppUser(client).catch(() => null);
+      if (cancelled) return;
+      setUser(realUser ?? ROLE_PRESETS.guest);
+      setAuthReady(true);
+    };
+    void applySession();
+
+    const { data: subscription } = client.auth.onAuthStateChange((_event, session) => {
+      if (!session?.user) {
+        if (!cancelled) {
+          setUser(ROLE_PRESETS.guest);
+          setAuthReady(true);
+        }
+        return;
+      }
+      void applySession();
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.subscription.unsubscribe();
+    };
+  }, [supabaseConfigured]);
+
   const setDemoRole = useCallback(
     (role: UserRoleName) => {
+      // Real Supabase sessions take precedence over demo role simulation.
+      if (supabaseConfigured) {
+        return false;
+      }
       // Strictly block privileged demo role simulation in production builds
       if (!demoSimulationAllowed && role !== 'guest') {
         return false;
@@ -378,11 +443,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       persistDemoProfile(nextUser);
       return true;
     },
-    [demoSimulationAllowed]
+    [demoSimulationAllowed, supabaseConfigured]
   );
 
   const signInDemo = useCallback(
     (email: string, role: UserRoleName = 'user', rememberSession = false) => {
+      if (supabaseConfigured) return;
       const safeRole: UserRoleName =
         !demoSimulationAllowed && (role === 'admin' || role === 'moderator') ? 'user' : role;
       const base = ROLE_PRESETS[safeRole];
@@ -399,7 +465,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setUser(nextUser);
       persistDemoProfile(nextUser);
     },
-    [demoSimulationAllowed]
+    [demoSimulationAllowed, supabaseConfigured]
   );
 
   const registerDemo = useCallback(
@@ -410,6 +476,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       rememberSession?: boolean;
       role?: 'user' | 'contributor';
     }) => {
+      if (supabaseConfigured) return;
       const targetRole: UserRoleName =
         params.role === 'contributor' && demoSimulationAllowed ? 'contributor' : 'user';
       const nextUser: AppUser = {
@@ -431,7 +498,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setUser(nextUser);
       persistDemoProfile(nextUser);
     },
-    [demoSimulationAllowed]
+    [demoSimulationAllowed, supabaseConfigured]
   );
 
   const updateProfileInfo = useCallback(
@@ -444,17 +511,79 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           bio: patch.bio.trim(),
           city: patch.city.trim(),
         };
-        persistDemoProfile(nextUser);
+        if (nextUser.isDemoSession) {
+          persistDemoProfile(nextUser);
+        } else {
+          const client = getSupabaseClient();
+          if (client) {
+            void client
+              .from('profiles')
+              .update({
+                display_name: nextUser.displayName,
+                handle: nextUser.handle,
+                bio: nextUser.bio,
+                city: nextUser.city,
+              })
+              .eq('id', nextUser.id);
+          }
+        }
         return nextUser;
       });
     },
     []
   );
 
-  const signOutDemo = useCallback(() => {
+  const signOutAccount = useCallback(async () => {
+    if (supabaseConfigured) {
+      await signOutSupabase().catch(() => undefined);
+    }
     setUser(ROLE_PRESETS.guest);
     persistDemoProfile(ROLE_PRESETS.guest);
-  }, []);
+  }, [supabaseConfigured]);
+
+  const signOutDemo = useCallback(() => {
+    void signOutAccount();
+  }, [signOutAccount]);
+
+  const signInAccount = useCallback(
+    async (email: string, password: string) => {
+      if (!supabaseConfigured) {
+        return { user: null, error: 'Supabase is not configured.' };
+      }
+      const result = await signInWithSupabase(email, password);
+      if (result.user) setUser(result.user);
+      return {
+        user: result.user,
+        error: result.error ? result.error.message : null,
+      };
+    },
+    [supabaseConfigured]
+  );
+
+  const registerAccount = useCallback(
+    async (params: {
+      displayName: string;
+      username: string;
+      email: string;
+      password: string;
+    }) => {
+      if (!supabaseConfigured) {
+        return {
+          user: null,
+          needsEmailConfirmation: false,
+          error: 'Supabase is not configured.',
+        };
+      }
+      const result = await registerWithSupabase(params);
+      if (result.user) setUser(result.user);
+      return {
+        user: result.user,
+        needsEmailConfirmation: result.needsEmailConfirmation,
+        error: result.error ? result.error.message : null,
+      };
+    },
+    [supabaseConfigured]
+  );
 
   const updatePreferences = useCallback(
     (updater: (prev: UserPreferences) => UserPreferences) => {
@@ -598,6 +727,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       registerDemo,
       updateProfileInfo,
       signOutDemo,
+      authReady,
+      supabaseConfigured,
+      signInAccount,
+      registerAccount,
+      signOutAccount,
       preferences,
       updatePreferences,
       resetPreferences,
@@ -637,6 +771,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       registerDemo,
       updateProfileInfo,
       signOutDemo,
+      authReady,
+      supabaseConfigured,
+      signInAccount,
+      registerAccount,
+      signOutAccount,
       preferences,
       updatePreferences,
       resetPreferences,

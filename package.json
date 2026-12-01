@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/config/env.test.ts src/lib/formatters.test.ts src/lib/homepageEngine.test.ts src/lib/searchEngine.test.ts src/lib/shopDetailEngine.test.ts src/lib/authProfileEngine.test.ts src/lib/checkinEngine.test.ts src/lib/contributorEngine.test.ts src/lib/adminEngine.test.ts src/lib/businessEngine.test.ts src/lib/mapEngine.test.ts src/lib/validators.test.ts src/lib/magicUiShowcase.test.ts src/config/routes.test.ts src/lib/routeGuard.test.ts server/auth.test.ts supabase/tests/migrationCheck.test.ts server/scoutProtocol.test.ts server/scoutIntegration.test.ts"
+    "test": "tsx --test src/config/env.test.ts src/lib/formatters.test.ts src/lib/homepageEngine.test.ts src/lib/searchEngine.test.ts src/lib/shopDetailEngine.test.ts src/lib/authProfileEngine.test.ts src/lib/checkinEngine.test.ts src/lib/contributorEngine.test.ts src/lib/adminEngine.test.ts src/lib/businessEngine.test.ts src/lib/mapEngine.test.ts src/lib/validators.test.ts src/lib/magicUiShowcase.test.ts src/config/routes.test.ts src/lib/routeGuard.test.ts src/lib/session.test.ts server/auth.test.ts server/repositories.test.ts supabase/tests/migrationCheck.test.ts server/scoutProtocol.test.ts server/scoutIntegration.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
