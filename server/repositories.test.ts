@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getServerEnv } from './env';
 import {
+  buildShopListQuery,
   createCoreRepository,
   mapCheckinRow,
   mapReviewRow,
@@ -138,9 +139,17 @@ test('Supabase repository paginates shops and sends GeoJSON for submissions', as
   const fakeFetch = (async (url: string, init?: RequestInit) => {
     requests.push({ url, body: typeof init?.body === 'string' ? init.body : undefined });
     if (url.includes('/shops?')) {
-      return new Response(JSON.stringify([shopRow, { ...shopRow, id: 'shop-2', slug: 'second-shop', name: 'Second Shop' }]), {
+      const all = [shopRow, { ...shopRow, id: 'shop-2', slug: 'second-shop', name: 'Second Shop' }];
+      const parsed = new URL(url);
+      const limit = Number(parsed.searchParams.get('limit') ?? all.length);
+      const offset = Number(parsed.searchParams.get('offset') ?? 0);
+      const page = all.slice(offset, offset + limit);
+      return new Response(JSON.stringify(page), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Range': `${offset}-${offset + page.length - 1}/${all.length}`,
+        },
       });
     }
     return new Response(
@@ -187,4 +196,78 @@ test('Supabase repository paginates shops and sends GeoJSON for submissions', as
   assert.equal(submission.id, 'sub-1');
   const insertBody = JSON.parse(requests[1].body ?? '{}') as { location?: { coordinates?: number[] } };
   assert.deepEqual(insertBody.location?.coordinates, [106.69, 10.78]);
+});
+
+
+test('buildShopListQuery pushes filters and pagination into PostgREST parameters', () => {
+  const query = buildShopListQuery(
+    { q: 'vintage, denim', category: 'vintage', style: 'workwear', area: 'district-1', priceTier: 'under-200k' },
+    { limit: 10, offset: 20 }
+  );
+  assert.match(query, /status=eq\.published/);
+  assert.match(query, /limit=10/);
+  assert.match(query, /offset=20/);
+  assert.match(query, /categories\.slug=eq\.vintage/);
+  assert.match(query, /shop_styles\.styles\.slug=eq\.workwear/);
+  assert.match(query, /area_slug=eq\.district-1/);
+  assert.match(query, /price_min_vnd=lte\.200000/);
+  assert.match(query, /or=\(name\.ilike\./);
+  assert.doesNotMatch(query, /denim,/);
+  const tierQuery = buildShopListQuery({ priceTier: 'premium' }, { limit: 5, offset: 0 });
+  assert.match(tierQuery, /price_tier=eq\.premium/);
+});
+
+test('Supabase engagement repository sends idempotent like upserts and maps comments', async () => {
+  const env = getServerEnv({
+    ENABLE_EXTERNAL_INTEGRATIONS: 'true',
+    VITE_SUPABASE_URL: 'https://example.supabase.co',
+    VITE_SUPABASE_ANON_KEY: 'anon-key',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+  });
+  const requests: Array<{ url: string; method?: string; prefer?: string }> = [];
+  const checkinRow = {
+    id: 'checkin-1',
+    user_id: 'user-1',
+    method: 'community',
+    note: 'Great rack',
+    created_at: '2026-11-03T00:00:00Z',
+    shops: { slug: 'khu-14-vintage-archive', name: 'Khu 14', district: 'District 1', categories: { slug: 'vintage' } },
+    profiles: { display_name: 'Linh Pham' },
+    checkin_likes: [{ user_id: 'user-2' }],
+    checkin_media: [],
+    checkin_comments: [],
+  };
+  const fakeFetch = (async (url: string, init?: RequestInit) => {
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    requests.push({ url, method: init?.method, prefer: headers.Prefer });
+    if (url.includes('/checkin_likes')) {
+      return new Response(null, { status: 201 });
+    }
+    if (url.includes('/checkin_comments')) {
+      return new Response(
+        JSON.stringify([{ id: 'cmt-1', checkin_id: 'checkin-1', body: 'Nice', created_at: '2026-11-03T01:00:00Z' }]),
+        { status: 201, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    return new Response(JSON.stringify([checkinRow]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  const repository = createCoreRepository(env, fakeFetch);
+  assert.ok(repository);
+  const liked = await repository.setCheckinLike('checkin-1', 'user-2', true);
+  assert.equal(liked?.likesCount, 1);
+  const likeRequest = requests.find((r) => r.url.includes('/checkin_likes'));
+  assert.match(likeRequest?.prefer ?? '', /ignore-duplicates/);
+
+  const commented = await repository.createCheckinComment({
+    checkinId: 'checkin-1',
+    userId: 'user-2',
+    userName: 'Linh Pham',
+    body: 'Nice',
+  });
+  assert.equal(commented?.comment.id, 'cmt-1');
+  assert.equal(commented?.comment.userName, 'Linh Pham');
 });
